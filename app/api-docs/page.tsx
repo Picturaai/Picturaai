@@ -12,6 +12,7 @@ import { Navbar } from '@/components/pictura/navbar'
 import { Footer } from '@/components/pictura/footer'
 import { OpenSourceBanner } from '@/components/pictura/open-source-banner'
 import { PicturaIcon } from '@/components/pictura/pictura-logo'
+import { TrustedByBar } from '@/components/pictura/partner-logos'
 
 const PRICING_BY_COUNTRY: Record<string, { currency: string; symbol: string; perImage: number; freeCredits: number; pro: number }> = {
   NG: { currency: 'NGN', symbol: '₦', perImage: 5, freeCredits: 1000, pro: 5000 },
@@ -284,22 +285,22 @@ print(data["url"])`,
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <Link
-                  href={isLoggedIn ? "/developers/dashboard" : "/developers/signup"}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-all active:scale-[0.98]"
+                  href="/developers/dashboard"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity active:scale-[0.98]"
                 >
-                  {isLoggedIn ? "Go to Dashboard" : "Get API Key"}
+                  {isLoggedIn ? "Open Developer Console" : "Developer Platform"}
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 <Link
                   href="/developers/playground"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-border bg-card text-foreground text-sm font-medium hover:bg-muted/50 transition-all"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full border border-border bg-card text-foreground text-sm font-medium hover:bg-secondary/60 transition-colors"
                 >
                   <Terminal className="h-3.5 w-3.5 text-primary" />
                   <span>Open Playground</span>
                 </Link>
                 <button
                   onClick={() => handleCopy(installCmd)}
-                  className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-muted/60 text-foreground font-mono text-xs hover:bg-muted transition-all group"
+                  className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full border border-border bg-secondary/50 text-foreground font-mono text-xs hover:bg-secondary transition-colors group"
                 >
                   <span className="text-muted-foreground">$</span>
                   <span>{installCmd}</span>
@@ -313,6 +314,9 @@ print(data["url"])`,
             </motion.div>
           </div>
         </section>
+
+        {/* Official Partner Trust Strip */}
+        <TrustedByBar />
 
         {/* How It Works - Wireframe Flow */}
         <section className="py-10 sm:py-14 bg-muted/20">

@@ -9,6 +9,9 @@ import { PicturaIcon } from './pictura-logo'
 import { AudioPreviewPlayer, type InstrumentalInfo } from './audio-preview-player'
 import { VideoPreviewPlayer } from './video-preview-player'
 import { GitHubIcon, GitHubStarButton } from './github-star-button'
+import { SwipePreviewDeck } from './swipe-preview-deck'
+import { TrustedByBar } from './partner-logos'
+import { PlatformUseCases } from './platform-use-cases'
 import { useRepoStats } from '@/hooks/use-repo-stats'
 import { formatCompactCount, GITHUB_ISSUES_URL, GITHUB_REPO_URL } from '@/lib/github'
 import type { SyncedLyricLine } from '@/lib/media'
@@ -413,265 +416,19 @@ export function Landing() {
             </div>
           </div>
 
-          {/* Interactive Studio Demo Mockup — restored & refined (flat, zero shadows/gradients/blinking dots) */}
-          <div className="mx-auto mt-12 max-w-4xl sm:mt-16">
-            <div className="overflow-hidden rounded-2xl border border-border bg-card">
-              {/* Browser & Studio top bar */}
-              <div className="flex items-center justify-between gap-2 border-b border-border bg-secondary/35 px-3.5 py-2.5 sm:px-5 sm:py-3">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/12 text-primary">
-                    <PicturaIcon size={15} />
-                  </div>
-                  <span className="hidden text-xs font-semibold text-foreground sm:inline">Pictura Studio</span>
-                </div>
-
-                <div className="flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-[11px] font-medium text-muted-foreground">
-                  <Lock className="h-3 w-3 text-muted-foreground/75" />
-                  <span>picturaai.sbs</span>
-                </div>
-
-                <Link
-                  href="/studio"
-                  className="text-xs font-semibold text-primary transition-opacity hover:opacity-80 whitespace-nowrap shrink-0"
-                >
-                  Open Studio
-                </Link>
-              </div>
-
-              {/* Workspace interior */}
-              <div className="p-3.5 sm:p-5">
-                {/* Active prompt bar + Generate button */}
-                <div className="flex items-center gap-2 sm:gap-2.5">
-                  <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-border bg-background px-3.5 py-2.5 sm:py-3">
-                    <Pencil className="h-4 w-4 flex-shrink-0 text-primary" />
-                    <p className="min-w-0 flex-1 truncate text-xs font-medium text-foreground sm:text-sm">
-                      {showcaseImages[activeImage].prompt.replace(/"/g, '')}
-                    </p>
-                  </div>
-                  <Link
-                    href="/studio"
-                    aria-label="Generate in Pictura Studio"
-                    className="inline-flex h-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 active:scale-[0.98] sm:h-11 sm:px-5 sm:text-sm"
-                  >
-                    <span className="hidden sm:inline">Generate</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </div>
-
-                {/* Main showcase image frame */}
-                <div className="relative mt-3 aspect-[4/3] w-full overflow-hidden rounded-xl border border-border bg-secondary sm:mt-4 sm:aspect-[16/10]">
-                  <Image
-                    key={showcaseImages[activeImage].src}
-                    src={showcaseImages[activeImage].src}
-                    alt={`${showcaseImages[activeImage].label}: ${showcaseImages[activeImage].prompt.replace(/"/g, '')}`}
-                    fill
-                    loading="eager"
-                    className={`object-cover ${showcaseImages[activeImage].cropClass}`}
-                    sizes="(min-width: 1024px) 896px, 100vw"
-                    priority
-                  />
-
-                  {/* Top-left category badge */}
-                  <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
-                    {showcaseImages[activeImage].label}
-                  </span>
-
-                  {/* Top-right working Download & Like buttons */}
-                  <div className="absolute right-3 top-3 flex items-center gap-2">
-                    <a
-                      href={showcaseImages[activeImage].src}
-                      download
-                      aria-label={`Download ${showcaseImages[activeImage].label} image`}
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-90"
-                    >
-                      <Download className="h-4 w-4" />
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => toggleShowcaseLike(activeImage)}
-                      aria-pressed={Boolean(likedShowcase[activeImage])}
-                      aria-label={
-                        likedShowcase[activeImage]
-                          ? `Unlike ${showcaseImages[activeImage].label} image`
-                          : `Like ${showcaseImages[activeImage].label} image`
-                      }
-                      className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
-                        likedShowcase[activeImage]
-                          ? 'bg-foreground text-background'
-                          : 'bg-primary text-primary-foreground hover:opacity-90'
-                      }`}
-                    >
-                      <Heart className={`h-4 w-4 ${likedShowcase[activeImage] ? 'fill-current' : ''}`} />
-                    </button>
-                  </div>
-
-                  {/* Bottom-right Pictura watermark */}
-                  <div className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-lg bg-foreground/85 px-2.5 py-1.5">
-                    <span className="flex h-4 w-4 items-center justify-center rounded bg-primary text-primary-foreground">
-                      <PicturaIcon size={10} />
-                    </span>
-                    <span className="text-xs font-medium text-background">Pictura</span>
-                  </div>
-                </div>
-
-                {/* 5 interactive showcase thumbnails */}
-                <div
-                  className="mt-3 grid grid-cols-5 gap-2 sm:mt-3.5 sm:gap-2.5"
-                  role="tablist"
-                  aria-label="Showcase examples"
-                >
-                  {showcaseImages.slice(0, 5).map((img, i) => {
-                    const isActive = i === activeImage
-                    return (
-                      <button
-                        key={img.src}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        aria-label={`View ${img.label} example`}
-                        onClick={() => setActiveImage(i)}
-                        className={`group relative aspect-square overflow-hidden rounded-xl border transition-all sm:aspect-[4/3] ${
-                          isActive
-                            ? 'border-primary ring-2 ring-primary'
-                            : 'border-border opacity-75 hover:opacity-100'
-                        }`}
-                      >
-                        <Image
-                          src={img.src}
-                          alt={img.label}
-                          fill
-                          className={`object-cover ${img.cropClass}`}
-                          sizes="(min-width: 640px) 170px, 20vw"
-                        />
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {/* Bottom model info bar */}
-              <div className="flex items-center justify-between gap-2 border-t border-border bg-secondary/20 px-3.5 py-2.5 text-xs sm:px-5 sm:py-3">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <span>
-                    <strong className="font-semibold text-foreground">Model:</strong> pi-1.5-turbo
-                  </span>
-                  <span aria-hidden="true" className="hidden sm:inline">·</span>
-                  <span className="hidden font-mono tabular-nums sm:inline">1024 × 1024</span>
-                </div>
-                <div className="flex items-center gap-1.5 font-semibold text-primary">
-                  <span className="flex h-4 w-4 items-center justify-center rounded bg-primary text-primary-foreground">
-                    <PicturaIcon size={10} />
-                  </span>
-                  <span>Pictura AI</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Clean, evenly aligned stats strip below mockup — fits cleanly on both mobile and desktop */}
-            <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:grid-cols-4 sm:gap-4">
-              <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3">
-                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <CircleDollarSign className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-base font-semibold leading-tight text-foreground">Free</p>
-                  <p className="text-xs text-muted-foreground">Forever</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3">
-                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <Clock className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-base font-semibold leading-tight text-foreground tabular-nums">10s</p>
-                  <p className="text-xs text-muted-foreground">Generation</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3">
-                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <ImageIcon className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-base font-semibold leading-tight text-foreground">HD</p>
-                  <p className="text-xs text-muted-foreground">Quality</p>
-                </div>
-              </div>
-
-              <a
-                href={GITHUB_REPO_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3 transition-colors hover:border-primary/40"
-              >
-                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                  <GitHubIcon className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-base font-semibold leading-tight text-foreground">Open</p>
-                  <p className="text-xs text-muted-foreground">Source</p>
-                </div>
-              </a>
-            </div>
-          </div>
+          {/* Realistic Swipeable Preview Deck */}
+          <SwipePreviewDeck slides={showcaseImages.slice(0, 5)} initialIndex={3} />
         </div>
       </section>
 
-      {/* Features */}
-      <section className="border-t border-border/40 bg-secondary/20 py-20 md:py-28">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <motion.h2
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: '-50px' }}
-              custom={0}
-              variants={fadeUp}
-              className="text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance"
-            >
-              Everything you need to create
-            </motion.h2>
-            <motion.p
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: '-50px' }}
-              custom={1}
-              variants={fadeUp}
-              className="mt-4 text-base text-muted-foreground"
-            >
-              Powerful AI with a simple interface. No prompt engineering required.
-            </motion.p>
-          </div>
+      {/* Trusted by Teams — Official Vercel, AWS, SendPulse Logos */}
+      <TrustedByBar />
 
-          <div className="mx-auto mt-16 grid max-w-4xl gap-6 md:grid-cols-3">
-            {features.map((f, i) => (
-              <motion.div
-                key={f.title}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: '-30px' }}
-                custom={i + 2}
-                variants={fadeUp}
-                className="group rounded-2xl border border-border/50 bg-card p-7 transition-colors hover:border-primary/30"
-              >
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
-                  <f.icon className="h-5 w-5" />
-                </div>
-                <h3 className="mt-5 text-base font-semibold text-foreground">{f.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.description}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
+      {/* Reference-inspired Platform Use Cases — Build, Transform, Connect */}
+      <PlatformUseCases />
 
       {/* Pictura 2.5 — Video Studio Preview */}
-      <section className="relative overflow-hidden border-t border-border/40 py-20 md:py-28">
-        {/* Subtle brand glow */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(ellipse_60%_60%_at_50%_-10%,var(--primary)/0.10,transparent_70%)]" />
-
+      <section className="relative overflow-hidden border-t border-border/60 py-20 md:py-28">
         <div className="mx-auto max-w-7xl px-6">
           {/* Header */}
           <motion.div
@@ -703,9 +460,9 @@ export function Landing() {
             variants={fadeUp}
             className="mx-auto mt-12 max-w-5xl"
           >
-            <div className="relative rounded-2xl border border-border/40 bg-card shadow-2xl shadow-primary/[0.07] overflow-hidden">
+            <div className="relative rounded-2xl border border-border bg-card overflow-hidden">
               {/* Window chrome — matches Studio header */}
-              <div className="flex items-center justify-between gap-2 border-b border-border/40 bg-secondary/30 px-3 py-2.5 sm:px-4 sm:py-3">
+              <div className="flex items-center justify-between gap-2 border-b border-border/60 bg-secondary/30 px-3 py-2.5 sm:px-4 sm:py-3">
                 {/* Left: brand + model picker */}
                 <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                   <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/15">
@@ -713,9 +470,8 @@ export function Landing() {
                   </div>
                   <span className="hidden text-xs font-medium text-foreground sm:inline">Pictura</span>
                   <span className="hidden h-4 w-px bg-border/60 sm:inline-block" />
-                  {/* Model pill */}
-                  <div className="flex items-center gap-1 rounded-lg border border-border/40 bg-card px-1.5 py-1 text-[10px] font-medium text-foreground sm:gap-1.5 sm:px-2 sm:text-[11px]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                  {/* Model tag */}
+                  <div className="flex items-center gap-1 rounded-lg border border-border bg-card px-1.5 py-1 text-[10px] font-medium text-foreground sm:gap-1.5 sm:px-2 sm:text-[11px]">
                     <span className="truncate">PicturaGen</span>
                     <span className="rounded bg-primary/10 px-1 py-px text-[8px] font-bold uppercase tracking-wide text-primary sm:text-[9px]">v2.5</span>
                     <ChevronDown className="h-3 w-3 text-muted-foreground" />
@@ -723,30 +479,26 @@ export function Landing() {
                 </div>
 
                 {/* Center: URL bar */}
-                <div className="hidden items-center gap-1.5 rounded-lg border border-border/30 bg-background/60 px-3 py-1 md:flex">
+                <div className="hidden items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1 md:flex">
                   <svg className="h-3 w-3 text-muted-foreground/60" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                   <span className="text-[11px] text-muted-foreground">picturaai.sbs/studio</span>
                 </div>
 
-                {/* Right: credits pill */}
-                <div className="flex items-center gap-1.5 rounded-full border border-border/50 bg-card px-2 py-1 text-[10px] font-medium text-foreground sm:px-2.5 sm:text-[11px]">
-                  <span className="relative flex h-3.5 w-3.5 items-center justify-center">
-                    <span className="absolute inset-0 rounded-full bg-primary/15" />
-                    <span className="absolute inset-[3px] rounded-full bg-primary" />
-                  </span>
+                {/* Right: credits indicator */}
+                <div className="flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[10px] font-medium text-foreground sm:text-[11px]">
                   <span>2 left</span>
                   <span className="hidden text-muted-foreground sm:inline">today</span>
                 </div>
               </div>
 
               {/* Mode tabs — exactly mirrors the Studio mode switcher */}
-              <div className="flex items-center justify-between gap-2 border-b border-border/30 px-3 py-2.5 sm:px-4">
+              <div className="flex items-center justify-between gap-2 border-b border-border/50 px-3 py-2.5 sm:px-4">
                 <div className="flex items-center gap-1 rounded-lg bg-secondary/60 p-0.5">
                   <span className="rounded-md px-2.5 py-1 text-[11px] font-medium text-muted-foreground sm:px-3">Text to Image</span>
                   <span className="rounded-md px-2.5 py-1 text-[11px] font-medium text-muted-foreground sm:px-3">Image to Image</span>
-                  <span className="rounded-md bg-background px-2.5 py-1 text-[11px] font-semibold text-foreground shadow-sm sm:px-3">Text to Video</span>
+                  <span className="rounded-md border border-border bg-background px-2.5 py-1 text-[11px] font-semibold text-foreground sm:px-3">Text to Video</span>
                 </div>
-                <span className="hidden font-mono text-[10px] text-muted-foreground/50 sm:inline">picturagen · video</span>
+                <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">picturagen · video</span>
               </div>
 
               {/* Output area — real, playable cinematic preview */}
@@ -757,8 +509,8 @@ export function Landing() {
               />
 
               {/* Prompt input — matches Studio bottom dock */}
-              <div className="border-t border-border/40 bg-card p-3 sm:p-4">
-                <div className="flex items-center gap-2 rounded-2xl border border-border/50 bg-background px-3 py-2.5 shadow-sm">
+              <div className="border-t border-border/60 bg-card p-3 sm:p-4">
+                <div className="flex items-center gap-2 rounded-2xl border border-border bg-background px-3 py-2.5">
                   <Clapperboard className="h-4 w-4 flex-shrink-0 text-primary" />
                   <span className="flex-1 truncate text-xs text-foreground sm:text-sm">
                     Cinematic drone shot over floating temples at golden hour, smooth pan
@@ -1461,7 +1213,7 @@ export function Landing() {
               variants={fadeUp}
               className="flex items-center justify-center"
             >
-              <div className="w-full max-w-xs rounded-xl border border-border bg-card shadow-lg overflow-hidden">
+              <div className="w-full max-w-xs rounded-xl border border-border bg-card overflow-hidden">
                 <div className="p-4 border-b border-border/50 flex items-center gap-3">
                   <PicturaIcon size={28} />
                   <div>
@@ -1487,28 +1239,21 @@ export function Landing() {
             </motion.div>
           </motion.div>
 
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            custom={6}
-            variants={fadeUp}
-            className="mt-10 flex justify-center gap-4"
-          >
+          <div className="mt-7 flex flex-wrap items-center justify-center gap-2 sm:mt-10 sm:gap-4">
             <Link
               href="/captcha"
-              className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
+              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-3.5 py-1.5 text-[11px] font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:gap-2 sm:px-6 sm:py-2.5 sm:text-sm sm:font-semibold"
             >
               Learn More
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-3 w-3 sm:h-4 sm:w-4" />
             </Link>
             <Link
               href="/captcha/signup"
-              className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-6 py-2.5 text-sm font-semibold text-foreground hover:bg-secondary/50 transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background px-3.5 py-1.5 text-[11px] font-medium text-foreground transition-colors hover:bg-secondary/50 sm:gap-2 sm:px-6 sm:py-2.5 sm:text-sm sm:font-semibold"
             >
               Get Free Site Key
             </Link>
-          </motion.div>
+          </div>
         </div>
       </section>
 
