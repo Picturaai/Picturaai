@@ -74,6 +74,17 @@ export const API_V1_MODELS: readonly ApiModelDefinition[] = [
     capabilities: ['text-to-image', 'artistic'],
     recommended: false,
   },
+  {
+    id: 'picturasound-v1',
+    name: 'PicturaSound v1 (Beta)',
+    description: 'Text-to-audio music & vocal synthesis producing 44.1 kHz stereo tracks from natural prompts',
+    creditCost: 2,
+    defaultSize: '44.1kHz-stereo',
+    minDimension: 0,
+    maxDimension: 0,
+    capabilities: ['text-to-audio', 'music', 'vocals', 'beta'],
+    recommended: true,
+  },
 ] as const
 
 export const API_V1_STYLE_PROMPTS: Record<string, string> = {

@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useState } from 'react'
+import { FormEvent, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { PicturaLogo } from '@/components/pictura/pictura-logo'
@@ -9,22 +9,52 @@ export default function AdminLoginPage() {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  const [checkingStatus, setCheckingStatus] = useState(true)
+  const [needsBootstrap, setNeedsBootstrap] = useState(false)
   const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    fetch('/api/admin/auth/status', { credentials: 'include' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.authenticated) {
+          router.replace(data.role === 'staff' ? '/staff/dashboard' : '/admin')
+          return
+        }
+        setNeedsBootstrap(Boolean(data.needsBootstrap))
+      })
+      .catch(() => {})
+      .finally(() => setCheckingStatus(false))
+  }, [router])
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    setLoading(true)
     setMessage('')
+
+    if (needsBootstrap && password !== confirmPassword) {
+      setMessage('Passwords do not match.')
+      return
+    }
+
+    setLoading(true)
     try {
-      const res = await fetch('/api/admin/auth/login', {
+      const endpoint = needsBootstrap ? '/api/admin/auth/bootstrap' : '/api/admin/auth/login'
+      const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'PicturaAdmin',
+        },
         credentials: 'include',
         body: JSON.stringify({ email, password }),
       })
       const data = await res.json()
-      if (!res.ok) return setMessage(data.error || 'Failed to login')
+      if (!res.ok) {
+        setMessage(data.error || 'Authentication failed')
+        return
+      }
       router.push(data.role === 'staff' ? '/staff/dashboard' : '/admin')
     } catch {
       setMessage('Network error. Try again.')
@@ -35,19 +65,94 @@ export default function AdminLoginPage() {
 
   return (
     <main className="min-h-screen bg-background text-foreground grid place-items-center px-4">
-      <form onSubmit={onSubmit} className="w-full max-w-md rounded-2xl border border-border/60 bg-card p-5">
-        <div className="mb-4 flex items-center justify-between">
+      <form onSubmit={onSubmit} className="w-full max-w-md rounded-2xl border border-border bg-card p-6">
+        <div className="mb-5 flex items-center justify-between">
           <PicturaLogo size="sm" />
-          <Link href="/studio" className="text-xs text-muted-foreground hover:underline">Back to Studio</Link>
+          <Link href="/" className="text-xs text-muted-foreground hover:text-foreground transition-colors">
+            Back to Home
+          </Link>
         </div>
-        <h1 className="text-lg font-semibold">Admin / Staff Login</h1>
-        <p className="text-xs text-muted-foreground mt-1">Use configured email and password credentials.</p>
-        <div className="mt-4 grid gap-2">
-          <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" className="h-10 rounded-lg border border-border/60 bg-background px-3 text-sm" />
-          <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" type="password" className="h-10 rounded-lg border border-border/60 bg-background px-3 text-sm" />
-          <button disabled={loading} className="h-10 rounded-lg bg-primary text-primary-foreground text-sm font-medium disabled:opacity-70">{loading ? 'Signing in...' : 'Sign in'}</button>
-        </div>
-        {message ? <p className="mt-3 text-xs text-destructive">{message}</p> : null}
+
+        {checkingStatus ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">Checking admin status...</p>
+        ) : (
+          <>
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">
+              {needsBootstrap ? 'Set up Admin Account' : 'Admin Sign In'}
+            </h1>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              {needsBootstrap
+                ? 'First-run setup: claim the administrator account to manage homepage PicturaSound songs, users, and reports.'
+                : 'Sign in with your administrator or staff credentials.'}
+            </p>
+
+            <div className="mt-5 grid gap-3">
+              <div>
+                <label htmlFor="admin-email" className="block text-xs font-medium text-foreground mb-1">
+                  Email
+                </label>
+                <input
+                  id="admin-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@picturaai.sbs"
+                  className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="admin-password" className="block text-xs font-medium text-foreground mb-1">
+                  Password
+                </label>
+                <input
+                  id="admin-password"
+                  type="password"
+                  required
+                  minLength={needsBootstrap ? 8 : 1}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={needsBootstrap ? 'Minimum 8 characters' : 'Password'}
+                  className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                />
+              </div>
+
+              {needsBootstrap && (
+                <div>
+                  <label htmlFor="admin-confirm" className="block text-xs font-medium text-foreground mb-1">
+                    Confirm password
+                  </label>
+                  <input
+                    id="admin-confirm"
+                    type="password"
+                    required
+                    minLength={8}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter password"
+                    className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:border-primary focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="mt-1 h-10 rounded-xl bg-foreground text-background text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-60"
+              >
+                {loading
+                  ? needsBootstrap
+                    ? 'Creating admin account...'
+                    : 'Signing in...'
+                  : needsBootstrap
+                    ? 'Claim Admin Access'
+                    : 'Sign in'}
+              </button>
+            </div>
+            {message ? <p className="mt-3 text-xs text-destructive">{message}</p> : null}
+          </>
+        )}
       </form>
     </main>
   )

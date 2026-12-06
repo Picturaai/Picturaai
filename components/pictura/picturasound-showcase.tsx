@@ -1,11 +1,10 @@
 'use client'
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import Image from 'next/image'
 import { Check, Copy, Download, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { formatMediaTime, playbackRatio } from '@/lib/media'
 
-export interface NigerianTrack {
+export interface SoundTrack {
   id: string
   title: string
   vibe: string
@@ -16,72 +15,72 @@ export interface NigerianTrack {
   durationLabel: string
 }
 
-export const NIGERIAN_TRACKS: NigerianTrack[] = [
+export const SOUND_TRACKS: SoundTrack[] = [
   {
-    id: 'lagos-sunset',
-    title: 'lagos sunset',
+    id: 'come-inside',
+    title: 'come inside',
+    vibe: 'Vocal Pop',
+    bpm: 120,
+    prompt: 'Dreamy electro-pop anthem with expressive lead vocals, warm synth arpeggios, and crisp four-on-the-floor drums.',
+    cover: '/images/cover-come-inside.jpg',
+    src: '/audio/come-inside-vocal.mp3',
+    durationLabel: '0:42',
+  },
+  {
+    id: 'golden-hour',
+    title: 'golden hour',
     vibe: 'Afrobeats',
     bpm: 108,
-    prompt: 'Warm Lagos twilight Afrobeats groove with talking drums, Rhodes keys, and palm-wine guitar.',
+    prompt: 'Sunlit Afrobeats groove with talking drums, warm Rhodes electric piano, and rhythmic palm-wine guitar.',
     cover: '/images/album-lagos-sunset.jpg',
     src: '/audio/lagos-sunset.mp3',
     durationLabel: '0:19',
   },
   {
-    id: 'eko-midnight',
-    title: 'eko midnight',
-    vibe: 'Naija Amapiano',
+    id: 'midnight-log',
+    title: 'midnight log',
+    vibe: 'Amapiano',
     bpm: 113,
-    prompt: 'Deep Victoria Island midnight Amapiano with resonant log drums, airy chords, and crisp shakers.',
+    prompt: 'Deep late-night Amapiano groove with resonant log drums, lush jazzy chords, and crisp shakers.',
     cover: '/images/album-eko-midnight.jpg',
     src: '/audio/eko-midnight.mp3',
     durationLabel: '0:18',
   },
   {
-    id: 'palm-wine-breeze',
-    title: 'palm wine breeze',
+    id: 'homesick',
+    title: 'homesick',
+    vibe: 'Indie Vocal',
+    bpm: 74,
+    prompt: 'Intimate indie pop ballad with airy vocals, fingerpicked acoustic guitar, and warm analog swells.',
+    cover: '/images/cover-homesick.jpg',
+    src: '/audio/homesick-vocal.mp3',
+    durationLabel: '0:45',
+  },
+  {
+    id: 'palm-shade',
+    title: 'palm shade',
     vibe: 'Highlife',
     bpm: 102,
-    prompt: 'Sun-dappled Nigerian Highlife with fingerpicked nylon guitar, clave bounce, and warm walking bass.',
+    prompt: 'Warm West African Highlife with melodic nylon guitar riffs, syncopated clave, and smooth walking bass.',
     cover: '/images/album-palm-wine.jpg',
     src: '/audio/palm-wine-breeze.mp3',
     durationLabel: '0:20',
   },
   {
-    id: 'zaria-gold',
-    title: 'zaria gold',
-    vibe: 'Alté Soul',
+    id: 'velvet-echo',
+    title: 'velvet echo',
+    vibe: 'Afro-Soul',
     bpm: 98,
-    prompt: 'Laid-back Lagos Alté neo-soul with lush electric piano ninths, swung rim clicks, and kalimba.',
+    prompt: 'Laid-back Alté Afro-Soul with electric piano ninths, swung rim clicks, and delicate kalimba accents.',
     cover: '/images/album-zaria-gold.jpg',
     src: '/audio/zaria-gold.mp3',
     durationLabel: '0:20',
-  },
-  {
-    id: 'jollof-brass',
-    title: 'jollof & brass',
-    vibe: 'Afro-Funk',
-    bpm: 116,
-    prompt: 'Energetic Lagos Afro-Funk with punchy horn stabs, call-and-response talking drums, and funky bass.',
-    cover: '/images/album-jollof-brass.jpg',
-    src: '/audio/jollof-brass.mp3',
-    durationLabel: '0:17',
-  },
-  {
-    id: 'abuja-rain',
-    title: 'abuja rain',
-    vibe: 'Afro-R&B',
-    bpm: 94,
-    prompt: 'Mellow Abuja twilight Afro-R&B slow bounce with warm keys and delicate acoustic guitar harmonics.',
-    cover: '/images/album-abuja-rain.jpg',
-    src: '/audio/abuja-rain.mp3',
-    durationLabel: '0:21',
   },
 ]
 
 type AudioCodeTab = 'curl' | 'python' | 'typescript'
 
-function buildAudioSnippet(tab: AudioCodeTab, track: NigerianTrack): string {
+function buildAudioSnippet(tab: AudioCodeTab, track: SoundTrack): string {
   const safePrompt = track.prompt.replace(/"/g, '\\"')
   if (tab === 'curl') {
     return `curl -X POST https://picturaai.sbs/api/v1/audio/generate \\
@@ -244,7 +243,8 @@ function HarmonicWaveRibbon({
  * strictly adhering to Pictura's warm cream + espresso + terracotta flat design system.
  */
 export function PicturaSoundShowcase() {
-  const [selectedId, setSelectedId] = useState<string>(NIGERIAN_TRACKS[0].id)
+  const [tracks, setTracks] = useState<SoundTrack[]>(SOUND_TRACKS)
+  const [selectedId, setSelectedId] = useState<string>(SOUND_TRACKS[0].id)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
@@ -256,7 +256,24 @@ export function PicturaSoundShowcase() {
   const shouldAutoPlayRef = useRef(false)
   const mutedRef = useRef(false)
 
-  const activeTrack = NIGERIAN_TRACKS.find((t) => t.id === selectedId) || NIGERIAN_TRACKS[0]
+  useEffect(() => {
+    let active = true
+    fetch('/api/showcase-tracks', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data || !Array.isArray(data.tracks) || data.tracks.length === 0) return
+        setTracks(data.tracks)
+        setSelectedId((prev) =>
+          data.tracks.some((t: SoundTrack) => t.id === prev) ? prev : data.tracks[0].id
+        )
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const activeTrack = tracks.find((t) => t.id === selectedId) || tracks[0]
 
   useEffect(() => {
     const audio = audioRef.current
@@ -329,18 +346,23 @@ export function PicturaSoundShowcase() {
   const ratio = playbackRatio(currentTime, duration)
 
   return (
-    <section className="border-t border-border/60 bg-background py-16 md:py-24">
+    <section id="picturasound" className="border-t border-border/60 bg-background py-16 md:py-24">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
-        {/* Compact Editorial Header */}
+        {/* Compact Editorial Header with Beta status */}
         <div className="mx-auto max-w-xl text-center">
-          <p className="font-mono text-xs font-medium tracking-[0.14em] uppercase text-primary">
-            PicturaSound · Nigerian Vibes
-          </p>
+          <div className="inline-flex items-center justify-center gap-2">
+            <p className="font-mono text-xs font-medium tracking-[0.14em] uppercase text-primary">
+              PicturaSound · Text-to-Audio
+            </p>
+            <span className="rounded-md bg-foreground px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-background">
+              Beta
+            </span>
+          </div>
           <h2 className="mt-2.5 text-3xl font-bold tracking-tight text-foreground sm:text-4xl text-balance">
-            Hear the sound of Lagos &amp; beyond
+            Studio-grade music, now in Beta
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            From Afrobeats and Naija Amapiano to Highlife and Alté — tap any album cover and hit play.
+            Generate full-arrangement vocals, Afrobeats, Amapiano, Highlife, and instrumentals from a single prompt — select an album cover and hit play.
           </p>
         </div>
 
@@ -396,20 +418,20 @@ export function PicturaSoundShowcase() {
               </div>
               <span className="text-xs font-medium text-muted-foreground">hear the model</span>
             </div>
-            <span className="pr-20 font-mono text-xs text-muted-foreground sm:pr-24">text-to-audio</span>
+            <span className="pr-20 font-mono text-xs text-muted-foreground sm:pr-24">text-to-audio · beta</span>
           </div>
 
           <p className="mt-5 text-sm font-medium text-foreground sm:text-base">
             Select an album &amp; hit play to hear a sample
           </p>
 
-          {/* 6 Square Nigerian-Vibe Album Selector Grid */}
+          {/* Square Album Selector Grid */}
           <div
             role="radiogroup"
-            aria-label="Select a Nigerian-vibe sample track"
+            aria-label="Select a sample track"
             className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-6 sm:gap-3"
           >
-            {NIGERIAN_TRACKS.map((track) => {
+            {tracks.map((track) => {
               const isSelected = track.id === activeTrack.id
               return (
                 <button
@@ -427,12 +449,11 @@ export function PicturaSoundShowcase() {
                         : 'border-border opacity-85 group-hover:opacity-100 group-hover:border-primary/50'
                     }`}
                   >
-                    <Image
+                    <img
                       src={track.cover}
                       alt={`${track.title} — ${track.vibe} cover`}
-                      fill
-                      sizes="(min-width: 640px) 120px, 30vw"
-                      className="object-cover"
+                      loading="lazy"
+                      className="h-full w-full object-cover"
                     />
                   </div>
                   <p
@@ -492,6 +513,9 @@ export function PicturaSoundShowcase() {
           <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-3.5 text-xs text-muted-foreground">
             <div className="flex items-center gap-2 font-mono tabular-nums">
               <span className="text-foreground font-medium">picturasound-v1</span>
+              <span className="rounded bg-primary/12 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary">
+                Beta
+              </span>
               <span aria-hidden="true">·</span>
               <span>44.1kHz</span>
               <span aria-hidden="true">·</span>

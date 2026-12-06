@@ -19,11 +19,11 @@ import { formatCompactCount, GITHUB_ISSUES_URL, GITHUB_REPO_URL } from '@/lib/gi
 import type { SyncedLyricLine } from '@/lib/media'
 
 const showcaseImages = [
-  { src: '/images/showcase-hero-1.jpg', label: 'Wildlife', prompt: '"Majestic whale and calf in crystal clear waters"', cropClass: 'scale-[1.36]' },
-  { src: '/images/showcase-hero-2.jpg', label: 'Portrait', prompt: '"Japanese samurai master with cherry blossoms"', cropClass: '' },
-  { src: '/images/showcase-hero-3.jpg', label: 'Fantasy', prompt: '"Floating islands with waterfalls and ancient temples"', cropClass: '' },
-  { src: '/images/showcase-hero-4.jpg', label: 'Product', prompt: '"Futuristic sports car concept, studio lighting"', cropClass: '' },
-  { src: '/images/showcase-hero-5.jpg', label: 'Nature', prompt: '"Baby red panda sleeping on snowy branch"', cropClass: '' },
+  { src: '/images/deck-fashion.jpg', label: 'Editorial', prompt: '"Sculptural linen drapery under warm sandstone arch, golden hour"', cropClass: '' },
+  { src: '/images/deck-supercar.jpg', label: 'Automotive', prompt: '"Matte obsidian electric grand tourer in warm travertine courtyard"', cropClass: '' },
+  { src: '/images/deck-architecture.jpg', label: 'Architecture', prompt: '"Sandstone desert pavilion reflected in tranquil twilight pool"', cropClass: '' },
+  { src: '/images/deck-stilllife.jpg', label: 'Still Life', prompt: '"Hand-blown smoked amber glass vase with protea on travertine plinth"', cropClass: '' },
+  { src: '/images/deck-wildlife.jpg', label: 'Wildlife', prompt: '"Black leopard resting on acacia branch at golden savannah dawn"', cropClass: '' },
   { src: '/images/gallery-brand-logo.jpg', label: 'Logo', prompt: '"Modern luxury skincare brand logo design"', cropClass: '' },
 ]
 
@@ -363,7 +363,7 @@ export function Landing() {
   return (
     <>
       {/* Hero - Clean, flat editorial layout */}
-      <section className="relative bg-background pt-28 pb-16 md:pt-36 md:pb-24">
+      <section className="relative bg-background pt-24 pb-12 md:pt-32 md:pb-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-3xl text-center">
             {/* Announcement banner */}
@@ -419,7 +419,7 @@ export function Landing() {
           </div>
 
           {/* Realistic Swipeable Preview Deck */}
-          <SwipePreviewDeck slides={showcaseImages.slice(0, 5)} initialIndex={3} />
+          <SwipePreviewDeck slides={showcaseImages.slice(0, 5)} initialIndex={0} />
         </div>
       </section>
 

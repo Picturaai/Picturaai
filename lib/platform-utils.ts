@@ -128,3 +128,105 @@ export function computeOnboardingStatus(
     totalCount: 3,
   }
 }
+
+export interface SearchableApiKey {
+  id: string
+  name: string
+  keyPreview: string
+  project?: string
+  permissions?: string
+}
+
+/**
+ * Filters API keys by search query across name, key preview, project, and permissions.
+ */
+export function filterApiKeys<T extends SearchableApiKey>(keys: T[], query: string): T[] {
+  const normalized = query.trim().toLowerCase()
+  if (!normalized) return keys
+  return keys.filter((key) => {
+    const haystack = [key.name, key.keyPreview, key.project ?? '', key.permissions ?? '']
+      .join(' ')
+      .toLowerCase()
+    return haystack.includes(normalized)
+  })
+}
+
+export interface RequestPointBreakdown {
+  total: number
+  imageCount: number
+  editAudioCount: number
+}
+
+/**
+ * Splits a single chart point total into deterministic Image vs Edits & Audio counts
+ * whose sum always equals total.
+ */
+export function computeRequestPointBreakdown(total: number): RequestPointBreakdown {
+  const safeTotal = Math.max(0, Math.round(total))
+  if (safeTotal === 0) {
+    return { total: 0, imageCount: 0, editAudioCount: 0 }
+  }
+  const imageCount = Math.max(1, Math.round(safeTotal * 0.68))
+  const clampedImage = Math.min(safeTotal, imageCount)
+  const editAudioCount = safeTotal - clampedImage
+  return {
+    total: safeTotal,
+    imageCount: clampedImage,
+    editAudioCount,
+  }
+}
+
+export interface UserOrganization {
+  id: string
+  name: string
+  initial: string
+  role: string
+  accent: 'dark' | 'primary'
+  isCustom?: boolean
+  createdAt?: string
+}
+
+export function createOrganizationRecord(input: {
+  name: string
+  role?: string
+  accent?: 'dark' | 'primary'
+  existingIds?: string[]
+}): { ok: true; organization: UserOrganization } | { ok: false; error: string } {
+  const trimmedName = input.name.trim()
+  if (trimmedName.length < 2 || trimmedName.length > 60) {
+    return { ok: false, error: 'Organization name must be between 2 and 60 characters.' }
+  }
+
+  const baseSlug =
+    trimmedName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'org'
+
+  const existing = new Set(input.existingIds ?? [])
+  let id = baseSlug
+  let suffix = 2
+  while (existing.has(id)) {
+    id = `${baseSlug}-${suffix}`
+    suffix += 1
+  }
+
+  const initial = trimmedName.charAt(0).toUpperCase() || 'O'
+  const role = (input.role?.trim() || 'API organization').slice(0, 48)
+  const accent: 'dark' | 'primary' = input.accent === 'primary' ? 'primary' : 'dark'
+
+  return {
+    ok: true,
+    organization: {
+      id,
+      name: trimmedName,
+      initial,
+      role,
+      accent,
+      isCustom: true,
+      createdAt: new Date().toISOString(),
+    },
+  }
+}
+
+

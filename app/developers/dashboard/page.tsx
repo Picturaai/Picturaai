@@ -41,14 +41,27 @@ import {
   Eye,
   EyeOff,
   Terminal,
-  Film,
   Layers,
+  Search,
+  MoreHorizontal,
+  FileText,
+  SlidersHorizontal,
+  Info,
+  AudioLines,
 } from 'lucide-react'
 import { PicturaIcon } from '@/components/pictura/pictura-logo'
+import { DeveloperActivityCard } from '@/components/pictura/developer-activity-card'
+import {
+  CreateApiKeyModal,
+  type CreateKeyFormState,
+} from '@/components/pictura/create-api-key-modal'
 import {
   computeTimeframeMetrics,
   computeOnboardingStatus,
+  filterApiKeys,
+  createOrganizationRecord,
   type TimeframeKey,
+  type UserOrganization,
 } from '@/lib/platform-utils'
 
 interface ApiKey {
@@ -60,6 +73,10 @@ interface ApiKey {
   lastUsed: string | null
   requestsCount: number
   isActive: boolean
+  project?: string
+  permissions?: string
+  ownedBy?: string
+  expiration?: string
 }
 
 interface Developer {
@@ -87,13 +104,7 @@ interface Developer {
   }[]
 }
 
-interface OrganizationOption {
-  id: string
-  name: string
-  initial: string
-  role: string
-  accent: 'dark' | 'primary'
-}
+type OrganizationOption = UserOrganization
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
   NGN: '₦',
@@ -116,21 +127,29 @@ const PLATFORM_UPDATES = [
     date: '18 days ago',
     title: 'Pictura pi-1.5 Turbo & REST API v1',
     description:
-      'Use pi-1.5-turbo for fast 1024px–2048px synthesis, batch generation, background removal, and 4x upscaling.',
+      'Use pi-1.5-turbo for studio photorealism, fast 1024px–2048px generation, and deterministic style control.',
     icon: Box,
   },
   {
-    id: 'picturagen-v2-5',
-    date: 'Last month',
-    title: 'PicturaGen v2.5 Text to Video',
+    id: 'picturasound-v1',
+    date: 'last month',
+    title: 'PicturaSound v1 Text-to-Audio',
     description:
-      'Generate smooth 1280×720 motion clips from a single prompt directly inside Studio.',
-    icon: Film,
+      'Compose stereo vocal and instrumental tracks directly from a prompt with 48 kHz mastering.',
+    icon: AudioLines,
+  },
+  {
+    id: 'batch-upscale-api',
+    date: 'last month',
+    title: 'Batch & 4x Upscale API',
+    description:
+      'Generate multi-variation sets, remove backgrounds, and upscale assets up to 4x in a single pipeline.',
+    icon: Layers,
   },
   {
     id: 'pictura-captcha',
     date: '2 months ago',
-    title: 'PicturaCAPTCHA Privacy-First Verification',
+    title: 'PicturaCAPTCHA v5',
     description:
       'Protect forms and developer endpoints with zero tracking cookies and instant site keys.',
     icon: Shield,
@@ -147,6 +166,16 @@ const RECOMMENDED_MODELS = [
       'Our most capable model for photorealism, studio lighting, and production design systems from start to finish.',
     tag: 'New',
     featured: true,
+  },
+  {
+    id: 'picturasound-v1',
+    badgeTop: 'snd',
+    badgeBottom: 'beta',
+    name: 'PicturaSound v1',
+    description:
+      'Now in Beta: compose full-arrangement vocals, Afrobeats, Amapiano, Highlife, and stereo instrumentals from a single prompt.',
+    tag: 'Beta',
+    featured: false,
   },
   {
     id: 'pi-1.0',
@@ -166,16 +195,6 @@ const RECOMMENDED_MODELS = [
     description:
       'High-detail visual reasoning model tuned for crisp typography, product shots, and architectural precision.',
     tag: 'New',
-    featured: false,
-  },
-  {
-    id: 'alibaba',
-    badgeTop: 'wan',
-    badgeBottom: 'fast',
-    name: 'Alibaba Wan Studio',
-    description:
-      'Fast multi-style image generation built for rapid creative iteration and high-volume batch workflows.',
-    tag: 'Fast',
     featured: false,
   },
 ]
@@ -199,6 +218,9 @@ const SANDBOX_DEVELOPER: Developer = {
       lastUsed: new Date(Date.now() - 1000 * 60 * 42).toISOString(),
       requestsCount: 148,
       isActive: true,
+      project: 'Default project',
+      permissions: 'All',
+      ownedBy: 'You',
     },
   ],
   usage: {
@@ -219,6 +241,15 @@ const SANDBOX_DEVELOPER: Developer = {
 }
 
 type ActiveTab = 'home' | 'api-keys' | 'usage' | 'billing' | 'settings'
+type BillingSubTab = 'overview' | 'payment-methods' | 'billing-history'
+
+const DEFAULT_KEY_FORM: CreateKeyFormState = {
+  ownedBy: 'user',
+  name: '',
+  project: 'Default project',
+  expiration: 'Never',
+  permissions: 'all',
+}
 
 function UsageSparkline({ series }: { series: number[] }) {
   const width = 480
@@ -286,6 +317,11 @@ export default function DeveloperDashboard() {
   const [loading, setLoading] = useState(true)
   const [showOrgPicker, setShowOrgPicker] = useState(false)
   const [activeOrgId, setActiveOrgId] = useState<string>('personal')
+  const [customOrgs, setCustomOrgs] = useState<OrganizationOption[]>([])
+  const [showCreateOrgModal, setShowCreateOrgModal] = useState(false)
+  const [newOrgName, setNewOrgName] = useState('')
+  const [newOrgRole, setNewOrgRole] = useState('API organization')
+  const [newOrgAccent, setNewOrgAccent] = useState<'dark' | 'primary'>('dark')
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('home')
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -295,7 +331,9 @@ export default function DeveloperDashboard() {
 
   // API Key creation & management
   const [showCreateKey, setShowCreateKey] = useState(false)
-  const [newKeyName, setNewKeyName] = useState('')
+  const [keyForm, setKeyForm] = useState<CreateKeyFormState>(DEFAULT_KEY_FORM)
+  const [apiKeySearch, setApiKeySearch] = useState('')
+  const [showKeyActionsMenu, setShowKeyActionsMenu] = useState(false)
   const [creatingKey, setCreatingKey] = useState(false)
   const [newlyCreatedKey, setNewlyCreatedKey] = useState<string | null>(null)
   const [copiedKey, setCopiedKey] = useState(false)
@@ -304,6 +342,10 @@ export default function DeveloperDashboard() {
   const [deletingKey, setDeletingKey] = useState(false)
 
   // Billing & Profile
+  const [billingSubTab, setBillingSubTab] = useState<BillingSubTab>('overview')
+  const [showBillingCreditInfo, setShowBillingCreditInfo] = useState(false)
+  const [showUsageLimitsEditor, setShowUsageLimitsEditor] = useState(false)
+  const [monthlySpendLimit, setMonthlySpendLimit] = useState<number>(50)
   const [showPricingModal, setShowPricingModal] = useState(false)
   const [selectedPlan, setSelectedPlan] = useState<{
     name: string
@@ -317,9 +359,16 @@ export default function DeveloperDashboard() {
   const [showDeleteAccountDialog, setShowDeleteAccountDialog] = useState(false)
   const [deletingAccount, setDeletingAccount] = useState(false)
 
+  const openCreateKeyModal = () => {
+    setKeyForm(DEFAULT_KEY_FORM)
+    setNewlyCreatedKey(null)
+    setShowKeyActionsMenu(false)
+    setShowCreateKey(true)
+  }
+
   const organizations: OrganizationOption[] = useMemo(() => {
     const personalName = developer?.name?.trim() || 'Personal'
-    return [
+    const defaults: OrganizationOption[] = [
       {
         id: 'imoogle-labs',
         name: 'Imoogle Labs',
@@ -335,7 +384,8 @@ export default function DeveloperDashboard() {
         accent: 'primary',
       },
     ]
-  }, [developer?.name])
+    return [...defaults, ...customOrgs]
+  }, [developer?.name, customOrgs])
 
   const activeOrg =
     organizations.find((o) => o.id === activeOrgId) || organizations[1]
@@ -399,6 +449,25 @@ export default function DeveloperDashboard() {
     const savedDismissed = localStorage.getItem('pictura_platform_dismissed_get_started')
     if (savedDismissed === 'true') setDismissedGetStarted(true)
 
+    const savedLimit = localStorage.getItem('pictura_monthly_spend_limit')
+    if (savedLimit && !Number.isNaN(Number(savedLimit))) {
+      setMonthlySpendLimit(Number(savedLimit))
+    }
+
+    try {
+      const savedOrgsRaw = localStorage.getItem('pictura_custom_organizations')
+      if (savedOrgsRaw) {
+        const parsed = JSON.parse(savedOrgsRaw)
+        if (Array.isArray(parsed)) {
+          setCustomOrgs(parsed.filter((o) => o && typeof o.id === 'string' && typeof o.name === 'string'))
+        }
+      }
+      const savedSelectedOrg = localStorage.getItem('pictura_selected_org')
+      if (savedSelectedOrg) setActiveOrgId(savedSelectedOrg)
+    } catch {
+      // ignore malformed localStorage
+    }
+
     const paymentState = new URLSearchParams(window.location.search).get('payment')
     const pendingUrl = localStorage.getItem('pictura_pending_payment_url')
     if (pendingUrl) setPendingPaymentUrl(pendingUrl)
@@ -420,6 +489,43 @@ export default function DeveloperDashboard() {
     if (chosen) {
       toast.success(`Switched to ${chosen.name}`)
     }
+  }
+
+  const handleCreateOrganization = () => {
+    const result = createOrganizationRecord({
+      name: newOrgName,
+      role: newOrgRole,
+      accent: newOrgAccent,
+      existingIds: organizations.map((o) => o.id),
+    })
+
+    if (!result.ok) {
+      toast.error(result.error)
+      return
+    }
+
+    const nextCustom = [...customOrgs, result.organization]
+    setCustomOrgs(nextCustom)
+    localStorage.setItem('pictura_custom_organizations', JSON.stringify(nextCustom))
+    setActiveOrgId(result.organization.id)
+    localStorage.setItem('pictura_selected_org', result.organization.id)
+    setNewOrgName('')
+    setNewOrgRole('API organization')
+    setNewOrgAccent('dark')
+    setShowCreateOrgModal(false)
+    setShowOrgPicker(false)
+    toast.success(`Created organization "${result.organization.name}"`)
+  }
+
+  const handleRemoveCustomOrg = (orgId: string, orgName: string) => {
+    const nextCustom = customOrgs.filter((o) => o.id !== orgId)
+    setCustomOrgs(nextCustom)
+    localStorage.setItem('pictura_custom_organizations', JSON.stringify(nextCustom))
+    if (activeOrgId === orgId) {
+      setActiveOrgId('personal')
+      localStorage.setItem('pictura_selected_org', 'personal')
+    }
+    toast.success(`Removed "${orgName}"`)
   }
 
   const handleUpdateName = async () => {
@@ -514,26 +620,36 @@ export default function DeveloperDashboard() {
   }
 
   const handleCreateKey = async () => {
-    if (!newKeyName.trim()) {
-      toast.error('Please enter a name for your API key')
-      return
-    }
+    const resolvedName =
+      keyForm.name.trim() ||
+      (keyForm.ownedBy === 'service_account' ? 'Service account key' : 'Secret key')
+
+    const permissionLabel =
+      keyForm.permissions === 'all'
+        ? 'All'
+        : keyForm.permissions === 'restricted'
+          ? 'Restricted'
+          : 'Read only'
 
     if (isPreviewMode && developer) {
       const previewSecret = `pic_live_${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 10)}`
       const created: ApiKey = {
         id: `preview-${Date.now()}`,
-        name: newKeyName.trim(),
+        name: resolvedName,
         keyPreview: `${previewSecret.slice(0, 12)}••••••••••••••••`,
         secret_key: previewSecret,
         createdAt: new Date().toISOString(),
         lastUsed: null,
         requestsCount: 0,
         isActive: true,
+        project: keyForm.project,
+        permissions: permissionLabel,
+        ownedBy: keyForm.ownedBy === 'service_account' ? 'Service account' : 'You',
+        expiration: keyForm.expiration,
       }
       setDeveloper({ ...developer, apiKeys: [created, ...developer.apiKeys] })
       setNewlyCreatedKey(previewSecret)
-      toast.success('Preview key created. Sign in to issue live production keys.')
+      toast.success('Secret key created in workspace preview.')
       return
     }
 
@@ -547,7 +663,13 @@ export default function DeveloperDashboard() {
         method: 'POST',
         headers,
         credentials: 'include',
-        body: JSON.stringify({ name: newKeyName.trim() }),
+        body: JSON.stringify({
+          name: resolvedName,
+          project: keyForm.project,
+          ownedBy: keyForm.ownedBy,
+          expiration: keyForm.expiration,
+          permissions: keyForm.permissions,
+        }),
       })
 
       const data = await res.json()
@@ -642,6 +764,7 @@ export default function DeveloperDashboard() {
   if (!developer) return null
 
   const activeKeysCount = developer.apiKeys.filter((k) => k.isActive).length
+  const filteredApiKeys = filterApiKeys(developer.apiKeys, apiKeySearch)
   const timeframeMetrics = computeTimeframeMetrics(developer.usage, timeframe)
   const onboardingStatus = computeOnboardingStatus({
     apiKeyCount: activeKeysCount,
@@ -737,6 +860,15 @@ export default function DeveloperDashboard() {
               })}
             </div>
 
+            <button
+              type="button"
+              onClick={() => setShowCreateOrgModal(true)}
+              className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground text-sm font-medium text-background transition-opacity hover:opacity-90"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Create organization</span>
+            </button>
+
             <div className="relative my-6">
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-border" />
@@ -754,6 +886,94 @@ export default function DeveloperDashboard() {
             </Link>
           </div>
         </main>
+
+        {/* Create Organization Modal accessible from Org Picker */}
+        <Dialog open={showCreateOrgModal} onOpenChange={setShowCreateOrgModal}>
+          <DialogContent className="sm:max-w-[420px] rounded-2xl border border-border bg-card p-6">
+            <DialogHeader className="text-left">
+              <DialogTitle className="text-lg font-semibold text-foreground">
+                Create organization
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground">
+                Organize API keys, usage, and team workflows under a dedicated workspace.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <div>
+                <Label htmlFor="picker-org-name" className="text-xs font-semibold text-foreground">
+                  Organization name
+                </Label>
+                <Input
+                  id="picker-org-name"
+                  value={newOrgName}
+                  onChange={(e) => setNewOrgName(e.target.value)}
+                  placeholder="e.g., Acme Creative Studio"
+                  className="mt-1.5 h-10 rounded-xl border-border bg-background text-sm"
+                />
+              </div>
+              <div>
+                <Label htmlFor="picker-org-role" className="text-xs font-semibold text-foreground">
+                  Workspace type
+                </Label>
+                <select
+                  id="picker-org-role"
+                  value={newOrgRole}
+                  onChange={(e) => setNewOrgRole(e.target.value)}
+                  className="mt-1.5 flex h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="API organization">API organization</option>
+                  <option value="Studio team">Studio team</option>
+                  <option value="Production workspace">Production workspace</option>
+                  <option value="Enterprise">Enterprise</option>
+                </select>
+              </div>
+              <div>
+                <Label className="text-xs font-semibold text-foreground">Badge style</Label>
+                <div className="mt-1.5 inline-flex rounded-xl border border-border bg-secondary/70 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setNewOrgAccent('dark')}
+                    className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                      newOrgAccent === 'dark'
+                        ? 'bg-card text-foreground border border-border'
+                        : 'text-muted-foreground border border-transparent'
+                    }`}
+                  >
+                    Espresso
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewOrgAccent('primary')}
+                    className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                      newOrgAccent === 'primary'
+                        ? 'bg-card text-foreground border border-border'
+                        : 'text-muted-foreground border border-transparent'
+                    }`}
+                  >
+                    Terracotta
+                  </button>
+                </div>
+              </div>
+            </div>
+            <DialogFooter className="flex flex-row justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowCreateOrgModal(false)}
+                className="rounded-xl border-border"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                onClick={handleCreateOrganization}
+                className="rounded-xl bg-foreground text-background hover:opacity-90"
+              >
+                Create organization
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     )
   }
@@ -1185,11 +1405,7 @@ export default function DeveloperDashboard() {
                       <div className="space-y-2.5">
                         <button
                           type="button"
-                          onClick={() => {
-                            setShowCreateKey(true)
-                            setNewKeyName('')
-                            setNewlyCreatedKey(null)
-                          }}
+                          onClick={openCreateKeyModal}
                           className="w-full flex items-center justify-between gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-secondary/50"
                         >
                           <div className="flex items-center gap-3.5">
@@ -1322,66 +1538,14 @@ export default function DeveloperDashboard() {
                     </div>
                   </div>
 
-                  <div className="overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border">
-                    {/* Row 1: Active API Keys */}
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('api-keys')}
-                      className="w-full p-5 text-left transition-colors hover:bg-secondary/30"
-                    >
-                      <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                        <span>Active API keys</span>
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </div>
-                      <p className="mt-1.5 text-2xl font-semibold text-foreground tabular-nums">
-                        {activeKeysCount}
-                      </p>
-                    </button>
-
-                    {/* Row 2: Credit remaining (warm cream tint matching Screenshot 6) */}
-                    <div className="bg-primary/[0.07] p-5">
-                      <p className="text-xs font-medium text-muted-foreground">
-                        Credit remaining
-                      </p>
-                      <div className="mt-1.5 flex items-center gap-2">
-                        <span className="text-2xl font-semibold text-foreground tabular-nums">
-                          {formatCurrency(developer.creditsBalance)}
-                        </span>
-                        {developer.creditsBalance <= 0 && (
-                          <AlertTriangle
-                            className="h-4 w-4 text-primary"
-                            aria-label="Low credit balance"
-                          />
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setShowPricingModal(true)}
-                        className="mt-3.5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-                      >
-                        <CreditCard className="h-3.5 w-3.5" />
-                        <span>Add credits</span>
-                      </button>
-                    </div>
-
-                    {/* Row 3: Total Requests + Terracotta Trendline */}
-                    <div className="p-5">
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('usage')}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-                      >
-                        <span>Total requests ({timeframe})</span>
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </button>
-                      <p className="mt-1.5 text-2xl font-semibold text-foreground tabular-nums">
-                        {timeframeMetrics.requests.toLocaleString()}
-                      </p>
-                      <div className="mt-4">
-                        <UsageSparkline series={timeframeMetrics.series} />
-                      </div>
-                    </div>
-                  </div>
+                  <DeveloperActivityCard
+                    timeframe={timeframe}
+                    metrics={timeframeMetrics}
+                    creditsBalance={developer.creditsBalance}
+                    formattedBalance={formatCurrency(developer.creditsBalance)}
+                    onOpenUsage={() => setActiveTab('usage')}
+                    onAddCredits={() => setShowPricingModal(true)}
+                  />
                 </section>
 
                 {/* Updates Timeline (Screenshot 6) */}
@@ -1472,127 +1636,176 @@ export default function DeveloperDashboard() {
               </div>
             )}
 
-            {/* API KEYS TAB */}
+            {/* API KEYS TAB (Matching Reference Screenshots 3 & 4) */}
             {activeTab === 'api-keys' && (
               <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                      API Keys
-                    </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Create and manage secret keys for authenticating Pictura REST API requests.
-                    </p>
+                {/* Top Header Row */}
+                <div className="flex items-center justify-between gap-3 border-b border-border pb-4">
+                  <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+                    API keys
+                  </h1>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setShowKeyActionsMenu((prev) => !prev)}
+                      aria-label="API key actions"
+                      aria-expanded={showKeyActionsMenu}
+                      className="flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+                    >
+                      <MoreHorizontal className="h-5 w-5" />
+                    </button>
+                    {showKeyActionsMenu && (
+                      <div className="absolute right-0 top-10 z-20 w-48 overflow-hidden rounded-xl border border-border bg-card py-1">
+                        <button
+                          type="button"
+                          onClick={openCreateKeyModal}
+                          className="w-full px-3.5 py-2 text-left text-xs font-medium text-foreground hover:bg-secondary/60"
+                        >
+                          Create new secret key
+                        </button>
+                        <Link
+                          href="/api-docs"
+                          onClick={() => setShowKeyActionsMenu(false)}
+                          className="block w-full px-3.5 py-2 text-left text-xs text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                        >
+                          View API documentation
+                        </Link>
+                      </div>
+                    )}
                   </div>
-                  <Button
-                    onClick={() => {
-                      setShowCreateKey(true)
-                      setNewKeyName('')
-                      setNewlyCreatedKey(null)
-                    }}
-                    className="rounded-full bg-primary text-primary-foreground hover:opacity-90 h-9 px-4 text-xs font-semibold"
-                  >
-                    <Plus className="h-3.5 w-3.5 mr-1.5" />
-                    Create secret key
-                  </Button>
                 </div>
 
-                <div className="overflow-hidden rounded-2xl border border-border bg-card">
-                  {developer.apiKeys.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-14 px-5 text-center">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-foreground mb-3">
-                        <Key className="h-5 w-5" />
-                      </span>
-                      <h3 className="text-sm font-semibold text-foreground">No API keys yet</h3>
-                      <p className="mt-1 text-xs text-muted-foreground max-w-xs">
-                        Generate your first API key to authenticate requests to /api/v1/generate.
-                      </p>
-                      <Button
-                        onClick={() => {
-                          setShowCreateKey(true)
-                          setNewKeyName('')
-                          setNewlyCreatedKey(null)
-                        }}
-                        variant="outline"
-                        className="mt-4 rounded-full text-xs"
-                      >
-                        Create secret key
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-border">
-                      {developer.apiKeys.map((key) => (
-                        <div
-                          key={key.id}
-                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 hover:bg-secondary/25 transition-colors"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
-                              <Key className="h-4 w-4" />
-                            </span>
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2">
-                                <p className="text-sm font-medium text-foreground truncate">
-                                  {key.name}
-                                </p>
-                                {!key.isActive && (
-                                  <span className="text-[11px] text-muted-foreground">
-                                    · Inactive
-                                  </span>
-                                )}
-                              </div>
-                              <code className="block truncate font-mono text-xs text-muted-foreground">
-                                {showSecretFor === key.id && key.secret_key
-                                  ? key.secret_key
-                                  : key.keyPreview}
-                              </code>
-                            </div>
-                          </div>
+                {/* Rounded Search Input + Circular '+' Button (Exact Reference Layout) */}
+                <div className="flex items-center gap-2.5">
+                  <div className="relative flex-1">
+                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <input
+                      type="search"
+                      value={apiKeySearch}
+                      onChange={(e) => setApiKeySearch(e.target.value)}
+                      placeholder="Search..."
+                      aria-label="Search API keys"
+                      className="h-10 w-full rounded-full border border-border bg-card pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/60 focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={openCreateKeyModal}
+                    aria-label="Create new secret key"
+                    className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:border-foreground hover:bg-secondary/60"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
 
-                          <div className="flex items-center justify-between sm:justify-end gap-3 pl-12 sm:pl-0">
-                            <span className="text-xs text-muted-foreground tabular-nums">
-                              {key.requestsCount.toLocaleString()} requests
-                            </span>
-                            <div className="flex items-center gap-1">
-                              {key.secret_key && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setShowSecretFor(showSecretFor === key.id ? null : key.id)
-                                  }
-                                  aria-label={showSecretFor === key.id ? 'Hide key' : 'Reveal key'}
-                                  className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
-                                >
-                                  {showSecretFor === key.id ? (
-                                    <EyeOff className="h-4 w-4" />
-                                  ) : (
-                                    <Eye className="h-4 w-4" />
-                                  )}
-                                </button>
+                {/* Empty State or Key Table */}
+                {filteredApiKeys.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-border bg-card py-20 px-6 text-center">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-secondary/70 text-foreground mb-4">
+                      <Lock className="h-5 w-5" />
+                    </span>
+                    <h2 className="text-base font-semibold text-foreground max-w-[260px] leading-snug">
+                      {apiKeySearch.trim()
+                        ? 'No matching API keys found'
+                        : 'Create an API key to access the Pictura API'}
+                    </h2>
+                    {apiKeySearch.trim() ? (
+                      <button
+                        type="button"
+                        onClick={() => setApiKeySearch('')}
+                        className="mt-4 rounded-xl border border-border bg-background px-4 py-2 text-xs font-medium text-foreground hover:bg-secondary/60"
+                      >
+                        Clear search
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={openCreateKeyModal}
+                        className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-foreground px-4 py-2 text-xs font-medium text-background transition-opacity hover:opacity-90"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Create new secret key</span>
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border">
+                    {filteredApiKeys.map((key) => (
+                      <div
+                        key={key.id}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 hover:bg-secondary/25 transition-colors"
+                      >
+                        <div className="flex items-start gap-3 min-w-0">
+                          <span className="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-border bg-secondary/70 text-foreground">
+                            <Key className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-sm font-semibold text-foreground truncate">
+                                {key.name}
+                              </p>
+                              {key.project && (
+                                <span className="rounded-md border border-border bg-secondary/60 px-2 py-0.5 text-[11px] text-muted-foreground">
+                                  {key.project}
+                                </span>
                               )}
-                              <button
-                                type="button"
-                                onClick={() => copyToClipboard(key.secret_key || key.keyPreview)}
-                                aria-label={`Copy ${key.name}`}
-                                className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
-                              >
-                                <Copy className="h-4 w-4" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setKeyToDelete(key)}
-                                aria-label={`Delete ${key.name}`}
-                                className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
+                              {key.permissions && (
+                                <span className="text-[11px] text-muted-foreground">
+                                  · {key.permissions}
+                                </span>
+                              )}
                             </div>
+                            <code className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
+                              {showSecretFor === key.id && key.secret_key
+                                ? key.secret_key
+                                : key.keyPreview}
+                            </code>
                           </div>
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+
+                        <div className="flex items-center justify-between sm:justify-end gap-3 pl-12 sm:pl-0">
+                          <span className="text-xs text-muted-foreground tabular-nums">
+                            {key.requestsCount.toLocaleString()} requests
+                          </span>
+                          <div className="flex items-center gap-1">
+                            {key.secret_key && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setShowSecretFor(showSecretFor === key.id ? null : key.id)
+                                }
+                                aria-label={showSecretFor === key.id ? 'Hide key' : 'Reveal key'}
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+                              >
+                                {showSecretFor === key.id ? (
+                                  <EyeOff className="h-4 w-4" />
+                                ) : (
+                                  <Eye className="h-4 w-4" />
+                                )}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => copyToClipboard(key.secret_key || key.keyPreview)}
+                              aria-label={`Copy ${key.name}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+                            >
+                              <Copy className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setKeyToDelete(key)}
+                              aria-label={`Delete ${key.name}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 <div className="rounded-2xl border border-border bg-card p-5">
                   <div className="flex items-start gap-3">
@@ -1711,20 +1924,50 @@ export default function DeveloperDashboard() {
               </div>
             )}
 
-            {/* BILLING TAB */}
+            {/* BILLING TAB (Matching Reference Screenshots 1 & 8) */}
             {activeTab === 'billing' && (
-              <div className="space-y-6">
+              <div className="space-y-7">
                 <div>
-                  <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                  <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
                     Billing
                   </h1>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Manage your prepaid API credits and payment history.
-                  </p>
+
+                  {/* Horizontal Underlined Sub-Tabs */}
+                  <div
+                    role="tablist"
+                    aria-label="Billing sections"
+                    className="mt-4 flex items-center gap-6 border-b border-border overflow-x-auto"
+                  >
+                    {(
+                      [
+                        { id: 'overview', label: 'Overview' },
+                        { id: 'payment-methods', label: 'Payment methods' },
+                        { id: 'billing-history', label: 'Billing history' },
+                      ] as const
+                    ).map((sub) => {
+                      const isSelected = billingSubTab === sub.id
+                      return (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isSelected}
+                          onClick={() => setBillingSubTab(sub.id)}
+                          className={`whitespace-nowrap pb-3 text-sm transition-colors border-b-2 -mb-px ${
+                            isSelected
+                              ? 'border-foreground font-semibold text-foreground'
+                              : 'border-transparent text-muted-foreground hover:text-foreground'
+                          }`}
+                        >
+                          {sub.label}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
 
                 {pendingPaymentUrl && (
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-primary/40 bg-primary/[0.07] p-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-primary/40 bg-[#F6EFE4] dark:bg-primary/[0.08] p-4">
                     <div>
                       <p className="text-sm font-semibold text-foreground">Checkout pending</p>
                       <p className="text-xs text-muted-foreground">
@@ -1735,43 +1978,238 @@ export default function DeveloperDashboard() {
                       onClick={() => {
                         window.location.href = pendingPaymentUrl
                       }}
-                      className="rounded-full bg-primary text-primary-foreground text-xs h-8 px-4"
+                      className="rounded-xl bg-foreground text-background text-xs h-9 px-4"
                     >
                       Continue payment
                     </Button>
                   </div>
                 )}
 
-                <div className="overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border">
-                  <div className="bg-primary/[0.07] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground">Credit remaining</p>
-                      <p className="mt-1 text-3xl font-semibold text-foreground tabular-nums">
-                        {formatCurrency(developer.creditsBalance)}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Plan: <span className="capitalize text-foreground">{developer.tier || 'Free'}</span> · Pay as you go
-                      </p>
-                    </div>
-                    <Button
-                      onClick={() => setShowPricingModal(true)}
-                      className="rounded-full bg-primary text-primary-foreground hover:opacity-90 h-9 px-5 text-xs font-semibold"
-                    >
-                      <CreditCard className="h-3.5 w-3.5 mr-1.5" />
-                      Add credits
-                    </Button>
-                  </div>
+                {billingSubTab === 'overview' && (
+                  <div className="space-y-8">
+                    {/* Plan + Credit Remaining Block */}
+                    <div className="space-y-4">
+                      <h2 className="text-xl font-semibold tracking-tight text-foreground capitalize">
+                        {developer.tier === 'free' ? 'Free trial' : `${developer.tier} plan`}
+                      </h2>
 
-                  <div className="p-5">
-                    <h2 className="text-sm font-semibold text-foreground mb-3">
-                      Transaction history
-                    </h2>
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-xs font-semibold text-foreground">
+                            Credit remaining
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setShowBillingCreditInfo((prev) => !prev)}
+                            aria-label="About API credit balance"
+                            aria-expanded={showBillingCreditInfo}
+                            className="text-muted-foreground hover:text-foreground transition-colors"
+                          >
+                            <Info className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                        <p className="mt-1 text-4xl font-semibold tracking-tight text-foreground tabular-nums">
+                          {formatCurrency(developer.creditsBalance)}
+                        </p>
+                        {showBillingCreditInfo && (
+                          <p className="mt-2 max-w-md rounded-xl border border-border bg-card px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+                            Prepaid API credits are deducted per image, edit, upscale, and audio request and never expire.
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2.5 text-sm text-muted-foreground max-w-md">
+                        <p>
+                          API credits are separate from Pictura Studio.{' '}
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab('settings')}
+                            className="underline underline-offset-2 text-foreground hover:text-primary transition-colors"
+                          >
+                            Manage your plan
+                          </button>
+                          .
+                        </p>
+                        <p>
+                          Add payment details or top up prepaid credits to run production API workloads.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setShowPricingModal(true)}
+                          className="inline-flex h-10 items-center justify-center rounded-xl bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 sm:w-auto w-full max-w-[240px]"
+                        >
+                          Add payment details
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveTab('usage')}
+                          className="inline-flex h-10 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary/60 sm:w-auto w-full max-w-[240px]"
+                        >
+                          View usage and spend
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* 5 Icon-List Billing Settings Rows (Exact Screenshot 8 Layout) */}
+                    <div className="space-y-3 border-t border-border pt-6">
+                      {[
+                        {
+                          id: 'payment-methods',
+                          icon: CreditCard,
+                          title: 'Payment methods',
+                          description: 'Add or change payment method',
+                          onClick: () => setBillingSubTab('payment-methods'),
+                        },
+                        {
+                          id: 'billing-history',
+                          icon: FileText,
+                          title: 'Billing history',
+                          description: 'View past and current invoices',
+                          onClick: () => setBillingSubTab('billing-history'),
+                        },
+                        {
+                          id: 'preferences',
+                          icon: Settings,
+                          title: 'Preferences',
+                          description: 'Manage billing information',
+                          onClick: () => setActiveTab('settings'),
+                        },
+                        {
+                          id: 'usage-limits',
+                          icon: SlidersHorizontal,
+                          title: 'Usage limits',
+                          description: `Set monthly spend limits (Current: ${formatCurrency(monthlySpendLimit)}/mo)`,
+                          onClick: () => setShowUsageLimitsEditor((prev) => !prev),
+                        },
+                        {
+                          id: 'pricing',
+                          icon: BarChart3,
+                          title: 'Pricing',
+                          description: 'View credit bundles, pricing, and FAQs',
+                          onClick: () => setShowPricingModal(true),
+                        },
+                      ].map((row) => (
+                        <button
+                          key={row.id}
+                          type="button"
+                          onClick={row.onClick}
+                          className="w-full flex items-center justify-between gap-4 rounded-2xl p-2 -mx-2 text-left transition-colors hover:bg-secondary/50"
+                        >
+                          <div className="flex items-center gap-4 min-w-0">
+                            <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl border border-border bg-card text-foreground">
+                              <row.icon className="h-5 w-5" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-foreground">{row.title}</p>
+                              <p className="mt-0.5 text-xs text-muted-foreground truncate">
+                                {row.description}
+                              </p>
+                            </div>
+                          </div>
+                          <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Inline Interactive Monthly Usage Limits Editor */}
+                    {showUsageLimitsEditor && (
+                      <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-sm font-semibold text-foreground">
+                              Monthly spend limit
+                            </h3>
+                            <p className="text-xs text-muted-foreground">
+                              Cap automatic API usage per calendar month.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowUsageLimitsEditor(false)}
+                            className="text-xs text-muted-foreground hover:text-foreground"
+                          >
+                            Close
+                          </button>
+                        </div>
+
+                        <div className="flex flex-wrap gap-2">
+                          {[25, 50, 120, 250].map((cap) => (
+                            <button
+                              key={cap}
+                              type="button"
+                              onClick={() => {
+                                setMonthlySpendLimit(cap)
+                                localStorage.setItem('pictura_monthly_spend_limit', String(cap))
+                                toast.success(`Monthly spend limit set to ${formatCurrency(cap)}`)
+                              }}
+                              className={`rounded-xl border px-3.5 py-1.5 text-xs font-medium tabular-nums transition-colors ${
+                                monthlySpendLimit === cap
+                                  ? 'border-foreground bg-foreground text-background'
+                                  : 'border-border bg-background text-foreground hover:bg-secondary/60'
+                              }`}
+                            >
+                              {formatCurrency(cap)} / mo
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {billingSubTab === 'payment-methods' && (
+                  <div className="rounded-2xl border border-border bg-card p-6 space-y-4">
+                    <div className="flex items-start gap-3.5">
+                      <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-border bg-secondary/60 text-foreground">
+                        <CreditCard className="h-5 w-5" />
+                      </span>
+                      <div>
+                        <h2 className="text-base font-semibold text-foreground">
+                          Paystack Billing &amp; Cards
+                        </h2>
+                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground max-w-lg">
+                          Pictura processes prepaid credit purchases securely via Paystack using debit/credit cards, bank transfers, and local payment rails. No card details are stored on our servers.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowPricingModal(true)}
+                        className="inline-flex h-10 items-center justify-center rounded-xl bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90"
+                      >
+                        Add payment details
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBillingSubTab('overview')}
+                        className="inline-flex h-10 items-center justify-center rounded-xl border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-secondary/60"
+                      >
+                        Back to Overview
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {billingSubTab === 'billing-history' && (
+                  <div className="overflow-hidden rounded-2xl border border-border bg-card">
+                    <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
+                      <h2 className="text-sm font-semibold text-foreground">
+                        Invoices &amp; Credit History
+                      </h2>
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {developer.transactions?.length || 0} entries
+                      </span>
+                    </div>
                     {developer.transactions && developer.transactions.length > 0 ? (
                       <div className="divide-y divide-border">
                         {developer.transactions.map((tx) => (
                           <div
                             key={tx.id}
-                            className="flex items-center justify-between py-3 text-sm"
+                            className="flex items-center justify-between px-5 py-3.5 text-sm"
                           >
                             <div className="min-w-0 pr-3">
                               <p className="font-medium text-foreground truncate">
@@ -1798,12 +2236,12 @@ export default function DeveloperDashboard() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs text-muted-foreground py-4">
-                        No transactions recorded yet.
+                      <p className="p-8 text-center text-xs text-muted-foreground">
+                        No invoices or credit transactions recorded yet.
                       </p>
                     )}
                   </div>
-                </div>
+                )}
               </div>
             )}
 
@@ -1909,6 +2347,81 @@ export default function DeveloperDashboard() {
                   </div>
                 </div>
 
+                {/* Organizations Management Card */}
+                <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-4">
+                    <div>
+                      <h2 className="text-base font-semibold text-foreground">Organizations</h2>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        Create and switch between dedicated API workspaces for your projects or teams.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateOrgModal(true)}
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-foreground px-4 text-xs font-medium text-background hover:opacity-90 transition-opacity self-start sm:self-auto"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Create organization</span>
+                    </button>
+                  </div>
+
+                  <div className="divide-y divide-border rounded-xl border border-border bg-background overflow-hidden">
+                    {organizations.map((org) => {
+                      const isCurrent = org.id === activeOrg.id
+                      return (
+                        <div
+                          key={org.id}
+                          className="flex items-center justify-between gap-3 px-4 py-3"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span
+                              className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                                org.accent === 'dark'
+                                  ? 'bg-foreground text-background'
+                                  : 'bg-primary text-primary-foreground'
+                              }`}
+                            >
+                              {org.initial}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-foreground truncate">
+                                {org.name}
+                                {isCurrent && (
+                                  <span className="ml-2 text-xs font-normal text-primary">· Active</span>
+                                )}
+                              </p>
+                              <p className="text-xs text-muted-foreground">{org.role}</p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 flex-shrink-0">
+                            {!isCurrent && (
+                              <button
+                                type="button"
+                                onClick={() => handleSelectOrg(org.id)}
+                                className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary/60"
+                              >
+                                Switch
+                              </button>
+                            )}
+                            {org.isCustom && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveCustomOrg(org.id, org.name)}
+                                aria-label={`Remove ${org.name}`}
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+
                 {/* Danger Zone */}
                 <div className="rounded-2xl border border-destructive/30 bg-card p-5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1934,82 +2447,110 @@ export default function DeveloperDashboard() {
         </main>
       </div>
 
-      {/* Create API Key Dialog */}
-      <Dialog open={showCreateKey} onOpenChange={setShowCreateKey}>
-        <DialogContent className="rounded-2xl border border-border bg-card">
-          <DialogHeader>
-            <DialogTitle>{newlyCreatedKey ? 'Secret key created' : 'Create secret key'}</DialogTitle>
-            <DialogDescription>
-              {newlyCreatedKey
-                ? 'Save this secret key securely. For security, you will not be able to view it again.'
-                : 'Name your key so you can identify where it is used.'}
+      {/* Create Organization Dialog */}
+      <Dialog open={showCreateOrgModal} onOpenChange={setShowCreateOrgModal}>
+        <DialogContent className="sm:max-w-[420px] rounded-2xl border border-border bg-card p-6">
+          <DialogHeader className="text-left">
+            <DialogTitle className="text-lg font-semibold text-foreground">
+              Create organization
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              Organize API keys, usage, and team workflows under a dedicated workspace.
             </DialogDescription>
           </DialogHeader>
-
-          {newlyCreatedKey ? (
-            <div className="space-y-4">
-              <div className="rounded-xl border border-primary/30 bg-primary/[0.06] p-3.5">
-                <Label className="text-xs font-medium text-primary">Your secret key</Label>
-                <div className="mt-2 flex items-center gap-2">
-                  <code className="flex-1 rounded-lg border border-border bg-background p-2.5 font-mono text-xs break-all">
-                    {newlyCreatedKey}
-                  </code>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => copyToClipboard(newlyCreatedKey)}
-                  >
-                    {copiedKey ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  </Button>
-                </div>
-              </div>
-              <DialogFooter>
-                <Button
-                  onClick={() => {
-                    setShowCreateKey(false)
-                    setNewlyCreatedKey(null)
-                  }}
-                  className="rounded-full bg-primary text-primary-foreground"
-                >
-                  Done
-                </Button>
-              </DialogFooter>
+          <div className="space-y-4 py-2">
+            <div>
+              <Label htmlFor="dash-org-name" className="text-xs font-semibold text-foreground">
+                Organization name
+              </Label>
+              <Input
+                id="dash-org-name"
+                value={newOrgName}
+                onChange={(e) => setNewOrgName(e.target.value)}
+                placeholder="e.g., Acme Creative Studio"
+                className="mt-1.5 h-10 rounded-xl border-border bg-background text-sm"
+              />
             </div>
-          ) : (
-            <>
-              <div className="py-3">
-                <Label htmlFor="keyName" className="text-xs">
-                  Key name
-                </Label>
-                <Input
-                  id="keyName"
-                  value={newKeyName}
-                  onChange={(e) => setNewKeyName(e.target.value)}
-                  placeholder="e.g., Production Web App"
-                  className="mt-1.5 rounded-xl bg-background"
-                />
+            <div>
+              <Label htmlFor="dash-org-role" className="text-xs font-semibold text-foreground">
+                Workspace type
+              </Label>
+              <select
+                id="dash-org-role"
+                value={newOrgRole}
+                onChange={(e) => setNewOrgRole(e.target.value)}
+                className="mt-1.5 flex h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+              >
+                <option value="API organization">API organization</option>
+                <option value="Studio team">Studio team</option>
+                <option value="Production workspace">Production workspace</option>
+                <option value="Enterprise">Enterprise</option>
+              </select>
+            </div>
+            <div>
+              <Label className="text-xs font-semibold text-foreground">Badge style</Label>
+              <div className="mt-1.5 inline-flex rounded-xl border border-border bg-secondary/70 p-1">
+                <button
+                  type="button"
+                  onClick={() => setNewOrgAccent('dark')}
+                  className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                    newOrgAccent === 'dark'
+                      ? 'bg-card text-foreground border border-border'
+                      : 'text-muted-foreground border border-transparent'
+                  }`}
+                >
+                  Espresso
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNewOrgAccent('primary')}
+                  className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                    newOrgAccent === 'primary'
+                      ? 'bg-card text-foreground border border-border'
+                      : 'text-muted-foreground border border-transparent'
+                  }`}
+                >
+                  Terracotta
+                </button>
               </div>
-              <DialogFooter>
-                <Button
-                  variant="outline"
-                  onClick={() => setShowCreateKey(false)}
-                  className="rounded-full"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  onClick={handleCreateKey}
-                  disabled={creatingKey}
-                  className="rounded-full bg-primary text-primary-foreground"
-                >
-                  {creatingKey && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                  Create key
-                </Button>
-              </DialogFooter>
-            </>
-          )}
+            </div>
+          </div>
+          <DialogFooter className="flex flex-row justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowCreateOrgModal(false)}
+              className="rounded-xl border-border"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={handleCreateOrganization}
+              className="rounded-xl bg-foreground text-background hover:opacity-90"
+            >
+              Create organization
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Create API Key Dialog (Matching Reference Screenshot 3) */}
+      <CreateApiKeyModal
+        open={showCreateKey}
+        onOpenChange={setShowCreateKey}
+        form={keyForm}
+        onFormChange={setKeyForm}
+        creating={creatingKey}
+        newlyCreatedKey={newlyCreatedKey}
+        copiedKey={copiedKey}
+        onCopyKey={copyToClipboard}
+        onSubmit={handleCreateKey}
+        onDone={() => {
+          setShowCreateKey(false)
+          setNewlyCreatedKey(null)
+        }}
+      />
 
       {/* Delete Key Dialog */}
       <Dialog open={!!keyToDelete} onOpenChange={() => setKeyToDelete(null)}>

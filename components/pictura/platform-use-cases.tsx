@@ -172,18 +172,18 @@ export function PlatformUseCases() {
   }
 
   return (
-    <section className="border-t border-border/60 bg-background py-20 md:py-28">
+    <section className="border-t border-border/60 bg-background py-14 md:py-20">
       <div className="mx-auto max-w-6xl px-6">
         {/* Clean editorial header matching reference proportions */}
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl text-balance">
             Use cases driven by our platform
           </h2>
-          <p className="mt-3.5 text-base leading-relaxed text-muted-foreground text-pretty">
+          <p className="mt-3 text-base leading-relaxed text-muted-foreground text-pretty">
             One clean REST API for image generation, editing, batch jobs, and media pipelines — built to ship straight into production.
           </p>
 
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/api-docs"
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-secondary px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80"
@@ -202,10 +202,10 @@ export function PlatformUseCases() {
         </div>
 
         {/* 3 OpenAI-inspired Editorial Pillars: large framed showcase + clean unboxed copy beneath */}
-        <div className="mt-14 grid gap-10 lg:grid-cols-3 lg:gap-8">
+        <div className="mt-12 grid gap-10 lg:grid-cols-3 lg:gap-8">
           {/* Pillar 1: Build — Authentic IDE window tucked into warm editorial canvas */}
           <article className="flex flex-col">
-            <div className="relative h-[320px] overflow-hidden rounded-3xl border border-border bg-[#E8D8C8] sm:h-[340px]">
+            <div className="relative h-[320px] overflow-hidden rounded-3xl border border-border bg-[#E6D5C3] sm:h-[340px]">
               {/* Subtle flat architectural framing lines (no gradient) */}
               <svg
                 aria-hidden="true"
@@ -213,7 +213,7 @@ export function PlatformUseCases() {
               >
                 <defs>
                   <pattern id="build-grid" width="32" height="32" patternUnits="userSpaceOnUse">
-                    <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#C87941" strokeWidth="0.6" />
+                    <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#B77B4B" strokeWidth="0.6" />
                   </pattern>
                 </defs>
                 <rect width="100%" height="100%" fill="url(#build-grid)" />
@@ -307,20 +307,20 @@ export function PlatformUseCases() {
             </div>
           </article>
 
-          {/* Pillar 2: Transform — Crisp 2x3 floating ivory tool tiles in warm architectural frame */}
+          {/* Pillar 2: Transform — Deep espresso & warm terracotta tactile 2x3 tool tiles (zero white cards) */}
           <article className="flex flex-col">
-            <div className="relative flex h-[320px] flex-col items-center justify-center overflow-hidden rounded-3xl border border-border bg-[#EFE4D7] px-6 sm:h-[340px]">
-              {/* Subtle flat geometric rings motif (no gradient) */}
+            <div className="relative flex h-[320px] flex-col items-center justify-center overflow-hidden rounded-3xl border border-[#2C241E] bg-[#181411] px-6 sm:h-[340px]">
+              {/* Subtle flat geometric rings motif */}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 360 340"
                 className="pointer-events-none absolute inset-0 h-full w-full"
               >
-                <circle cx="180" cy="170" r="108" fill="none" stroke="#D5C2AE" strokeWidth="1" />
-                <circle cx="180" cy="170" r="154" fill="none" stroke="#DECDBB" strokeWidth="1" strokeDasharray="4 4" />
+                <circle cx="180" cy="170" r="108" fill="none" stroke="#2D251F" strokeWidth="1" />
+                <circle cx="180" cy="170" r="154" fill="none" stroke="#251F1A" strokeWidth="1" strokeDasharray="4 4" />
               </svg>
 
-              {/* 2x3 Tactile Square Icon Tiles matching Screenshot_20261206-145123 */}
+              {/* 2x3 Tactile Dark Espresso Tool Tiles */}
               <div className="relative z-10 grid grid-cols-3 gap-3.5 sm:gap-4">
                 {TOOL_TILES.map((tool) => {
                   const isSelected = activeTool.id === tool.id
@@ -333,8 +333,8 @@ export function PlatformUseCases() {
                       aria-pressed={isSelected}
                       className={`flex h-[68px] w-[68px] items-center justify-center rounded-2xl border transition-colors sm:h-[74px] sm:w-[74px] ${
                         isSelected
-                          ? 'border-primary bg-card text-primary'
-                          : 'border-border/90 bg-card text-foreground hover:border-primary/50'
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-[#332A24] bg-[#221C18] text-[#EFE6DC] hover:border-primary/60'
                       }`}
                     >
                       <tool.icon className="h-6 w-6" strokeWidth={1.75} />
@@ -344,10 +344,10 @@ export function PlatformUseCases() {
               </div>
 
               {/* Interactive active tile readout */}
-              <div className="relative z-10 mt-5 rounded-full border border-border bg-card px-3.5 py-1 text-[11px] text-foreground">
+              <div className="relative z-10 mt-5 rounded-full border border-[#342B24] bg-[#221C18] px-3.5 py-1 text-[11px] text-[#F4EDE4]">
                 <span className="font-semibold">{activeTool.label}</span>
-                <span className="mx-1.5 text-muted-foreground" aria-hidden="true">·</span>
-                <span className="font-mono text-[10.5px] text-muted-foreground">{activeTool.endpoint}</span>
+                <span className="mx-1.5 text-[#8F8174]" aria-hidden="true">·</span>
+                <span className="font-mono text-[10.5px] text-[#C8B9AB]">{activeTool.endpoint}</span>
               </div>
             </div>
 
@@ -366,9 +366,9 @@ export function PlatformUseCases() {
             </div>
           </article>
 
-          {/* Pillar 3: Connect — Crisp 2x2 official partner integration tiles */}
+          {/* Pillar 3: Connect — Warm sandstone architectural 2x2 official partner tiles (zero stark white cards) */}
           <article className="flex flex-col">
-            <div className="relative flex h-[320px] flex-col items-center justify-center overflow-hidden rounded-3xl border border-border bg-[#E4D7C9] px-6 sm:h-[340px]">
+            <div className="relative flex h-[320px] flex-col items-center justify-center overflow-hidden rounded-3xl border border-border bg-[#E3D3C1] px-6 sm:h-[340px]">
               {/* Subtle flat dot-grid canvas motif */}
               <svg
                 aria-hidden="true"
@@ -376,24 +376,24 @@ export function PlatformUseCases() {
               >
                 <defs>
                   <pattern id="connect-dots" width="22" height="22" patternUnits="userSpaceOnUse">
-                    <circle cx="2" cy="2" r="1" fill="#A68B72" />
+                    <circle cx="2" cy="2" r="1" fill="#9E8269" />
                   </pattern>
                 </defs>
                 <rect width="100%" height="100%" fill="url(#connect-dots)" />
               </svg>
 
-              {/* 2x2 Ecosystem Tiles with Official Logos */}
+              {/* 2x2 Ecosystem Tiles in warm sandstone / espresso finish */}
               <div className="relative z-10 grid grid-cols-2 gap-3.5 sm:gap-4">
                 <button
                   type="button"
                   onClick={() => setActivePartner(PARTNER_TILES[0])}
                   aria-label="Vercel integration"
                   aria-pressed={activePartner.id === 'vercel'}
-                  className={`flex h-[84px] w-[96px] items-center justify-center rounded-2xl border bg-card transition-colors sm:h-[90px] sm:w-[104px] ${
-                    activePartner.id === 'vercel' ? 'border-primary' : 'border-border/90 hover:border-primary/50'
+                  className={`flex h-[84px] w-[96px] items-center justify-center rounded-2xl border bg-[#1B1613] text-[#FAF6F1] transition-colors sm:h-[90px] sm:w-[104px] ${
+                    activePartner.id === 'vercel' ? 'border-primary ring-2 ring-primary/35' : 'border-[#332A24] hover:border-primary/60'
                   }`}
                 >
-                  <VercelMark className="h-7 w-7 text-[#171412]" />
+                  <VercelMark className="h-7 w-7 text-[#FAF6F1]" />
                 </button>
 
                 <button
@@ -401,8 +401,8 @@ export function PlatformUseCases() {
                   onClick={() => setActivePartner(PARTNER_TILES[1])}
                   aria-label="AWS integration"
                   aria-pressed={activePartner.id === 'aws'}
-                  className={`flex h-[84px] w-[96px] items-center justify-center rounded-2xl border bg-card transition-colors sm:h-[90px] sm:w-[104px] ${
-                    activePartner.id === 'aws' ? 'border-primary' : 'border-border/90 hover:border-primary/50'
+                  className={`flex h-[84px] w-[96px] items-center justify-center rounded-2xl border bg-[#F4ECE2] transition-colors sm:h-[90px] sm:w-[104px] ${
+                    activePartner.id === 'aws' ? 'border-primary ring-2 ring-primary/35' : 'border-[#D1BFA9] hover:border-primary/60'
                   }`}
                 >
                   <AwsLogo className="h-9 w-auto" />
@@ -413,8 +413,8 @@ export function PlatformUseCases() {
                   onClick={() => setActivePartner(PARTNER_TILES[2])}
                   aria-label="SendPulse integration"
                   aria-pressed={activePartner.id === 'sendpulse'}
-                  className={`flex h-[84px] w-[96px] items-center justify-center rounded-2xl border bg-card transition-colors sm:h-[90px] sm:w-[104px] ${
-                    activePartner.id === 'sendpulse' ? 'border-primary' : 'border-border/90 hover:border-primary/50'
+                  className={`flex h-[84px] w-[96px] items-center justify-center rounded-2xl border bg-[#F4ECE2] transition-colors sm:h-[90px] sm:w-[104px] ${
+                    activePartner.id === 'sendpulse' ? 'border-primary ring-2 ring-primary/35' : 'border-[#D1BFA9] hover:border-primary/60'
                   }`}
                 >
                   <SendPulseMark className="h-8 w-8" />
@@ -425,15 +425,15 @@ export function PlatformUseCases() {
                   onClick={() => setActivePartner(PARTNER_TILES[3])}
                   aria-label="GitHub integration"
                   aria-pressed={activePartner.id === 'github'}
-                  className={`flex h-[84px] w-[96px] items-center justify-center rounded-2xl border bg-[#1B1613] text-white transition-colors sm:h-[90px] sm:w-[104px] ${
-                    activePartner.id === 'github' ? 'border-primary' : 'border-[#332A24] hover:border-primary/60'
+                  className={`flex h-[84px] w-[96px] items-center justify-center rounded-2xl border bg-[#1B1613] text-[#FAF6F1] transition-colors sm:h-[90px] sm:w-[104px] ${
+                    activePartner.id === 'github' ? 'border-primary ring-2 ring-primary/35' : 'border-[#332A24] hover:border-primary/60'
                   }`}
                 >
                   <GitHubIcon className="h-7 w-7" />
                 </button>
               </div>
 
-              <div className="relative z-10 mt-5 rounded-full border border-border bg-card px-3.5 py-1 text-[11px] text-foreground">
+              <div className="relative z-10 mt-5 rounded-full border border-[#CCB9A3] bg-[#F4ECE2] px-3.5 py-1 text-[11px] text-foreground">
                 <span className="font-semibold">{activePartner.name}</span>
                 <span className="mx-1.5 text-muted-foreground" aria-hidden="true">·</span>
                 <span className="text-muted-foreground">{activePartner.note}</span>

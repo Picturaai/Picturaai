@@ -109,7 +109,7 @@ export function SendPulseMark({ className = 'h-6 w-6' }: { className?: string })
 }
 
 /**
- * Clean flat "Trusted by teams at" vertical scrolling ticker
+ * Compact, zero-wasted-space "Trusted by teams at" 3-column vertical-rolling partner strip
  * using the exact official Vercel, AWS, and SendPulse SVG logos.
  */
 export function TrustedByBar({
@@ -119,55 +119,65 @@ export function TrustedByBar({
   label?: string
   className?: string
 }) {
-  const partners = [
-    {
-      id: 'vercel',
-      name: 'Vercel',
-      render: () => <VercelLogo className="h-[22px] w-auto sm:h-[26px]" />,
-    },
-    {
-      id: 'aws',
-      name: 'AWS',
-      render: () => <AwsLogo className="h-8 w-auto sm:h-9" />,
-    },
-    {
-      id: 'sendpulse',
-      name: 'SendPulse',
-      render: () => <SendPulseLogo className="h-[22px] w-auto sm:h-[26px]" />,
-    },
+  const columns = [
+    [
+      { id: 'vercel-1', render: () => <VercelLogo className="h-[20px] w-auto sm:h-[22px]" /> },
+      { id: 'aws-1', render: () => <AwsLogo className="h-7 w-auto sm:h-8" /> },
+      { id: 'sendpulse-1', render: () => <SendPulseLogo className="h-[20px] w-auto sm:h-[22px]" /> },
+    ],
+    [
+      { id: 'aws-2', render: () => <AwsLogo className="h-7 w-auto sm:h-8" /> },
+      { id: 'sendpulse-2', render: () => <SendPulseLogo className="h-[20px] w-auto sm:h-[22px]" /> },
+      { id: 'vercel-2', render: () => <VercelLogo className="h-[20px] w-auto sm:h-[22px]" /> },
+    ],
+    [
+      { id: 'sendpulse-3', render: () => <SendPulseLogo className="h-[20px] w-auto sm:h-[22px]" /> },
+      { id: 'vercel-3', render: () => <VercelLogo className="h-[20px] w-auto sm:h-[22px]" /> },
+      { id: 'aws-3', render: () => <AwsLogo className="h-7 w-auto sm:h-8" /> },
+    ],
   ]
-
-  // Duplicate list twice for seamless -50% infinite vertical scroll loop
-  const loopedPartners = [...partners, ...partners]
 
   return (
     <section
       aria-label="Trusted partners"
-      className={`border-y border-border/60 bg-card/60 py-7 sm:py-9 ${className}`}
+      className={`border-y border-border/60 bg-background py-5 sm:py-6 ${className}`}
     >
-      <div className="mx-auto flex max-w-4xl flex-col items-center justify-center gap-4 px-6 sm:flex-row sm:gap-8">
-        <p className="text-center text-xs font-medium tracking-[0.14em] uppercase text-muted-foreground whitespace-nowrap">
+      <div className="mx-auto flex max-w-5xl flex-col items-center gap-3 px-4 sm:flex-row sm:justify-between sm:gap-6 sm:px-6">
+        <p className="text-center text-[11px] font-medium tracking-[0.12em] uppercase text-muted-foreground whitespace-nowrap shrink-0">
           {label}
         </p>
 
-        <span className="hidden h-8 w-px bg-border sm:block" aria-hidden="true" />
-
-        {/* Vertical scrolling partner logo viewport */}
         <div
           data-testid="trusted-partners-vertical"
-          className="relative h-14 w-60 overflow-hidden rounded-2xl border border-border bg-background px-6"
+          className="grid w-full max-w-2xl grid-cols-3 items-center divide-x divide-border/70"
         >
-          <div className="animate-marquee-up flex flex-col">
-            {loopedPartners.map((partner, idx) => (
+          {columns.map((col, colIdx) => {
+            const looped = [...col, ...col]
+            return (
               <div
-                key={`${partner.id}-${idx}`}
-                aria-hidden={idx >= partners.length ? true : undefined}
-                className="flex h-14 flex-shrink-0 items-center justify-center"
+                key={colIdx}
+                className="relative h-11 overflow-hidden px-3 sm:h-12 sm:px-6"
               >
-                {partner.render()}
+                <div
+                  className="animate-marquee-up flex flex-col"
+                  style={{
+                    animationDuration: '12s',
+                    animationDelay: `${colIdx * -4}s`,
+                  }}
+                >
+                  {looped.map((item, idx) => (
+                    <div
+                      key={`${item.id}-${idx}`}
+                      aria-hidden={colIdx > 0 || idx >= col.length ? true : undefined}
+                      className="flex h-11 flex-shrink-0 items-center justify-center sm:h-12"
+                    >
+                      {item.render()}
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
-          </div>
+            )
+          })}
         </div>
       </div>
     </section>
