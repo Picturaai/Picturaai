@@ -12,6 +12,7 @@ import { GitHubIcon, GitHubStarButton } from './github-star-button'
 import { useRepoStats } from '@/hooks/use-repo-stats'
 import { formatCompactCount, GITHUB_ISSUES_URL, GITHUB_REPO_URL } from '@/lib/github'
 import type { SyncedLyricLine } from '@/lib/media'
+import { SeasonalShowcaseSection } from './seasonal-showcase-section'
 
 const showcaseImages = [
   { src: '/images/showcase-hero-1.jpg', label: 'Wildlife', prompt: '"Majestic whale and calf in crystal clear waters"', cropClass: 'scale-[1.36]' },
@@ -617,6 +618,9 @@ export function Landing() {
           </div>
         </div>
       </section>
+
+      {/* Seasonal Celebration Flyer, Card & Logo Studio Showcase */}
+      <SeasonalShowcaseSection />
 
       {/* Features */}
       <section className="border-t border-border/40 bg-secondary/20 py-20 md:py-28">
