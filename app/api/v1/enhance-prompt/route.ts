@@ -1,22 +1,33 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { authenticateApiKey, insufficientCredits, recordApiUsage } from '@/lib/api-key-auth'
-import { errorResponse, serverErrorResponse } from '@/lib/api-response'
+import { NextRequest } from 'next/server'
+import {
+  authenticateApiKey,
+  insufficientCredits,
+  recordApiUsage,
+} from '@/lib/api-key-auth'
+import {
+  COST_PER_IMAGE_USD,
+  apiV1Error,
+  apiV1Json,
+  apiV1OptionsResponse,
+  enhancePromptFallback,
+  getCreditCost,
+  parseJsonBody,
+} from '@/lib/api-v1-utils'
 import { chatCompletion, type ChatProvider } from '@/lib/llm'
 import { firstSuccessful } from '@/lib/provider-fallback'
 
-const MISTRAL_SYSTEM_PROMPT = `You are an expert at enhancing image generation prompts. Your task is to take a simple prompt and expand it into a detailed, high-quality prompt that will produce amazing images.
+const MISTRAL_SYSTEM_PROMPT = `You are an expert at enhancing image generation prompts. Expand a simple prompt into a detailed, high-quality prompt that produces rich images.
 
 Rules:
 - Keep the original intent and subject
-- Add specific details about lighting, composition, style, and quality
-- Include technical terms that improve image quality (8k, detailed, professional, etc.)
+- Add specific details about lighting, composition, style, and lens/craft quality
 - If a style is specified, incorporate it naturally
-- Keep the enhanced prompt under 200 words
+- Keep the enhanced prompt under 180 words
 - Return ONLY the enhanced prompt, no explanations`
 
-const OPENAI_SYSTEM_PROMPT = `You are an expert at enhancing image generation prompts. Take simple prompts and expand them into detailed, high-quality prompts. Add specific details about lighting, composition, style, and quality. Keep enhanced prompts under 200 words. Return ONLY the enhanced prompt.`
+const OPENAI_SYSTEM_PROMPT = `You are an expert at enhancing image generation prompts. Expand simple prompts with specific lighting, composition, style, and visual quality under 180 words. Return ONLY the enhanced prompt.`
 
-const GROQ_SYSTEM_PROMPT = `You are an expert at enhancing image generation prompts. Expand simple prompts into detailed, high-quality prompts with specific details about lighting, composition, and style. Keep it under 200 words. Return ONLY the enhanced prompt.`
+const GROQ_SYSTEM_PROMPT = `You are an expert at enhancing image generation prompts. Expand simple prompts with lighting, composition, and style details under 180 words. Return ONLY the enhanced prompt.`
 
 type EnhanceProvider = {
   provider: ChatProvider
@@ -31,7 +42,9 @@ const ENHANCE_PROVIDERS: EnhanceProvider[] = [
     model: 'mistral-small-latest',
     systemPrompt: MISTRAL_SYSTEM_PROMPT,
     userPrompt: (prompt, style) =>
-      style ? `Enhance this prompt for ${style} style: "${prompt}"` : `Enhance this prompt: "${prompt}"`,
+      style
+        ? `Enhance this prompt for ${style} style: "${prompt}"`
+        : `Enhance this prompt: "${prompt}"`,
   },
   {
     provider: 'groq',
@@ -45,62 +58,89 @@ const ENHANCE_PROVIDERS: EnhanceProvider[] = [
     model: 'gpt-4o-mini',
     systemPrompt: OPENAI_SYSTEM_PROMPT,
     userPrompt: (prompt, style) =>
-      style ? `Enhance this prompt for ${style} style: "${prompt}"` : `Enhance this prompt: "${prompt}"`,
+      style
+        ? `Enhance this prompt for ${style} style: "${prompt}"`
+        : `Enhance this prompt: "${prompt}"`,
   },
 ]
+
+export async function OPTIONS() {
+  return apiV1OptionsResponse()
+}
 
 export async function POST(request: NextRequest) {
   try {
     const auth = await authenticateApiKey(request)
     if (!auth.ok) return auth.response
 
-    const creditCost = 0.1 // Small cost for prompt enhancement
-    const noCredits = insufficientCredits(auth.context, creditCost)
-    if (noCredits) return noCredits
+    const parsedBody = await parseJsonBody(request)
+    if (!parsedBody.ok) return parsedBody.response
 
-    const body = await request.json()
-    const { prompt, style } = body
-
-    if (!prompt) {
-      return errorResponse('prompt is required', 400)
+    const { prompt, style } = parsedBody.data
+    if (typeof prompt !== 'string' || prompt.trim().length === 0) {
+      return apiV1Error('prompt is required and must be a non-empty string', 400, 'missing_prompt')
     }
 
+    const trimmedPrompt = prompt.trim()
+    if (trimmedPrompt.length > 2000) {
+      return apiV1Error('prompt must be 2000 characters or fewer', 400, 'prompt_too_long')
+    }
+
+    const resolvedStyle = typeof style === 'string' && style.trim() ? style.trim() : undefined
+
+    const creditCost = getCreditCost(auth.context.currency, 0.1)
+    const noCredits = insufficientCredits(auth.context, creditCost, true)
+    if (noCredits) return noCredits
+
     const startTime = Date.now()
-    const enhancedPrompt = await firstSuccessful(
+    const llmEnhanced = await firstSuccessful(
       ENHANCE_PROVIDERS.map((config) => () =>
         chatCompletion(config.provider, {
           model: config.model,
           systemPrompt: config.systemPrompt,
-          userPrompt: config.userPrompt(prompt, style),
+          userPrompt: config.userPrompt(trimmedPrompt, resolvedStyle),
         })
       ),
       'Prompt enhancement'
     )
 
-    if (!enhancedPrompt) {
-      return errorResponse('All providers failed', 500)
-    }
+    const fallback = enhancePromptFallback(trimmedPrompt, resolvedStyle)
+    const enhancedPrompt = llmEnhanced || fallback.enhancedPrompt
+    const suggestions = fallback.suggestions
+    const generationTimeMs = Date.now() - startTime
 
-    const generationTime = Date.now() - startTime
-
-    await recordApiUsage({
+    const creditsRemaining = await recordApiUsage({
       developerId: auth.context.developerId,
       endpoint: '/v1/enhance-prompt',
+      model: 'prompt-enhancer',
       creditsUsed: creditCost,
-      generationTimeMs: generationTime,
-      promptLength: prompt.length,
+      usdEquivalent: Number((COST_PER_IMAGE_USD * 0.1).toFixed(4)),
+      generationTimeMs,
+      promptLength: trimmedPrompt.length,
+      description: `Enhance prompt: ${trimmedPrompt.slice(0, 50)}`,
     })
 
-    return NextResponse.json({
+    return apiV1Json({
       success: true,
-      original_prompt: prompt,
+      original_prompt: trimmedPrompt,
       enhanced_prompt: enhancedPrompt,
-      style: style || null,
+      enhancedPrompt,
+      suggestions,
+      style: resolvedStyle || null,
       credits_used: creditCost,
-      generation_time_ms: generationTime
+      credits_remaining: creditsRemaining,
+      currency: auth.context.currency,
+      generation_time_ms: generationTimeMs,
+      data: {
+        originalPrompt: trimmedPrompt,
+        enhancedPrompt,
+        suggestions,
+        style: resolvedStyle || null,
+        creditsUsed: creditCost,
+      },
     })
-
   } catch (error) {
-    return serverErrorResponse('Prompt enhancement error', error)
+    console.error('[Pictura API v1] Prompt enhancement error:', error)
+    return apiV1Error('Internal server error', 500, 'internal_error')
   }
 }

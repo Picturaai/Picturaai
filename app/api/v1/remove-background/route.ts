@@ -1,14 +1,39 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { authenticateApiKey, insufficientCredits, recordApiUsage } from '@/lib/api-key-auth'
-import { errorResponse, serverErrorResponse } from '@/lib/api-response'
+import { NextRequest } from 'next/server'
+import {
+  authenticateApiKey,
+  insufficientCredits,
+  recordApiUsage,
+} from '@/lib/api-key-auth'
+import {
+  COST_PER_IMAGE_USD,
+  apiV1Error,
+  apiV1Json,
+  apiV1OptionsResponse,
+  getCreditCost,
+  parseJsonBody,
+  validateSafeImageUrl,
+} from '@/lib/api-v1-utils'
 import { persistImageUrl } from '@/lib/image-data'
 import { firstSuccessful } from '@/lib/provider-fallback'
 import { runReplicatePrediction } from '@/lib/replicate'
 
-// Remove.bg API
-async function removeWithRemoveBg(imageUrl: string): Promise<string> {
+const TIMEOUT_MS = 35_000
+
+async function removeWithRemoveBg(imageUrl: string, isDataUrl: boolean): Promise<string> {
   const apiKey = process.env.REMOVE_BG_API_KEY
   if (!apiKey) throw new Error('Remove.bg not configured')
+
+  const payload = isDataUrl
+    ? {
+        image_file_b64: imageUrl.split(',')[1] || '',
+        size: 'auto',
+        format: 'png',
+      }
+    : {
+        image_url: imageUrl,
+        size: 'auto',
+        format: 'png',
+      }
 
   const response = await fetch('https://api.remove.bg/v1.0/removebg', {
     method: 'POST',
@@ -16,20 +41,16 @@ async function removeWithRemoveBg(imageUrl: string): Promise<string> {
       'X-Api-Key': apiKey,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      image_url: imageUrl,
-      size: 'auto',
-      format: 'png',
-    }),
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   })
 
-  if (!response.ok) throw new Error('Remove.bg failed')
-  
+  if (!response.ok) throw new Error(`Remove.bg failed (${response.status})`)
+
   const imageBuffer = await response.arrayBuffer()
   return `data:image/png;base64,${Buffer.from(imageBuffer).toString('base64')}`
 }
 
-// Replicate rembg model
 function removeWithReplicate(imageUrl: string): Promise<string> {
   return runReplicatePrediction(
     'cjwbw/rembg:fb8af171cfa1616ddcf1242c093f9c46bcada5ad4cf6f2fbe8b81b330ec5c003',
@@ -37,7 +58,6 @@ function removeWithReplicate(imageUrl: string): Promise<string> {
   )
 }
 
-// Fal AI background removal
 async function removeWithFal(imageUrl: string): Promise<string> {
   const apiKey = process.env.FAL_KEY
   if (!apiKey) throw new Error('Fal not configured')
@@ -45,16 +65,21 @@ async function removeWithFal(imageUrl: string): Promise<string> {
   const response = await fetch('https://fal.run/fal-ai/birefnet', {
     method: 'POST',
     headers: {
-      'Authorization': `Key ${apiKey}`,
+      Authorization: `Key ${apiKey}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ image_url: imageUrl }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   })
 
-  if (!response.ok) throw new Error('Fal failed')
+  if (!response.ok) throw new Error(`Fal failed (${response.status})`)
   const data = await response.json()
   if (data.image?.url) return data.image.url
   throw new Error('No result from Fal')
+}
+
+export async function OPTIONS() {
+  return apiV1OptionsResponse()
 }
 
 export async function POST(request: NextRequest) {
@@ -62,49 +87,75 @@ export async function POST(request: NextRequest) {
     const auth = await authenticateApiKey(request)
     if (!auth.ok) return auth.response
 
-    const creditCost = 0.5 // Half credit for background removal
-    const noCredits = insufficientCredits(auth.context, creditCost)
+    const parsedBody = await parseJsonBody(request)
+    if (!parsedBody.ok) return parsedBody.response
+
+    const rawImageInput = parsedBody.data.image_url ?? parsedBody.data.image
+    const validatedImage = validateSafeImageUrl(rawImageInput)
+    if (!validatedImage.ok) {
+      return apiV1Error(validatedImage.error, 400, 'invalid_image_url')
+    }
+
+    const creditCost = getCreditCost(auth.context.currency, 0.5)
+    const noCredits = insufficientCredits(auth.context, creditCost, true)
     if (noCredits) return noCredits
 
-    const body = await request.json()
-    const { image_url } = body
-
-    if (!image_url) {
-      return errorResponse('image_url is required', 400)
+    const hasProvider = Boolean(
+      process.env.FAL_KEY || process.env.REPLICATE_API_TOKEN || process.env.REMOVE_BG_API_KEY
+    )
+    if (!hasProvider) {
+      return apiV1Error(
+        'No background removal provider API keys are configured on this server',
+        503,
+        'no_providers_configured'
+      )
     }
 
     const startTime = Date.now()
     const resultUrl = await firstSuccessful(
       [
-        () => removeWithFal(image_url),
-        () => removeWithReplicate(image_url),
-        () => removeWithRemoveBg(image_url),
+        () => removeWithFal(validatedImage.value),
+        () => removeWithReplicate(validatedImage.value),
+        () => removeWithRemoveBg(validatedImage.value, validatedImage.isDataUrl),
       ],
       'Background removal'
     )
 
     if (!resultUrl) {
-      return errorResponse('All providers failed', 500)
+      return apiV1Error('Background removal failed across all providers', 502, 'provider_failed')
     }
 
-    const finalUrl = await persistImageUrl(resultUrl, 'pictura/bg-removed')
-    const generationTime = Date.now() - startTime
+    const finalUrl = await persistImageUrl(resultUrl, 'pictura/bg-removed').catch(() => resultUrl)
+    const generationTimeMs = Date.now() - startTime
 
-    await recordApiUsage({
+    const creditsRemaining = await recordApiUsage({
       developerId: auth.context.developerId,
       endpoint: '/v1/remove-background',
+      model: 'bg-removal',
       creditsUsed: creditCost,
-      generationTimeMs: generationTime,
+      usdEquivalent: Number((COST_PER_IMAGE_USD * 0.5).toFixed(4)),
+      generationTimeMs,
+      description: 'API background removal',
     })
 
-    return NextResponse.json({
+    return apiV1Json({
       success: true,
       url: finalUrl,
+      image_url: finalUrl,
+      imageUrl: finalUrl,
       credits_used: creditCost,
-      generation_time_ms: generationTime
+      creditsUsed: creditCost,
+      credits_remaining: creditsRemaining,
+      currency: auth.context.currency,
+      generation_time_ms: generationTimeMs,
+      data: {
+        url: finalUrl,
+        imageUrl: finalUrl,
+        creditsUsed: creditCost,
+      },
     })
-
   } catch (error) {
-    return serverErrorResponse('Background removal error', error)
+    console.error('[Pictura API v1] Background removal error:', error)
+    return apiV1Error('Internal server error', 500, 'internal_error')
   }
 }

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { 
   ArrowRight, Code2, Shield, Globe, Terminal, Copy, Check, 
-  ChevronRight, Zap, Send, Box, Layers, Sparkles, FileCode
+  ChevronRight, Clock, Send, Box, Layers, Image as ImageIcon, FileCode
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Navbar } from '@/components/pictura/navbar'
@@ -84,8 +84,8 @@ function WireframeResponse() {
         <div className="h-1.5 w-1.5 rounded-full bg-primary" />
         <span className="text-[8px] text-primary font-mono">200 OK</span>
       </div>
-      <div className="aspect-[4/3] bg-gradient-to-br from-primary/10 to-primary/5 rounded border border-border/30 mb-2 flex items-center justify-center">
-        <Sparkles className="h-4 w-4 text-primary/40" />
+      <div className="aspect-[4/3] bg-primary/8 rounded border border-border/40 mb-2 flex items-center justify-center">
+        <ImageIcon className="h-4 w-4 text-primary/60" />
       </div>
       <div className="flex items-center gap-1">
         <div className="h-0.5 flex-1 bg-muted-foreground/15 rounded" />
@@ -99,60 +99,64 @@ export default function ApiDocsPage() {
   const [copied, setCopied] = useState(false)
   const [copiedSnippet, setCopiedSnippet] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'node' | 'python' | 'curl'>('node')
-  const [pricing, setPricing] = useState(PRICING_BY_COUNTRY.DEFAULT)
+  const pricing = PRICING_BY_COUNTRY.DEFAULT
   const [isLoggedIn, setIsLoggedIn] = useState(false)
 
   useEffect(() => {
-    // Check if user is logged in
     const checkAuth = async () => {
       try {
-        const res = await fetch('/api/developers/dashboard', { credentials: 'include' })
-        setIsLoggedIn(res.ok)
+        const res = await fetch('/api/developers/auth/session', { credentials: 'include' })
+        if (!res.ok) return
+        const data = await res.json()
+        setIsLoggedIn(Boolean(data?.authenticated))
       } catch {
         setIsLoggedIn(false)
       }
     }
     checkAuth()
-    
-    const detectLocation = async () => {
-      try {
-        const res = await fetch('https://ipapi.co/json/')
-        const data = await res.json()
-        if (data.country_code) {
-          setPricing(PRICING_BY_COUNTRY[data.country_code.toUpperCase()] || PRICING_BY_COUNTRY.DEFAULT)
-        }
-      } catch { /* Use default */ }
-    }
-    detectLocation()
   }, [])
 
-  const installCmd = 'npm install @pictura/sdk'
+  const installCmd = 'curl -s https://picturaai.sbs/api/v1/models'
 
   const codeSnippets = {
-    node: `import Pictura from '@pictura/sdk'
-
-const client = new Pictura({ apiKey: 'pk_live_...' })
-
-const image = await client.images.generate({
-  prompt: 'A mountain at sunset',
-  model: 'pi-1.5-turbo'
+    node: `const res = await fetch('https://picturaai.sbs/api/v1/generate', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer pic_your_api_key',
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    prompt: 'A mountain ridge at sunset, editorial photography',
+    model: 'pi-1.5-turbo',
+    width: 1024,
+    height: 1024,
+  }),
 })
 
-console.log(image.url)`,
-    python: `import pictura
+const data = await res.json()
+console.log(data.url)`,
+    python: `import requests
 
-client = pictura.Client(api_key="pk_live_...")
-
-image = client.images.generate(
-    prompt="A mountain at sunset",
-    model="pi-1.5-turbo"
+res = requests.post(
+    "https://picturaai.sbs/api/v1/generate",
+    headers={
+        "Authorization": "Bearer pic_your_api_key",
+        "Content-Type": "application/json",
+    },
+    json={
+        "prompt": "A mountain ridge at sunset, editorial photography",
+        "model": "pi-1.5-turbo",
+        "width": 1024,
+        "height": 1024,
+    },
 )
 
-print(image.url)`,
-    curl: `curl -X POST https://api.picturaai.sbs/v1/generate \\
-  -H "Authorization: Bearer pk_live_..." \\
+data = res.json()
+print(data["url"])`,
+    curl: `curl -X POST https://picturaai.sbs/api/v1/generate \\
+  -H "Authorization: Bearer pic_your_api_key" \\
   -H "Content-Type: application/json" \\
-  -d '{"prompt": "A mountain at sunset", "model": "pi-1.5-turbo"}'`,
+  -d '{"prompt": "A mountain ridge at sunset", "model": "pi-1.5-turbo", "width": 1024, "height": 1024}'`,
   }
 
   const handleCopy = (text: string, id?: string) => {
@@ -170,69 +174,80 @@ print(image.url)`,
   const endpoints = [
     { 
       method: 'POST', 
-      path: '/v1/generate', 
+      path: '/api/v1/generate', 
       title: 'Generate Image', 
       desc: 'Create images from text prompts using Pictura AI models',
       params: [
-        { name: 'prompt', type: 'string', required: true, desc: 'Text description of the image' },
-        { name: 'model', type: 'string', required: false, desc: 'Model ID (pi-1.5-turbo, pi-1.0). Default: pi-1.5-turbo' },
-        { name: 'style', type: 'string', required: false, desc: 'Style preset (photorealistic, anime, oil-painting, etc.)' },
-        { name: 'width', type: 'number', required: false, desc: 'Image width (256-1536). Default: 1024' },
-        { name: 'height', type: 'number', required: false, desc: 'Image height (256-1536). Default: 1024' },
+        { name: 'prompt', type: 'string', required: true, desc: 'Text description of the image (up to 2000 chars)' },
+        { name: 'model', type: 'string', required: false, desc: 'Model ID (pi-1.5-turbo, pi-1.0, qwen-image-2.0-pro, alibaba). Default: pi-1.5-turbo' },
+        { name: 'style', type: 'string', required: false, desc: 'Style preset (photorealistic, anime, watercolor, minimalist, etc.)' },
+        { name: 'size', type: 'string', required: false, desc: 'Dimensions in WIDTHxHEIGHT format (e.g. 1024x1024)' },
+        { name: 'width', type: 'number', required: false, desc: 'Image width (256-2048). Default: 1024' },
+        { name: 'height', type: 'number', required: false, desc: 'Image height (256-2048). Default: 1024' },
       ],
-      response: { imageUrl: 'string', id: 'string', model: 'string', creditsUsed: 'number' }
+      response: { id: 'img_...', url: 'https://...', model: 'pi-1.5-turbo', size: '1024x1024', creditsUsed: 0.01 }
     },
     { 
       method: 'POST', 
-      path: '/v1/batch', 
+      path: '/api/v1/batch', 
       title: 'Batch Generation', 
-      desc: 'Generate multiple images in parallel (up to 10-50 based on tier)',
+      desc: 'Generate multiple images asynchronously (up to 10-50 based on plan)',
       params: [
         { name: 'prompts', type: 'string[]', required: true, desc: 'Array of text prompts' },
         { name: 'model', type: 'string', required: false, desc: 'Model ID for all images' },
         { name: 'style', type: 'string', required: false, desc: 'Style preset for all images' },
+        { name: 'width', type: 'number', required: false, desc: 'Image width (256-2048). Default: 1024' },
+        { name: 'height', type: 'number', required: false, desc: 'Image height (256-2048). Default: 1024' },
       ],
-      response: { jobId: 'string', status: 'string', images: 'array' }
+      response: { jobId: '123', status: 'pending', total_images: 2, status_url: '/api/v1/batch/123' }
+    },
+    { 
+      method: 'GET', 
+      path: '/api/v1/batch/{id}', 
+      title: 'Get Batch Status', 
+      desc: 'Retrieve progress and generated image URLs for a batch job',
+      params: [],
+      response: { jobId: '123', status: 'completed', completed_images: 2, images: [{ prompt: '...', url: 'https://...' }] }
     },
     { 
       method: 'POST', 
-      path: '/v1/enhance-prompt', 
+      path: '/api/v1/enhance-prompt', 
       title: 'Enhance Prompt', 
-      desc: 'AI-powered prompt enhancement for better results',
+      desc: 'Expand short prompts into detailed art direction with style guidance',
       params: [
         { name: 'prompt', type: 'string', required: true, desc: 'Original prompt to enhance' },
         { name: 'style', type: 'string', required: false, desc: 'Target style for enhancement' },
       ],
-      response: { enhancedPrompt: 'string', suggestions: 'string[]' }
+      response: { enhancedPrompt: 'string', suggestions: ['string'] }
     },
     { 
       method: 'POST', 
-      path: '/v1/remove-background', 
+      path: '/api/v1/remove-background', 
       title: 'Remove Background', 
-      desc: 'Remove background from images using AI',
+      desc: 'Remove backgrounds from public image URLs or base64 data URIs',
       params: [
-        { name: 'image', type: 'string', required: true, desc: 'Image URL or base64 data' },
+        { name: 'image_url', type: 'string', required: true, desc: 'Public HTTPS image URL or base64 data URI (alias: image)' },
       ],
-      response: { imageUrl: 'string', creditsUsed: 'number' }
+      response: { url: 'https://...', imageUrl: 'https://...', creditsUsed: 0.005 }
     },
     { 
       method: 'POST', 
-      path: '/v1/upscale', 
+      path: '/api/v1/upscale', 
       title: 'Upscale Image', 
-      desc: 'Upscale images 2x-4x using AI super-resolution',
+      desc: 'Upscale images 2x-4x using super-resolution',
       params: [
-        { name: 'image', type: 'string', required: true, desc: 'Image URL or base64 data' },
-        { name: 'scale', type: 'number', required: false, desc: 'Scale factor (2 or 4). Default: 2' },
+        { name: 'image_url', type: 'string', required: true, desc: 'Public HTTPS image URL or base64 data URI (alias: image)' },
+        { name: 'scale', type: 'number', required: false, desc: 'Integer scale factor (2, 3, or 4). Default: 2' },
       ],
-      response: { imageUrl: 'string', width: 'number', height: 'number', creditsUsed: 'number' }
+      response: { url: 'https://...', scale: 2, creditsUsed: 0.005 }
     },
     { 
       method: 'GET', 
-      path: '/v1/models', 
+      path: '/api/v1/models', 
       title: 'List Models', 
-      desc: 'Get available AI models and their capabilities',
+      desc: 'Get available models, dimension limits, and local currency pricing',
       params: [],
-      response: { models: '[{ id, name, description, creditCost }]' }
+      response: { models: [{ id: 'pi-1.5-turbo', name: 'Pictura 1.5 Turbo', creditCost: 1 }] }
     },
   ]
 
@@ -267,13 +282,20 @@ print(image.url)`,
                 Add AI image generation to any app. Simple REST API with SDKs for Node.js and Python. 
                 Start with <span className="font-semibold text-foreground">{pricing.symbol}{pricing.freeCredits}</span> free credits.
               </p>
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <Link
                   href={isLoggedIn ? "/developers/dashboard" : "/developers/signup"}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-all active:scale-[0.98]"
                 >
                   {isLoggedIn ? "Go to Dashboard" : "Get API Key"}
                   <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <Link
+                  href="/developers/playground"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-border bg-card text-foreground text-sm font-medium hover:bg-muted/50 transition-all"
+                >
+                  <Terminal className="h-3.5 w-3.5 text-primary" />
+                  <span>Open Playground</span>
                 </Link>
                 <button
                   onClick={() => handleCopy(installCmd)}
@@ -308,7 +330,7 @@ print(image.url)`,
               
               <div className="grid md:grid-cols-3 gap-4 relative">
                 {/* Connection lines - desktop only */}
-                <div className="hidden md:block absolute top-1/2 left-[33%] w-[34%] h-px bg-gradient-to-r from-border via-primary/30 to-border -translate-y-1/2 z-0" />
+                <div className="hidden md:block absolute top-1/2 left-[33%] w-[34%] h-px bg-border -translate-y-1/2 z-0" />
                 
                 {[
                   { 
@@ -419,10 +441,10 @@ print(image.url)`,
               <h2 className="text-base sm:text-lg font-semibold text-foreground mb-5">Built for developers</h2>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {[
-                  { icon: Zap, title: 'Fast', desc: 'Under 10 seconds' },
-                  { icon: Shield, title: 'Secure', desc: 'API key auth' },
-                  { icon: Globe, title: '99.9% Uptime', desc: 'Reliable' },
-                  { icon: Code2, title: 'SDKs', desc: 'Node & Python' },
+                  { icon: Clock, title: 'Fast', desc: 'Under 10 seconds' },
+                  { icon: Shield, title: 'Secure', desc: 'Hashed API keys' },
+                  { icon: Globe, title: 'Multi-Provider', desc: 'Auto failover' },
+                  { icon: Code2, title: 'REST + SDK', desc: 'JSON & JS SDK' },
                 ].map((f, i) => (
                   <motion.div
                     key={f.title}
@@ -456,7 +478,7 @@ print(image.url)`,
                   <FileCode className="h-4 w-4 text-primary" />
                   <h2 className="text-base sm:text-lg font-semibold text-foreground">API Reference</h2>
                 </div>
-                <span className="text-[10px] text-muted-foreground bg-muted px-2 py-1 rounded">Base URL: https://api.picturaai.sbs</span>
+                <span className="text-[10px] text-muted-foreground bg-muted px-2 py-1 rounded font-mono">Base URL: https://picturaai.sbs</span>
               </div>
               
               <div className="space-y-2">
@@ -550,9 +572,14 @@ print(image.url)`,
                             <button
                               onClick={() => {
                                 const example = ep.method === 'GET' 
-                                  ? `curl "https://api.picturaai.sbs${ep.path}" -H "Authorization: Bearer YOUR_API_KEY"`
-                                  : `curl -X POST "https://api.picturaai.sbs${ep.path}" -H "Authorization: Bearer YOUR_API_KEY" -H "Content-Type: application/json" -d '${JSON.stringify(
-                                      ep.params?.reduce((acc, p) => ({ ...acc, [p.name]: p.type === 'string' ? 'example' : p.type === 'number' ? 1024 : ['example'] }), {}) || {}
+                                  ? `curl "https://picturaai.sbs${ep.path}"${ep.path.includes('models') ? '' : ' -H "Authorization: Bearer pic_your_api_key"'}`
+                                  : `curl -X POST "https://picturaai.sbs${ep.path}" -H "Authorization: Bearer pic_your_api_key" -H "Content-Type: application/json" -d '${JSON.stringify(
+                                      ep.params?.filter(p => p.required).reduce((acc, p) => ({
+                                        ...acc,
+                                        [p.name]: p.type === 'string'
+                                          ? (p.name === 'prompt' ? 'A mountain ridge at sunset' : p.name === 'image_url' ? 'https://example.com/photo.jpg' : 'example')
+                                          : p.type === 'number' ? 1024 : ['A mountain ridge at sunset', 'A minimalist ceramic vase']
+                                      }), {}) || {}
                                     )}'`
                                 handleCopy(example, ep.path)
                               }}
@@ -565,15 +592,17 @@ print(image.url)`,
                           <div className="rounded-lg bg-zinc-950 p-3 overflow-x-auto">
                             <pre className="text-[11px] text-zinc-300 font-mono whitespace-pre-wrap break-all">
 {ep.method === 'GET' 
-  ? `curl "https://api.picturaai.sbs${ep.path}" \\
-  -H "Authorization: Bearer YOUR_API_KEY"`
-  : `curl -X POST "https://api.picturaai.sbs${ep.path}" \\
-  -H "Authorization: Bearer YOUR_API_KEY" \\
+  ? (ep.path.includes('models')
+      ? `curl "https://picturaai.sbs${ep.path}"`
+      : `curl "https://picturaai.sbs${ep.path}" \\
+  -H "Authorization: Bearer pic_your_api_key"`)
+  : `curl -X POST "https://picturaai.sbs${ep.path}" \\
+  -H "Authorization: Bearer pic_your_api_key" \\
   -H "Content-Type: application/json" \\
   -d '${JSON.stringify(
       ep.params?.filter(p => p.required).reduce((acc, p) => ({ 
         ...acc, 
-        [p.name]: p.type === 'string' ? (p.name === 'prompt' ? 'A beautiful sunset over mountains' : p.name === 'image' ? 'https://example.com/image.jpg' : 'example') : p.type === 'number' ? 1024 : p.type === 'string[]' ? ['prompt 1', 'prompt 2'] : 'value' 
+        [p.name]: p.type === 'string' ? (p.name === 'prompt' ? 'A mountain ridge at sunset' : p.name === 'image_url' ? 'https://example.com/photo.jpg' : 'example') : p.type === 'number' ? 1024 : p.type === 'string[]' ? ['A mountain ridge at sunset', 'A minimalist ceramic vase'] : 'value' 
       }), {}) || {},
       null, 2
     )}'`}
@@ -593,10 +622,10 @@ print(image.url)`,
                   <div>
                     <h4 className="text-sm font-medium text-foreground mb-1">Authentication</h4>
                     <p className="text-xs text-muted-foreground">
-                      All API requests require authentication. Include your API key in the Authorization header:
+                      Include your Pictura API key in the Authorization header for authenticated endpoints:
                     </p>
                     <code className="text-[11px] font-mono text-primary bg-primary/10 px-2 py-1 rounded mt-2 inline-block">
-                      Authorization: Bearer pk_live_your_api_key
+                      Authorization: Bearer pic_your_api_key
                     </code>
                   </div>
                 </div>

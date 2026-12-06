@@ -10,7 +10,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Select,
   SelectContent,
@@ -26,31 +25,43 @@ import {
   Download,
   Loader2,
   Clock,
-  Zap,
+  Terminal,
   ImageIcon,
   Wand2,
-  Sparkles,
+  SlidersHorizontal,
   Code,
   CheckCircle,
   XCircle,
   RefreshCw,
 } from 'lucide-react'
-import { PicturaLogo, PicturaIcon } from '@/components/pictura/pictura-logo'
+import { PicturaIcon } from '@/components/pictura/pictura-logo'
 
-// Style presets
 const STYLE_PRESETS = [
   { id: 'none', name: 'None', prompt: '' },
-  { id: 'photorealistic', name: 'Photorealistic', prompt: 'photorealistic, highly detailed, 8k, sharp focus, professional photography' },
-  { id: 'anime', name: 'Anime', prompt: 'anime style, vibrant colors, detailed illustration, studio ghibli inspired' },
+  { id: 'photorealistic', name: 'Photorealistic', prompt: 'photorealistic, highly detailed, sharp focus, professional photography' },
+  { id: 'anime', name: 'Anime', prompt: 'anime style, vibrant colors, detailed illustration' },
   { id: 'oil-painting', name: 'Oil Painting', prompt: 'oil painting style, rich textures, classical art, museum quality' },
-  { id: '3d-render', name: '3D Render', prompt: '3D render, octane render, highly detailed, cinematic lighting, unreal engine' },
-  { id: 'watercolor', name: 'Watercolor', prompt: 'watercolor painting, soft edges, artistic, delicate brushstrokes' },
-  { id: 'pixel-art', name: 'Pixel Art', prompt: 'pixel art, retro game style, 16-bit, nostalgic' },
+  { id: '3d-render', name: '3D Render', prompt: '3D render, volumetric studio lighting, detailed materials' },
+  { id: 'watercolor', name: 'Watercolor', prompt: 'watercolor painting, soft washes, delicate brushstrokes' },
+  { id: 'pixel-art', name: 'Pixel Art', prompt: 'pixel art, retro game style, 16-bit' },
   { id: 'sketch', name: 'Sketch', prompt: 'pencil sketch, hand drawn, artistic linework, detailed illustration' },
-  { id: 'cyberpunk', name: 'Cyberpunk', prompt: 'cyberpunk style, neon lights, futuristic, dystopian, high tech' },
-  { id: 'fantasy', name: 'Fantasy', prompt: 'fantasy art, magical, ethereal, detailed illustration, concept art' },
-  { id: 'minimalist', name: 'Minimalist', prompt: 'minimalist design, clean lines, simple shapes, modern aesthetic' },
-  { id: 'vintage', name: 'Vintage', prompt: 'vintage style, retro aesthetic, film grain, nostalgic colors' },
+  { id: 'cyberpunk', name: 'Cyberpunk', prompt: 'cyberpunk style, neon reflections, futuristic architecture' },
+  { id: 'fantasy', name: 'Fantasy', prompt: 'fantasy art, atmospheric depth, detailed concept art' },
+  { id: 'minimalist', name: 'Minimalist', prompt: 'minimalist design, clean lines, modern editorial aesthetic' },
+  { id: 'vintage', name: 'Vintage', prompt: 'vintage analog film photograph, natural grain, warm nostalgic tones' },
+]
+
+interface ApiModelOption {
+  id: string
+  name: string
+  recommended?: boolean
+}
+
+const DEFAULT_MODELS: ApiModelOption[] = [
+  { id: 'pi-1.5-turbo', name: 'Pictura 1.5 Turbo', recommended: true },
+  { id: 'pi-1.0', name: 'Pictura 1.0' },
+  { id: 'qwen-image-2.0-pro', name: 'Qwen Image 2.0 Pro' },
+  { id: 'alibaba', name: 'Alibaba Wan Studio' },
 ]
 
 interface GenerationResult {
@@ -60,6 +71,8 @@ interface GenerationResult {
   generationTime: number
   model: string
   prompt: string
+  creditsUsed?: number
+  creditsRemaining?: number
   timestamp: Date
 }
 
@@ -67,6 +80,7 @@ export default function APIPlayground() {
   const [apiKey, setApiKey] = useState('')
   const [prompt, setPrompt] = useState('')
   const [model, setModel] = useState('pi-1.5-turbo')
+  const [models, setModels] = useState<ApiModelOption[]>(DEFAULT_MODELS)
   const [stylePreset, setStylePreset] = useState('none')
   const [width, setWidth] = useState(1024)
   const [height, setHeight] = useState(1024)
@@ -75,24 +89,23 @@ export default function APIPlayground() {
   const [history, setHistory] = useState<GenerationResult[]>([])
   const [copied, setCopied] = useState(false)
 
-  // Load API key from local storage
   useEffect(() => {
-    const savedKey = localStorage.getItem('pictura_playground_key')
-    if (savedKey) setApiKey(savedKey)
+    fetch('/api/v1/models')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.models) && data.models.length > 0) {
+          setModels(data.models)
+        }
+      })
+      .catch(() => {})
   }, [])
 
-  // Save API key to local storage
-  const saveApiKey = (key: string) => {
-    setApiKey(key)
-    localStorage.setItem('pictura_playground_key', key)
-  }
-
   const getFullPrompt = () => {
-    const preset = STYLE_PRESETS.find(p => p.id === stylePreset)
+    const preset = STYLE_PRESETS.find((p) => p.id === stylePreset)
     if (preset && preset.prompt) {
-      return `${prompt}, ${preset.prompt}`
+      return `${prompt.trim()}, ${preset.prompt}`
     }
-    return prompt
+    return prompt.trim()
   }
 
   const handleGenerate = async () => {
@@ -114,42 +127,46 @@ export default function APIPlayground() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`,
+          Authorization: `Bearer ${apiKey.trim()}`,
         },
         body: JSON.stringify({
           prompt: fullPrompt,
           model,
           width,
           height,
+          ...(stylePreset !== 'none' ? { style: stylePreset } : {}),
         }),
       })
 
-      const data = await res.json()
+      const data = await res.json().catch(() => ({}))
       const generationTime = Date.now() - startTime
+      const resolvedUrl = data.url || data.image_url || data.imageUrl || data.data?.url
 
       const newResult: GenerationResult = {
-        success: res.ok,
-        imageUrl: data.url,
-        error: data.error,
+        success: res.ok && Boolean(resolvedUrl),
+        imageUrl: resolvedUrl,
+        error: res.ok ? undefined : data.error || `Request failed (${res.status})`,
         generationTime,
         model,
         prompt: fullPrompt,
+        creditsUsed: data.credits_used ?? data.usage?.credits_used,
+        creditsRemaining: data.credits_remaining ?? data.usage?.credits_remaining,
         timestamp: new Date(),
       }
 
       setResult(newResult)
-      
-      if (res.ok) {
-        setHistory(prev => [newResult, ...prev].slice(0, 10))
+
+      if (newResult.success) {
+        setHistory((prev) => [newResult, ...prev].slice(0, 10))
         toast.success(`Image generated in ${(generationTime / 1000).toFixed(2)}s`)
       } else {
-        toast.error(data.error || 'Generation failed')
+        toast.error(newResult.error || 'Generation failed')
       }
-    } catch (error) {
+    } catch {
       const generationTime = Date.now() - startTime
       setResult({
         success: false,
-        error: 'Network error - please check your connection',
+        error: 'Network error — please check your connection',
         generationTime,
         model,
         prompt: fullPrompt,
@@ -162,14 +179,15 @@ export default function APIPlayground() {
   }
 
   const copyCode = () => {
-    const code = `const response = await fetch('https://pictura.ai/api/v1/generate', {
+    const escapedPrompt = (getFullPrompt() || 'A serene mountain lake at golden hour').replace(/"/g, '\\"')
+    const code = `const response = await fetch('https://picturaai.sbs/api/v1/generate', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
-    'Authorization': 'Bearer ${apiKey || 'YOUR_API_KEY'}',
+    'Authorization': 'Bearer ${apiKey ? 'YOUR_API_KEY' : 'pic_your_api_key'}',
   },
   body: JSON.stringify({
-    prompt: "${getFullPrompt().replace(/"/g, '\\"')}",
+    prompt: "${escapedPrompt}",
     model: "${model}",
     width: ${width},
     height: ${height},
@@ -177,7 +195,7 @@ export default function APIPlayground() {
 });
 
 const data = await response.json();
-console.log(data.url); // Generated image URL`
+console.log(data.url);`
 
     navigator.clipboard.writeText(code)
     setCopied(true)
@@ -187,7 +205,7 @@ console.log(data.url); // Generated image URL`
 
   const downloadImage = async () => {
     if (!result?.imageUrl) return
-    
+
     try {
       const response = await fetch(result.imageUrl)
       const blob = await response.blob()
@@ -205,27 +223,31 @@ console.log(data.url); // Generated image URL`
     }
   }
 
+  const rawPreviewPrompt = prompt.trim() || 'A serene mountain lake at golden hour'
+  const previewPrompt =
+    rawPreviewPrompt.length > 48 ? `${rawPreviewPrompt.slice(0, 48)}...` : rawPreviewPrompt
+
   return (
-    <div className="min-h-screen bg-[#FAFAFA]">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b">
+      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-md border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-4">
-              <Link href="/developers/dashboard" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
+              <Link href="/api-docs" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors text-sm">
                 <ArrowLeft className="h-4 w-4" />
-                <span className="hidden sm:inline">Dashboard</span>
+                <span className="hidden sm:inline">API Docs</span>
               </Link>
-              <div className="h-6 w-px bg-border" />
+              <div className="h-5 w-px bg-border" />
               <div className="flex items-center gap-2">
                 <PicturaIcon size={24} />
-                <span className="font-semibold">API Playground</span>
+                <span className="font-semibold text-foreground">API Playground</span>
               </div>
             </div>
-            <Badge variant="outline" className="bg-[#C87941]/10 text-[#C87941] border-[#C87941]/20">
-              <Zap className="h-3 w-3 mr-1" />
-              Live Testing
-            </Badge>
+            <div className="inline-flex items-center gap-1.5 rounded-md border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+              <Terminal className="h-3.5 w-3.5" />
+              <span>REST v1</span>
+            </div>
           </div>
         </div>
       </header>
@@ -235,35 +257,40 @@ console.log(data.url); // Generated image URL`
           {/* Left Panel - Controls */}
           <div className="space-y-6">
             {/* API Key */}
-            <Card>
+            <Card className="shadow-none">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Code className="h-4 w-4 text-[#C87941]" />
+                  <Code className="h-4 w-4 text-primary" />
                   API Configuration
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-3">
                 <div className="space-y-2">
                   <Label htmlFor="api-key">API Key</Label>
                   <Input
                     id="api-key"
                     type="password"
-                    placeholder="pi_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                    autoComplete="off"
+                    placeholder="pic_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
                     value={apiKey}
-                    onChange={(e) => saveApiKey(e.target.value)}
+                    onChange={(e) => setApiKey(e.target.value)}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Get your API key from the <Link href="/developers/dashboard" className="text-[#C87941] hover:underline">dashboard</Link>
+                    Kept in memory for this session only. Manage keys in your{' '}
+                    <Link href="/developers/dashboard" className="text-primary hover:underline">
+                      developer dashboard
+                    </Link>
+                    .
                   </p>
                 </div>
               </CardContent>
             </Card>
 
             {/* Prompt */}
-            <Card>
+            <Card className="shadow-none">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Wand2 className="h-4 w-4 text-[#C87941]" />
+                  <Wand2 className="h-4 w-4 text-primary" />
                   Prompt
                 </CardTitle>
               </CardHeader>
@@ -275,8 +302,7 @@ console.log(data.url); // Generated image URL`
                   rows={4}
                   className="resize-none"
                 />
-                
-                {/* Style Preset */}
+
                 <div className="space-y-2">
                   <Label>Style Preset</Label>
                   <Select value={stylePreset} onValueChange={setStylePreset}>
@@ -293,22 +319,21 @@ console.log(data.url); // Generated image URL`
                   </Select>
                 </div>
 
-                {/* Full Prompt Preview */}
-                {stylePreset !== 'none' && (
-                  <div className="p-3 bg-muted rounded-lg">
+                {stylePreset !== 'none' && prompt.trim().length > 0 && (
+                  <div className="p-3 bg-muted rounded-lg border border-border/60">
                     <p className="text-xs text-muted-foreground mb-1">Full prompt preview:</p>
-                    <p className="text-sm">{getFullPrompt()}</p>
+                    <p className="text-sm text-foreground">{getFullPrompt()}</p>
                   </div>
                 )}
               </CardContent>
             </Card>
 
             {/* Model & Settings */}
-            <Card>
+            <Card className="shadow-none">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-[#C87941]" />
-                  Model & Settings
+                  <SlidersHorizontal className="h-4 w-4 text-primary" />
+                  Model &amp; Settings
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -319,13 +344,18 @@ console.log(data.url); // Generated image URL`
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="pi-1.5-turbo">
-                        <div className="flex items-center gap-2">
-                          <span>Pictura 1.5 Turbo</span>
-                          <Badge variant="secondary" className="text-xs">Best Quality</Badge>
-                        </div>
-                      </SelectItem>
-                      <SelectItem value="pi-1.0">Pictura 1.0</SelectItem>
+                      {models.map((m) => (
+                        <SelectItem key={m.id} value={m.id}>
+                          <div className="flex items-center gap-2">
+                            <span>{m.name}</span>
+                            {m.recommended && (
+                              <Badge variant="secondary" className="text-[10px]">
+                                Recommended
+                              </Badge>
+                            )}
+                          </div>
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -354,18 +384,20 @@ console.log(data.url); // Generated image URL`
                 </div>
 
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <span>Aspect Ratio:</span>
-                  <Badge variant="outline">{width}x{height}</Badge>
-                  <Badge variant="outline">{(width/height).toFixed(2)}:1</Badge>
+                  <span>Dimensions:</span>
+                  <Badge variant="outline">
+                    {width}x{height}
+                  </Badge>
+                  <Badge variant="outline">{(width / height).toFixed(2)}:1</Badge>
                 </div>
               </CardContent>
             </Card>
 
             {/* Generate Button */}
-            <Button 
-              onClick={handleGenerate} 
-              disabled={generating || !apiKey || !prompt}
-              className="w-full bg-[#C87941] hover:bg-[#B56A35] text-white h-12"
+            <Button
+              onClick={handleGenerate}
+              disabled={generating || !apiKey.trim() || !prompt.trim()}
+              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground h-12"
               size="lg"
             >
               {generating ? (
@@ -382,27 +414,29 @@ console.log(data.url); // Generated image URL`
             </Button>
 
             {/* Code Snippet */}
-            <Card>
+            <Card className="shadow-none">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base">Code Snippet</CardTitle>
-                  <Button variant="ghost" size="sm" onClick={copyCode}>
-                    {copied ? <CheckCircle className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                  <Button variant="ghost" size="sm" onClick={copyCode} aria-label="Copy code snippet">
+                    {copied ? <CheckCircle className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
                   </Button>
                 </div>
               </CardHeader>
               <CardContent>
-                <pre className="p-4 bg-[#1a1a2e] text-gray-300 rounded-lg text-xs overflow-x-auto">
-                  <code>{`fetch('/api/v1/generate', {
+                <pre className="p-4 bg-zinc-950 text-zinc-200 rounded-lg text-xs overflow-x-auto">
+                  <code>{`fetch('https://picturaai.sbs/api/v1/generate', {
   method: 'POST',
   headers: {
-    'Authorization': 'Bearer ${apiKey ? '••••••••' : 'YOUR_API_KEY'}',
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer ${apiKey ? '••••••••' : 'pic_your_api_key'}',
   },
   body: JSON.stringify({
-    prompt: "${prompt.slice(0, 30)}${prompt.length > 30 ? '...' : ''}"
+    prompt: "${previewPrompt}",
     model: "${model}",
-    width: ${width}, height: ${height}
-  })
+    width: ${width},
+    height: ${height},
+  }),
 })`}</code>
                 </pre>
               </CardContent>
@@ -411,18 +445,17 @@ console.log(data.url); // Generated image URL`
 
           {/* Right Panel - Results */}
           <div className="space-y-6">
-            {/* Result Card */}
-            <Card className="overflow-hidden">
+            <Card className="overflow-hidden shadow-none">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base flex items-center gap-2">
-                    <ImageIcon className="h-4 w-4 text-[#C87941]" />
+                    <ImageIcon className="h-4 w-4 text-primary" />
                     Result
                   </CardTitle>
                   {result && (
                     <div className="flex items-center gap-2">
                       {result.success ? (
-                        <Badge className="bg-green-500/10 text-green-600 hover:bg-green-500/20">
+                        <Badge className="bg-primary/10 text-primary border border-primary/20">
                           <CheckCircle className="h-3 w-3 mr-1" />
                           Success
                         </Badge>
@@ -444,14 +477,17 @@ console.log(data.url); // Generated image URL`
                 {generating ? (
                   <div className="aspect-square bg-muted rounded-lg flex flex-col items-center justify-center gap-4">
                     <div className="relative">
-                      <div className="w-16 h-16 rounded-full border-4 border-[#C87941]/20 border-t-[#C87941] animate-spin" />
-                      <PicturaIcon size={24} className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+                      <div className="w-16 h-16 rounded-full border-4 border-primary/20 border-t-primary animate-spin" />
+                      <PicturaIcon
+                        size={24}
+                        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+                      />
                     </div>
-                    <p className="text-muted-foreground">Generating your image...</p>
+                    <p className="text-sm text-muted-foreground">Generating your image...</p>
                   </div>
                 ) : result?.success && result.imageUrl ? (
                   <div className="space-y-4">
-                    <div className="relative aspect-square bg-muted rounded-lg overflow-hidden">
+                    <div className="relative aspect-square bg-muted rounded-lg overflow-hidden border border-border">
                       <Image
                         src={result.imageUrl}
                         alt="Generated image"
@@ -465,21 +501,25 @@ console.log(data.url); // Generated image URL`
                         <Download className="h-4 w-4 mr-2" />
                         Download
                       </Button>
-                      <Button variant="outline" className="flex-1" onClick={() => {
-                        navigator.clipboard.writeText(result.imageUrl!)
-                        toast.success('URL copied')
-                      }}>
+                      <Button
+                        variant="outline"
+                        className="flex-1"
+                        onClick={() => {
+                          navigator.clipboard.writeText(result.imageUrl!)
+                          toast.success('URL copied')
+                        }}
+                      >
                         <Copy className="h-4 w-4 mr-2" />
                         Copy URL
                       </Button>
                     </div>
                   </div>
                 ) : result?.error ? (
-                  <div className="aspect-square bg-red-50 rounded-lg flex flex-col items-center justify-center gap-4 p-6 text-center">
-                    <XCircle className="h-12 w-12 text-red-400" />
+                  <div className="aspect-square bg-destructive/5 border border-destructive/20 rounded-lg flex flex-col items-center justify-center gap-4 p-6 text-center">
+                    <XCircle className="h-10 w-10 text-destructive" />
                     <div>
-                      <p className="font-medium text-red-700">Generation Failed</p>
-                      <p className="text-sm text-red-600 mt-1">{result.error}</p>
+                      <p className="font-medium text-destructive">Generation Failed</p>
+                      <p className="text-sm text-muted-foreground mt-1">{result.error}</p>
                     </div>
                     <Button variant="outline" onClick={handleGenerate}>
                       <RefreshCw className="h-4 w-4 mr-2" />
@@ -487,14 +527,14 @@ console.log(data.url); // Generated image URL`
                     </Button>
                   </div>
                 ) : (
-                  <div className="aspect-square bg-gradient-to-br from-[#C87941]/5 to-[#C87941]/10 rounded-lg flex flex-col items-center justify-center gap-4 p-6 text-center border-2 border-dashed border-[#C87941]/20">
-                    <div className="w-16 h-16 rounded-full bg-[#C87941]/10 flex items-center justify-center">
-                      <ImageIcon className="h-8 w-8 text-[#C87941]" />
+                  <div className="aspect-square bg-primary/5 rounded-lg flex flex-col items-center justify-center gap-4 p-6 text-center border border-dashed border-primary/30">
+                    <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
+                      <ImageIcon className="h-7 w-7 text-primary" />
                     </div>
                     <div>
-                      <p className="font-medium">Ready to Generate</p>
+                      <p className="font-medium text-foreground">Ready to Generate</p>
                       <p className="text-sm text-muted-foreground mt-1">
-                        Enter a prompt and click generate to create an image
+                        Enter your API key and prompt to test POST /api/v1/generate live
                       </p>
                     </div>
                   </div>
@@ -502,9 +542,8 @@ console.log(data.url); // Generated image URL`
               </CardContent>
             </Card>
 
-            {/* History */}
             {history.length > 0 && (
-              <Card>
+              <Card className="shadow-none">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base">Recent Generations</CardTitle>
                   <CardDescription>Your last {history.length} generations</CardDescription>
@@ -515,7 +554,7 @@ console.log(data.url); // Generated image URL`
                       <button
                         key={index}
                         onClick={() => setResult(item)}
-                        className="relative aspect-square rounded-lg overflow-hidden bg-muted hover:ring-2 ring-[#C87941] transition-all"
+                        className="relative aspect-square rounded-lg overflow-hidden bg-muted hover:ring-2 ring-primary transition-all"
                       >
                         {item.imageUrl && (
                           <Image
@@ -526,7 +565,7 @@ console.log(data.url); // Generated image URL`
                             unoptimized
                           />
                         )}
-                        <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/60 to-transparent p-1">
+                        <div className="absolute bottom-0 inset-x-0 bg-black/65 px-1.5 py-1">
                           <p className="text-[10px] text-white truncate">{item.model}</p>
                         </div>
                       </button>

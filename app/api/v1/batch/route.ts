@@ -1,122 +1,191 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { authenticateApiKey, insufficientCredits } from '@/lib/api-key-auth'
-import { errorResponse, serverErrorResponse } from '@/lib/api-response'
+import { NextRequest } from 'next/server'
+import {
+  authenticateApiKey,
+  insufficientCredits,
+  recordApiUsage,
+} from '@/lib/api-key-auth'
+import {
+  COST_PER_IMAGE_USD,
+  apiV1Error,
+  apiV1Json,
+  apiV1OptionsResponse,
+  applyStyleToPrompt,
+  getCreditCost,
+  parseImageDimensions,
+  parseJsonBody,
+  validateBatchPrompts,
+} from '@/lib/api-v1-utils'
+import { generateWithPicturaEngine } from '@/lib/image-generation-engine'
+import { persistImageUrl } from '@/lib/image-data'
 import { sql } from '@/lib/db'
+
+export async function OPTIONS() {
+  return apiV1OptionsResponse()
+}
 
 export async function POST(request: NextRequest) {
   try {
     const auth = await authenticateApiKey(request)
     if (!auth.ok) return auth.response
 
-    const { developerId: developer_id, tier } = auth.context
-    const body = await request.json()
-    const { prompts, model = 'pi-1.0', style_preset, width = 1024, height = 1024 } = body
+    const parsedBody = await parseJsonBody(request)
+    if (!parsedBody.ok) return parsedBody.response
 
-    if (!prompts || !Array.isArray(prompts) || prompts.length === 0) {
-      return errorResponse('Prompts array is required', 400)
-    }
+    const { developerId, tier, currency } = auth.context
+    const {
+      prompts,
+      model = 'pi-1.5-turbo',
+      style,
+      style_preset,
+      size,
+      width,
+      height,
+    } = parsedBody.data
 
-    // Limit batch size based on tier
     const maxBatchSize = tier === 'enterprise' ? 50 : tier === 'pro' ? 20 : 10
-    if (prompts.length > maxBatchSize) {
-      return errorResponse(`Batch size exceeds limit. Max ${maxBatchSize} for ${tier} tier`, 400)
+    const validatedPrompts = validateBatchPrompts(prompts, maxBatchSize)
+    if (!validatedPrompts.ok) {
+      return apiV1Error(validatedPrompts.error, 400, 'invalid_prompts')
     }
 
-    // Check credits (estimate 1 credit per image)
-    const noCredits = insufficientCredits(auth.context, prompts.length, true)
+    const dims = parseImageDimensions({ size, width, height })
+    if (!dims.ok) {
+      return apiV1Error(dims.error, 400, 'invalid_dimensions')
+    }
+
+    const resolvedModel = typeof model === 'string' && model.trim() ? model.trim() : 'pi-1.5-turbo'
+    const resolvedStyle =
+      typeof style === 'string'
+        ? style
+        : typeof style_preset === 'string'
+          ? style_preset
+          : null
+
+    const estimatedCost = getCreditCost(currency, validatedPrompts.prompts.length)
+    const noCredits = insufficientCredits(auth.context, estimatedCost, true)
     if (noCredits) return noCredits
 
-    // Create batch job
     const batchResult = await sql`
       INSERT INTO batch_jobs (developer_id, total_images, prompts, model, style_preset, width, height, status)
-      VALUES (${developer_id}, ${prompts.length}, ${JSON.stringify(prompts)}, ${model}, ${style_preset || null}, ${width}, ${height}, 'pending')
+      VALUES (
+        ${developerId},
+        ${validatedPrompts.prompts.length},
+        ${JSON.stringify(validatedPrompts.prompts)},
+        ${resolvedModel},
+        ${resolvedStyle},
+        ${dims.width},
+        ${dims.height},
+        'pending'
+      )
       RETURNING id
     `
 
     const batchId = batchResult[0].id
 
-    // Start processing in background (in production, use a queue like Vercel KV or similar)
-    processBatchJob(batchId, developer_id, prompts, model, style_preset, width, height)
+    // Process batch job asynchronously in-process using the shared engine
+    void processBatchJob(
+      batchId,
+      developerId,
+      currency,
+      validatedPrompts.prompts,
+      resolvedModel,
+      resolvedStyle,
+      dims.width,
+      dims.height
+    )
 
-    return NextResponse.json({
+    return apiV1Json({
       success: true,
       batch_id: batchId,
+      jobId: String(batchId),
       status: 'pending',
-      total_images: prompts.length,
-      estimated_time_seconds: prompts.length * 5,
-      status_url: `/api/v1/batch/${batchId}`
+      total_images: validatedPrompts.prompts.length,
+      estimated_time_seconds: validatedPrompts.prompts.length * 5,
+      status_url: `/api/v1/batch/${batchId}`,
+      data: {
+        jobId: String(batchId),
+        batch_id: batchId,
+        status: 'pending',
+        total_images: validatedPrompts.prompts.length,
+        status_url: `/api/v1/batch/${batchId}`,
+        images: [],
+      },
     })
-
   } catch (error) {
-    return serverErrorResponse('Batch API error', error)
+    console.error('[Pictura API v1] Batch error:', error)
+    return apiV1Error('Internal server error', 500, 'internal_error')
   }
 }
 
-// Background batch processing
 async function processBatchJob(
-  batchId: number,
+  batchId: number | string,
   developerId: string,
+  currency: string,
   prompts: string[],
   model: string,
   stylePreset: string | null,
   width: number,
   height: number
 ) {
+  const startTime = Date.now()
   try {
     await sql`UPDATE batch_jobs SET status = 'processing', started_at = NOW() WHERE id = ${batchId}`
 
     const results: { prompt: string; url?: string; error?: string }[] = []
     let completedCount = 0
     let failedCount = 0
-    let totalCredits = 0
 
     for (const prompt of prompts) {
       try {
-        // Call the internal generate endpoint
-        const response = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/generate/text-to-image`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt, model, style: stylePreset, width, height, internal: true, developerId })
-        })
-
-        if (response.ok) {
-          const data = await response.json()
-          results.push({ prompt, url: data.url })
-          completedCount++
-          totalCredits += 1
-        } else {
-          const details = await response.text().catch(() => '')
-          console.error(`[Batch ${batchId}] Generation failed with ${response.status}:`, details)
-          results.push({ prompt, error: `Generation failed (${response.status})` })
-          failedCount++
-        }
+        const finalPrompt = applyStyleToPrompt(prompt, stylePreset)
+        const generated = await generateWithPicturaEngine(finalPrompt, width, height, model)
+        const finalUrl = await persistImageUrl(generated.url, 'pictura/batch').catch(
+          () => generated.url
+        )
+        results.push({ prompt, url: finalUrl })
+        completedCount++
       } catch (error) {
-        console.error(`[Batch ${batchId}] Generation request threw:`, error)
-        results.push({ prompt, error: 'Generation failed' })
+        const message = error instanceof Error ? error.message : 'Generation failed'
+        results.push({ prompt, error: message })
         failedCount++
       }
 
-      // Update progress
       await sql`
-        UPDATE batch_jobs 
-        SET completed_images = ${completedCount}, failed_images = ${failedCount}, results = ${JSON.stringify(results)}
+        UPDATE batch_jobs
+        SET completed_images = ${completedCount},
+            failed_images = ${failedCount},
+            results = ${JSON.stringify(results)}
         WHERE id = ${batchId}
       `
     }
 
-    // Deduct credits
-    await sql`UPDATE developers SET credits = credits - ${totalCredits} WHERE id = ${developerId}`
+    const totalCost = completedCount > 0 ? getCreditCost(currency, completedCount) : 0
+    if (totalCost > 0) {
+      await recordApiUsage({
+        developerId,
+        endpoint: '/v1/batch',
+        model,
+        creditsUsed: totalCost,
+        usdEquivalent: Number((COST_PER_IMAGE_USD * completedCount).toFixed(4)),
+        generationTimeMs: Date.now() - startTime,
+        requestData: { batchId, completedCount, failedCount, model },
+        description: `Batch generation (${completedCount} images)`,
+      })
+    }
 
-    // Mark as completed
+    const finalStatus = completedCount === 0 && failedCount > 0 ? 'failed' : 'completed'
     await sql`
-      UPDATE batch_jobs 
-      SET status = 'completed', completed_at = NOW(), credits_used = ${totalCredits}
+      UPDATE batch_jobs
+      SET status = ${finalStatus}, completed_at = NOW(), credits_used = ${totalCost}
       WHERE id = ${batchId}
     `
-
   } catch (error) {
-    console.error('Batch processing error:', error)
-    await sql`UPDATE batch_jobs SET status = 'failed', error_message = ${String(error)} WHERE id = ${batchId}`
+    console.error('[Pictura API v1] Batch processing error:', error)
+    await sql`
+      UPDATE batch_jobs
+      SET status = 'failed', error_message = ${String(error)}
+      WHERE id = ${batchId}
+    `.catch(() => {})
   }
 }
 
@@ -125,21 +194,18 @@ export async function GET(request: NextRequest) {
     const auth = await authenticateApiKey(request)
     if (!auth.ok) return auth.response
 
-    const { developerId: developer_id } = auth.context
-
-    // Get recent batch jobs
     const jobs = await sql`
-      SELECT id, status, total_images, completed_images, failed_images, model, 
+      SELECT id, status, total_images, completed_images, failed_images, model,
              credits_used, created_at, started_at, completed_at
       FROM batch_jobs
-      WHERE developer_id = ${developer_id}
+      WHERE developer_id = ${auth.context.developerId}
       ORDER BY created_at DESC
       LIMIT 20
     `
 
-    return NextResponse.json({ jobs })
-
+    return apiV1Json({ success: true, jobs, data: { jobs } })
   } catch (error) {
-    return serverErrorResponse('Batch list error', error)
+    console.error('[Pictura API v1] Batch list error:', error)
+    return apiV1Error('Internal server error', 500, 'internal_error')
   }
 }

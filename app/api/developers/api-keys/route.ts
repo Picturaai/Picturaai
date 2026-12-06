@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { errorResponse, serverErrorResponse } from '@/lib/api-response'
+import { parseJsonBody } from '@/lib/api-v1-utils'
 import { sql } from '@/lib/db'
 import { requireDeveloperSession } from '@/lib/developer-auth'
 import { hashPassword } from '@/lib/email'
@@ -11,24 +12,29 @@ function generateApiKey(): string {
 
 export async function POST(req: NextRequest) {
   try {
+    if (!process.env.DATABASE_URL) {
+      return errorResponse('API key service database is not configured', 503)
+    }
+
     const session = await requireDeveloperSession(req)
     if (!session.ok) return session.response
 
-    const { name } = await req.json()
+    const parsed = await parseJsonBody(req)
+    if (!parsed.ok) return parsed.response
 
-    if (!name) {
-      return errorResponse('Name is required', 400)
+    const rawName = parsed.data.name
+    const name = typeof rawName === 'string' ? rawName.trim() : ''
+    if (!name || name.length > 80) {
+      return errorResponse('Name is required and must be 80 characters or fewer', 400)
     }
 
-    // Generate API key
     const apiKey = generateApiKey()
     const keyPrefix = apiKey.slice(0, 12)
     const keyHash = hashPassword(apiKey)
 
-    // Store the full key (secret_key) in database for display
     const keys = await sql`
-      INSERT INTO api_keys (developer_id, name, key_prefix, key_hash, secret_key, is_active)
-      VALUES (${session.developerId}, ${name}, ${keyPrefix}, ${keyHash}, ${apiKey}, true)
+      INSERT INTO api_keys (developer_id, name, key_prefix, key_hash, is_active)
+      VALUES (${session.developerId}, ${name}, ${keyPrefix}, ${keyHash}, true)
       RETURNING id, name, created_at
     `
 
@@ -38,15 +44,14 @@ export async function POST(req: NextRequest) {
 
     const key = keys[0]
 
-    // Return the full API key only once - it cannot be retrieved later
     return NextResponse.json({
       success: true,
       id: key.id,
       name: key.name,
-      key: apiKey, // Full key - only shown once!
+      key: apiKey,
       keyPreview: keyPrefix + '••••••••••••••••',
       createdAt: key.created_at,
-      message: 'Save this key securely - it will not be shown again'
+      message: 'Save this key securely — it will not be shown again',
     })
   } catch (error) {
     return serverErrorResponse('API key creation error', error)
@@ -55,6 +60,10 @@ export async function POST(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
+    if (!process.env.DATABASE_URL) {
+      return errorResponse('API key service database is not configured', 503)
+    }
+
     const session = await requireDeveloperSession(req)
     if (!session.ok) return session.response
 
@@ -66,7 +75,7 @@ export async function GET(req: NextRequest) {
     `
 
     return NextResponse.json({
-      keys: keys.map(k => ({
+      keys: keys.map((k) => ({
         id: k.id,
         name: k.name,
         keyPreview: k.key_prefix + '••••••••••••••••',
@@ -74,7 +83,7 @@ export async function GET(req: NextRequest) {
         lastUsed: k.last_used_at,
         requestsCount: k.requests_count || 0,
         isActive: k.is_active !== false,
-      }))
+      })),
     })
   } catch (error) {
     return serverErrorResponse('API keys list error', error)
@@ -83,6 +92,10 @@ export async function GET(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    if (!process.env.DATABASE_URL) {
+      return errorResponse('API key service database is not configured', 503)
+    }
+
     const session = await requireDeveloperSession(req)
     if (!session.ok) return session.response
 
@@ -93,9 +106,8 @@ export async function DELETE(req: NextRequest) {
       return errorResponse('Key ID is required', 400)
     }
 
-    // Actually delete the key (not just deactivate)
     const result = await sql`
-      DELETE FROM api_keys 
+      DELETE FROM api_keys
       WHERE id = ${keyId} AND developer_id = ${session.developerId}
       RETURNING id
     `
