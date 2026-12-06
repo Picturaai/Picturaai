@@ -532,20 +532,24 @@ export async function POST(request: Request) {
     console.log('[TextToImage] Uploaded to:', blob.url)
 
     const createdAt = new Date().toISOString()
-    const galleryPersisted = await tryAppendMediaToGallery(sessionId, {
-      url: blob.url,
-      prompt: prompt.trim(),
-      type: 'text-to-image',
-      mediaKind: 'image',
-      requestId: requestId || undefined,
-      createdAt,
-    })
+    const [galleryPersisted] = await Promise.all([
+      tryAppendMediaToGallery(sessionId, {
+        url: blob.url,
+        prompt: prompt.trim(),
+        type: 'text-to-image',
+        mediaKind: 'image',
+        requestId: requestId || undefined,
+        createdAt,
+      }),
+      incrementUsage(sessionId, { role: adminSession?.role, ...requestContext }),
+    ])
 
-    // Increment usage after successful generation
-    console.log('[TextToImage] Incrementing usage...')
-    await incrementUsage(sessionId, { role: adminSession?.role, ...requestContext })
-    const updatedRateLimitInfo = await getRateLimitInfo(sessionId, { role: adminSession?.role, ...requestContext })
-    console.log('[TextToImage] Rate limit after:', updatedRateLimitInfo)
+    const nextUsed = adminSession?.role === 'admin' ? 0 : rateLimitInfo.used + 1
+    const updatedRateLimitInfo = {
+      ...rateLimitInfo,
+      used: nextUsed,
+      remaining: Math.max(0, rateLimitInfo.limit - nextUsed),
+    }
 
     return NextResponse.json({
       url: blob.url,

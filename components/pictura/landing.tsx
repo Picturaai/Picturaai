@@ -3,22 +3,23 @@
 import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowRight, Layers, Globe, FlaskConical, Cpu, Shield, BarChart3, BookOpen, Microscope, GitBranch, Check, X, MapPin, CircleDollarSign, Image as ImageIcon, Clock, Clapperboard, Music, ChevronDown, Wand2, Lightbulb, Maximize2, Aperture, Type, Bell, Mic2, SlidersHorizontal, Download, Star, CircleDot, Users } from 'lucide-react'
+import { motion } from 'framer-motion'
+import { ArrowRight, Layers, Globe, FlaskConical, Cpu, Shield, BarChart3, BookOpen, Microscope, GitBranch, Check, X, MapPin, CircleDollarSign, Image as ImageIcon, Clock, Clapperboard, Music, ChevronDown, Wand2, Lightbulb, Maximize2, Aperture, Type, Bell, Mic2, SlidersHorizontal, Download, Star, CircleDot, Users, Heart, Lock, Pencil } from 'lucide-react'
 import { PicturaIcon } from './pictura-logo'
-import { AudioPreviewPlayer } from './audio-preview-player'
+import { AudioPreviewPlayer, type InstrumentalInfo } from './audio-preview-player'
 import { VideoPreviewPlayer } from './video-preview-player'
 import { GitHubIcon, GitHubStarButton } from './github-star-button'
 import { useRepoStats } from '@/hooks/use-repo-stats'
 import { formatCompactCount, GITHUB_ISSUES_URL, GITHUB_REPO_URL } from '@/lib/github'
+import type { SyncedLyricLine } from '@/lib/media'
 
 const showcaseImages = [
-  { src: '/images/showcase-hero-1.jpg', label: 'Wildlife', prompt: '"Majestic whale and calf in crystal clear waters"' },
-  { src: '/images/showcase-hero-2.jpg', label: 'Portrait', prompt: '"Japanese samurai master with cherry blossoms"' },
-  { src: '/images/showcase-hero-3.jpg', label: 'Fantasy', prompt: '"Floating islands with waterfalls and ancient temples"' },
-  { src: '/images/showcase-hero-4.jpg', label: 'Product', prompt: '"Futuristic sports car concept, studio lighting"' },
-  { src: '/images/showcase-hero-5.jpg', label: 'Nature', prompt: '"Baby red panda sleeping on snowy branch"' },
-  { src: '/images/gallery-brand-logo.jpg', label: 'Logo', prompt: '"Modern luxury skincare brand logo design"' },
+  { src: '/images/showcase-hero-1.jpg', label: 'Wildlife', prompt: '"Majestic whale and calf in crystal clear waters"', cropClass: 'scale-[1.36]' },
+  { src: '/images/showcase-hero-2.jpg', label: 'Portrait', prompt: '"Japanese samurai master with cherry blossoms"', cropClass: '' },
+  { src: '/images/showcase-hero-3.jpg', label: 'Fantasy', prompt: '"Floating islands with waterfalls and ancient temples"', cropClass: '' },
+  { src: '/images/showcase-hero-4.jpg', label: 'Product', prompt: '"Futuristic sports car concept, studio lighting"', cropClass: '' },
+  { src: '/images/showcase-hero-5.jpg', label: 'Nature', prompt: '"Baby red panda sleeping on snowy branch"', cropClass: '' },
+  { src: '/images/gallery-brand-logo.jpg', label: 'Logo', prompt: '"Modern luxury skincare brand logo design"', cropClass: '' },
 ]
 
 const features = [
@@ -113,9 +114,173 @@ type GeoInfo = {
   currency: { symbol: string; code: string; name: string }
 }
 
+type SoundMode = 'prompt' | 'lyrics' | 'instrumental'
+
+interface SoundModeConfig {
+  id: SoundMode
+  label: string
+  badge: string
+  src: string
+  title: string
+  subtitle: string
+  credit?: string
+  cover: string
+  defaultPrompt: string
+  quickPrompts: string[]
+  waveform: number[]
+  syncedLyrics?: SyncedLyricLine[]
+  instrumentalInfo?: InstrumentalInfo
+}
+
+const SOUND_MODES: SoundModeConfig[] = [
+  {
+    id: 'prompt',
+    label: 'Prompt to Song',
+    badge: 'Prompt to Song',
+    src: '/audio/come-inside-vocal.mp3',
+    title: 'Come Inside',
+    subtitle: 'Electro-pop · Full singing vocals & synth beat · 120 BPM',
+    credit: 'Vocals: Madam Snowflake (CC BY 3.0)',
+    cover: '/images/showcase-hero-3.jpg',
+    defaultPrompt: 'Dreamy electro-pop anthem with soaring female vocals, warm synth arpeggios, and driving 120 BPM beat',
+    quickPrompts: [
+      'Dreamy electro-pop anthem with soaring female vocals',
+      'Upbeat synth-pop with airy harmonies',
+      'Late-night R&B groove with soulful lead vocals',
+      'Acoustic indie folk ballad at sunset',
+    ],
+    waveform: [
+      0.38, 0.52, 0.64, 0.48, 0.72, 0.86, 0.68, 0.44, 0.76, 0.58, 0.82, 0.52, 0.66, 0.92, 0.74, 0.48, 0.78, 0.95, 0.62, 0.7,
+      0.88, 0.56, 0.74, 0.9, 0.62, 0.84, 0.96, 0.72, 0.54, 0.86, 0.68, 0.78, 0.94, 0.66, 0.5, 0.82, 0.6, 0.72, 0.64, 0.4,
+    ],
+    syncedLyrics: [
+      { time: 0.5, section: 'Intro', text: 'Come inside…' },
+      { time: 8.5, section: 'Intro', text: 'Come inside…' },
+      { time: 16.0, section: 'Verse 1', text: 'Expand your mind' },
+      { time: 23.0, section: 'Verse 1', text: 'Beyond all time' },
+      { time: 30.0, section: 'Chorus', text: "Leave it behind, don't try to fight it" },
+      { time: 34.0, section: 'Chorus', text: 'Here by my side, with you tonight' },
+      { time: 38.5, section: 'Chorus', text: "Don't stay on the outside, on the outside" },
+    ],
+  },
+  {
+    id: 'lyrics',
+    label: 'Lyrics to Song',
+    badge: 'Lyrics to Song',
+    src: '/audio/homesick-vocal.mp3',
+    title: 'Homesick',
+    subtitle: 'Indie pop ballad · Acoustic guitar & airy lead vocals · 74 BPM',
+    credit: 'Vocals: Kizzy Lotus & Keytronic (CC BY 3.0)',
+    cover: '/images/showcase-hero-2.jpg',
+    defaultPrompt: '[Verse 1] Tell me do you feel lonely out there? Moving in deep space… [Chorus] Take me home',
+    quickPrompts: [
+      '[Verse 1] Tell me do you feel lonely out there?',
+      '[Chorus] Take me home, take me away…',
+      '[Verse] City rain tapping on the glass tonight',
+      '[Chorus] Hold the light until the morning breaks',
+    ],
+    waveform: [
+      0.26, 0.38, 0.52, 0.44, 0.62, 0.58, 0.42, 0.34, 0.56, 0.68, 0.5, 0.38, 0.6, 0.74, 0.58, 0.4, 0.52, 0.66, 0.48, 0.36,
+      0.58, 0.72, 0.62, 0.46, 0.68, 0.84, 0.9, 0.76, 0.62, 0.82, 0.88, 0.74, 0.66, 0.78, 0.64, 0.52, 0.46, 0.38, 0.32, 0.24,
+    ],
+    syncedLyrics: [
+      { time: 1.5, section: 'Verse 1', text: 'Tell me do you feel lonely out there?' },
+      { time: 9.5, section: 'Verse 1', text: 'Moving in deep space…' },
+      { time: 16.5, section: 'Verse 2', text: "I've seen the flip side of the moon" },
+      { time: 23.5, section: 'Verse 2', text: 'I formed the craters on my face' },
+      { time: 33.5, section: 'Chorus', text: 'Take me home…' },
+      { time: 40.0, section: 'Chorus', text: 'Take me away…' },
+    ],
+  },
+  {
+    id: 'instrumental',
+    label: 'Instrumental',
+    badge: 'Instrumental',
+    src: '/audio/midnight-drive-demo.mp3',
+    title: 'Midnight Drive',
+    subtitle: 'Synthwave · Clean instrumental arrangement · 112 BPM',
+    cover: '/images/showcase-hero-4.jpg',
+    defaultPrompt: 'Analog synthwave instrumental with warm bassline, crisp snare, and shimmering pads, 112 BPM',
+    quickPrompts: [
+      'Analog synthwave instrumental, 112 BPM',
+      'Lo-fi study beat with dusty piano & vinyl crackle',
+      'Cinematic orchestral strings for film trailer',
+      'Minimal ambient soundscape for deep focus',
+    ],
+    waveform: [
+      0.34, 0.56, 0.78, 0.44, 0.68, 0.92, 0.6, 0.36, 0.82, 0.5, 0.72, 0.42, 0.58, 0.85, 0.5, 0.32, 0.65, 0.9, 0.46, 0.56,
+      0.75, 0.42, 0.6, 0.8, 0.46, 0.65, 0.88, 0.52, 0.38, 0.74, 0.48, 0.62, 0.86, 0.5, 0.34, 0.7, 0.44, 0.58, 0.82, 0.5,
+    ],
+    instrumentalInfo: {
+      bpm: 112,
+      musicalKey: 'A Minor',
+      note: 'Pure instrumental track generated with zero vocals — ideal for video scoring, podcasts, or vocal overdubs.',
+      stems: [
+        { name: 'Analog Synth', role: 'Lead arpeggio' },
+        { name: 'Sub Bass', role: 'Low-end pulse' },
+        { name: '808 Drums', role: 'Crisp groove' },
+        { name: 'Warm Pad', role: 'Wide stereo bed' },
+      ],
+    },
+  },
+]
+
 export function Landing() {
-  const [activeImage, setActiveImage] = useState(0)
+  const [activeImage, setActiveImage] = useState(3)
+  const [likedShowcase, setLikedShowcase] = useState<Record<number, boolean>>({})
   const [geo, setGeo] = useState<GeoInfo | null>(null)
+  const [soundMode, setSoundMode] = useState<SoundMode>('prompt')
+  const [soundPrompt, setSoundPrompt] = useState(SOUND_MODES[0].defaultPrompt)
+  const [notifyOpen, setNotifyOpen] = useState(false)
+  const [notifyEmail, setNotifyEmail] = useState('')
+  const [notifyState, setNotifyState] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle')
+  const [notifyMessage, setNotifyMessage] = useState('')
+
+  const activeSoundConfig = useMemo(
+    () => SOUND_MODES.find((m) => m.id === soundMode) ?? SOUND_MODES[0],
+    [soundMode]
+  )
+
+  const handleSoundModeChange = (nextMode: SoundMode) => {
+    setSoundMode(nextMode)
+    const config = SOUND_MODES.find((m) => m.id === nextMode)
+    if (config) setSoundPrompt(config.defaultPrompt)
+  }
+
+  const toggleShowcaseLike = (index: number) => {
+    setLikedShowcase((prev) => ({ ...prev, [index]: !prev[index] }))
+  }
+
+  const handleNotifySubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const trimmed = notifyEmail.trim()
+    if (!trimmed || !trimmed.includes('@')) {
+      setNotifyState('error')
+      setNotifyMessage('Please enter a valid email address.')
+      return
+    }
+    setNotifyState('submitting')
+    setNotifyMessage('')
+    try {
+      const res = await fetch('/api/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: trimmed }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setNotifyState('error')
+        setNotifyMessage(data.error || 'Could not save your email. Please try again.')
+        return
+      }
+      setNotifyState('done')
+      setNotifyMessage(data.message || 'You are on the PicturaSound launch list.')
+      setNotifyEmail('')
+    } catch {
+      setNotifyState('error')
+      setNotifyMessage('Network error. Please try again.')
+    }
+  }
 
   // Typewriter phrases - memoized to prevent re-renders
   const heroPhrases = useMemo(() => [
@@ -151,15 +316,18 @@ export function Landing() {
   }, [charIdx, isDeleting, currentPhrase.length, heroPhrases, phraseIdx])
 
   useEffect(() => {
-    const interval = setInterval(() => setActiveImage((prev) => (prev + 1) % showcaseImages.length), 5000)
+    const interval = setInterval(() => setActiveImage((prev) => (prev + 1) % 5), 6000)
     return () => clearInterval(interval)
   }, [])
 
-  // Auto-detect location
+  // Auto-detect location with a tight timeout so it never stalls rendering
   useEffect(() => {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 1800)
+
     const detect = async () => {
       try {
-        const res = await fetch('https://ipapi.co/json/', { cache: 'force-cache' })
+        const res = await fetch('https://ipapi.co/json/', { cache: 'force-cache', signal: controller.signal })
         if (!res.ok) throw new Error('Geo lookup failed')
         const data = await res.json()
         const cc = (data.country_code || '').toUpperCase()
@@ -176,272 +344,277 @@ export function Landing() {
           city: '',
           currency: DEFAULT_CURRENCY,
         })
+      } finally {
+        clearTimeout(timer)
       }
     }
     detect()
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
   }, [])
 
   return (
     <>
-      {/* Hero - Clean, minimal design */}
-      <section className="relative overflow-hidden pt-28 pb-16 md:pt-36 md:pb-24">
-        {/* Brand color background glow */}
-        <div className="absolute inset-0 -z-10 bg-background">
-          {/* Top glow */}
-          <div className="absolute inset-x-0 top-0 h-[500px] bg-[radial-gradient(ellipse_80%_50%_at_50%_-10%,var(--primary)/0.15,transparent_70%)]" />
-          {/* Side accents */}
-          <div className="absolute -left-40 top-20 h-80 w-80 rounded-full bg-primary/10 blur-[100px]" />
-          <div className="absolute -right-40 top-40 h-80 w-80 rounded-full bg-primary/8 blur-[100px]" />
-        </div>
-
-        <div className="mx-auto max-w-7xl px-6">
+      {/* Hero - Clean, flat editorial layout */}
+      <section className="relative bg-background pt-28 pb-16 md:pt-36 md:pb-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mx-auto max-w-3xl text-center">
             {/* Announcement banner */}
-            <Link href="/blog/pi-1-5-turbo">
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-                className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 cursor-pointer hover:bg-primary/10 hover:border-primary/30 transition-colors"
-              >
-                <span className="flex items-center gap-1.5 text-[10px] font-semibold text-primary-foreground bg-primary px-2 py-0.5 rounded">
-                  v2.5
-                </span>
-                <span className="h-4 w-px bg-border" />
-                <span className="text-xs text-foreground">
-                  <span className="font-semibold">Pictura 2.5</span> — video & music are here
-                </span>
-                <ArrowRight className="h-3 w-3 text-muted-foreground" />
-              </motion.div>
+            <Link
+              href="/blog/pi-1-5-turbo"
+              className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 transition-colors hover:border-primary/40"
+            >
+              <span className="rounded bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
+                v2.5
+              </span>
+              <span className="h-3.5 w-px bg-border" />
+              <span className="text-xs text-foreground">
+                <span className="font-semibold">Pictura 2.5</span> — video &amp; music are here
+              </span>
+              <ArrowRight className="h-3 w-3 text-muted-foreground" />
             </Link>
 
             {/* Headline */}
-            <motion.h1
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="text-4xl font-semibold leading-[1.1] tracking-tight text-foreground sm:text-5xl md:text-6xl lg:text-7xl"
-            >
+            <h1 className="text-4xl font-semibold leading-[1.1] tracking-tight text-foreground sm:text-5xl md:text-6xl lg:text-7xl">
               Turn words into
               <br />
-              <span className="text-primary">
-                {displayText}
-                <motion.span 
+              <span className="inline-block min-h-[1.15em] text-primary">
+                {displayText || '\u00A0'}
+                <span
+                  aria-hidden="true"
                   className="ml-0.5 inline-block w-[2px] bg-primary align-baseline"
-                  style={{ height: '0.7em' }}
-                  animate={{ opacity: [1, 0] }}
-                  transition={{ duration: 0.5, repeat: Infinity, repeatType: 'reverse' }}
+                  style={{ height: '0.72em' }}
                 />
               </span>
-            </motion.h1>
+            </h1>
 
             {/* Subheadline */}
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="mx-auto mt-5 max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg"
-            >
+            <p className="mx-auto mt-5 max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg">
               Free, open source AI image generation by Imoogle Labs. Create stunning visuals from text or transform existing images.
-            </motion.p>
+            </p>
 
-            {/* CTA buttons - minimal shadows */}
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row"
-            >
+            {/* CTA buttons */}
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
                 href="/studio"
-                className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 active:scale-[0.98] sm:w-auto"
+                className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 active:scale-[0.98] sm:w-auto"
               >
                 Start Creating
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               <Link
                 href="/about"
-                className="inline-flex w-full items-center justify-center rounded-full border border-border px-7 py-3.5 text-sm font-semibold text-foreground transition-all hover:bg-secondary sm:w-auto"
+                className="inline-flex w-full items-center justify-center rounded-full border border-border bg-background px-7 py-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary sm:w-auto"
               >
                 Learn More
               </Link>
-            </motion.div>
+            </div>
           </div>
 
-          {/* Real Studio UI Mockup */}
-          <motion.div
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-            className="mt-12 sm:mt-16 -mx-6 px-3 sm:px-4"
-          >
-            {/* App Window */}
-            <div className="relative rounded-xl sm:rounded-2xl border border-border/40 bg-card overflow-hidden">
-              {/* Window Chrome */}
-              <div className="flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3 border-b border-border/40 bg-secondary/30">
+          {/* Interactive Studio Demo Mockup — restored & refined (flat, zero shadows/gradients/blinking dots) */}
+          <div className="mx-auto mt-12 max-w-4xl sm:mt-16">
+            <div className="overflow-hidden rounded-2xl border border-border bg-card">
+              {/* Browser & Studio top bar */}
+              <div className="flex items-center justify-between gap-2 border-b border-border bg-secondary/35 px-3.5 py-2.5 sm:px-5 sm:py-3">
                 <div className="flex items-center gap-2">
-                  <div className="h-5 w-5 sm:h-6 sm:w-6 rounded-md bg-primary/15 flex items-center justify-center">
-                    <PicturaIcon size={12} className="text-primary" />
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/12 text-primary">
+                    <PicturaIcon size={15} />
                   </div>
-                  <span className="text-[10px] sm:text-xs font-medium text-foreground hidden sm:inline">Pictura</span>
+                  <span className="hidden text-xs font-semibold text-foreground sm:inline">Pictura Studio</span>
                 </div>
-                <div className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-background/60 border border-border/30">
-                  <svg className="h-3 w-3 text-muted-foreground/60" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                  <span className="text-[10px] sm:text-xs text-muted-foreground">picturaai.sbs</span>
+
+                <div className="flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-[11px] font-medium text-muted-foreground">
+                  <Lock className="h-3 w-3 text-muted-foreground/75" />
+                  <span>picturaai.sbs</span>
                 </div>
-                <div className="w-12 sm:w-16" />
+
+                <Link
+                  href="/studio"
+                  className="text-xs font-semibold text-primary transition-opacity hover:opacity-80 whitespace-nowrap shrink-0"
+                >
+                  Open Studio
+                </Link>
               </div>
 
-              {/* App Content - No sidebar on mobile for more space */}
-              <div className="p-3 sm:p-4">
-                {/* Prompt Input */}
-                <div className="flex gap-2 mb-3">
-                  <div className="flex-1 flex items-center gap-2 px-3 py-2.5 rounded-lg border border-border/50 bg-background min-w-0">
-                    <svg className="h-4 w-4 text-primary flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-                    <AnimatePresence mode="wait">
-                      <motion.span
-                        key={activeImage}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="flex-1 text-xs sm:text-sm text-foreground truncate"
-                      >
-                        {showcaseImages[activeImage].prompt.replace(/"/g, '')}
-                      </motion.span>
-                    </AnimatePresence>
+              {/* Workspace interior */}
+              <div className="p-3.5 sm:p-5">
+                {/* Active prompt bar + Generate button */}
+                <div className="flex items-center gap-2 sm:gap-2.5">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-border bg-background px-3.5 py-2.5 sm:py-3">
+                    <Pencil className="h-4 w-4 flex-shrink-0 text-primary" />
+                    <p className="min-w-0 flex-1 truncate text-xs font-medium text-foreground sm:text-sm">
+                      {showcaseImages[activeImage].prompt.replace(/"/g, '')}
+                    </p>
                   </div>
-                  <button className="px-3 sm:px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold flex items-center gap-1.5 flex-shrink-0">
-                    <ArrowRight className="h-3.5 w-3.5" />
-                    <span className="hidden xs:inline sm:inline">Generate</span>
-                  </button>
+                  <Link
+                    href="/studio"
+                    aria-label="Generate in Pictura Studio"
+                    className="inline-flex h-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 active:scale-[0.98] sm:h-11 sm:px-5 sm:text-sm"
+                  >
+                    <span className="hidden sm:inline">Generate</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
                 </div>
 
-                {/* Main Output Image */}
-                <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-secondary/30">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeImage}
-                      initial={{ opacity: 0, scale: 1.02 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.4 }}
-                      className="absolute inset-0"
+                {/* Main showcase image frame */}
+                <div className="relative mt-3 aspect-[4/3] w-full overflow-hidden rounded-xl border border-border bg-secondary sm:mt-4 sm:aspect-[16/10]">
+                  <Image
+                    key={showcaseImages[activeImage].src}
+                    src={showcaseImages[activeImage].src}
+                    alt={`${showcaseImages[activeImage].label}: ${showcaseImages[activeImage].prompt.replace(/"/g, '')}`}
+                    fill
+                    loading="eager"
+                    className={`object-cover ${showcaseImages[activeImage].cropClass}`}
+                    sizes="(min-width: 1024px) 896px, 100vw"
+                    priority
+                  />
+
+                  {/* Top-left category badge */}
+                  <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
+                    {showcaseImages[activeImage].label}
+                  </span>
+
+                  {/* Top-right working Download & Like buttons */}
+                  <div className="absolute right-3 top-3 flex items-center gap-2">
+                    <a
+                      href={showcaseImages[activeImage].src}
+                      download
+                      aria-label={`Download ${showcaseImages[activeImage].label} image`}
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-90"
                     >
-                      <Image
-                        src={showcaseImages[activeImage].src}
-                        alt={showcaseImages[activeImage].label}
-                        fill
-                        className="object-cover"
-                        sizes="100vw"
-                        priority
-                      />
-                    </motion.div>
-                  </AnimatePresence>
-                  {/* Badge */}
-                  <div className="absolute top-2.5 left-2.5">
-                    <span className="px-2.5 py-1 rounded-lg bg-primary/90 backdrop-blur-sm text-[10px] font-medium text-primary-foreground">
-                      {showcaseImages[activeImage].label}
-                    </span>
-                  </div>
-                  {/* Action buttons */}
-                  <div className="absolute top-2.5 right-2.5 flex gap-1.5">
-                    <button className="h-7 w-7 rounded-full bg-primary/80 backdrop-blur-sm flex items-center justify-center">
-                      <svg className="h-3.5 w-3.5 text-primary-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-                    </button>
-                    <button className="h-7 w-7 rounded-full bg-primary/80 backdrop-blur-sm flex items-center justify-center">
-                      <svg className="h-3.5 w-3.5 text-primary-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
-                    </button>
-                  </div>
-                  {/* Logo watermark */}
-                  <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 px-2 py-1 rounded-lg bg-black/40 backdrop-blur-sm">
-                    <PicturaIcon size={12} className="text-white" />
-                    <span className="text-[10px] font-medium text-white/90">Pictura</span>
-                  </div>
-                </div>
-
-                {/* Thumbnails - always 5 columns, evenly spaced */}
-                <div className="grid grid-cols-5 gap-1.5 sm:gap-2 mt-2.5">
-                  {showcaseImages.slice(0, 5).map((img, i) => (
+                      <Download className="h-4 w-4" />
+                    </a>
                     <button
-                      key={i}
-                      onClick={() => setActiveImage(i)}
-                      className={`relative aspect-square rounded-lg overflow-hidden transition-all ${
-                        i === activeImage ? 'ring-2 ring-primary' : 'opacity-60 hover:opacity-100'
+                      type="button"
+                      onClick={() => toggleShowcaseLike(activeImage)}
+                      aria-pressed={Boolean(likedShowcase[activeImage])}
+                      aria-label={
+                        likedShowcase[activeImage]
+                          ? `Unlike ${showcaseImages[activeImage].label} image`
+                          : `Like ${showcaseImages[activeImage].label} image`
+                      }
+                      className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
+                        likedShowcase[activeImage]
+                          ? 'bg-foreground text-background'
+                          : 'bg-primary text-primary-foreground hover:opacity-90'
                       }`}
                     >
-                      <Image src={img.src} alt="" fill className="object-cover" sizes="20vw" />
+                      <Heart className={`h-4 w-4 ${likedShowcase[activeImage] ? 'fill-current' : ''}`} />
                     </button>
-                  ))}
-                </div>
+                  </div>
 
-                {/* Settings Bar */}
-                <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/30">
-                  <div className="flex items-center gap-3 text-[10px] sm:text-xs text-muted-foreground">
-                    <span><span className="font-medium text-foreground">Model:</span> pi-1.5-turbo</span>
-                    <span className="hidden sm:inline"><span className="font-medium text-foreground">Size:</span> 1024 x 1024</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[10px] sm:text-xs text-primary">
-                    <PicturaIcon size={10} className="text-primary" />
-                    <span className="font-medium">Pictura AI</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Stats - Clean horizontal layout */}
-            <div className="mt-10 sm:mt-12 px-3">
-              <div className="flex items-center justify-center gap-6 sm:gap-12 md:gap-16">
-                {/* Free */}
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <CircleDollarSign className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-lg sm:text-2xl font-bold text-foreground">Free</p>
-                    <p className="text-[10px] sm:text-xs text-muted-foreground">Forever</p>
-                  </div>
-                </div>
-                
-                {/* 10s */}
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Clock className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-lg sm:text-2xl font-bold text-foreground">10s</p>
-                    <p className="text-[10px] sm:text-xs text-muted-foreground">Generation</p>
-                  </div>
-                </div>
-                
-                {/* HD */}
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <ImageIcon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-lg sm:text-2xl font-bold text-foreground">HD</p>
-                    <p className="text-[10px] sm:text-xs text-muted-foreground">Quality</p>
+                  {/* Bottom-right Pictura watermark */}
+                  <div className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-lg bg-foreground/85 px-2.5 py-1.5">
+                    <span className="flex h-4 w-4 items-center justify-center rounded bg-primary text-primary-foreground">
+                      <PicturaIcon size={10} />
+                    </span>
+                    <span className="text-xs font-medium text-background">Pictura</span>
                   </div>
                 </div>
 
-                {/* Open source */}
-                <a
-                  href={GITHUB_REPO_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hidden items-center gap-3 sm:flex"
+                {/* 5 interactive showcase thumbnails */}
+                <div
+                  className="mt-3 grid grid-cols-5 gap-2 sm:mt-3.5 sm:gap-2.5"
+                  role="tablist"
+                  aria-label="Showcase examples"
                 >
-                  <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                    <GitHubIcon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-lg sm:text-2xl font-bold text-foreground">Open</p>
-                    <p className="text-[10px] sm:text-xs text-muted-foreground">Source</p>
-                  </div>
-                </a>
+                  {showcaseImages.slice(0, 5).map((img, i) => {
+                    const isActive = i === activeImage
+                    return (
+                      <button
+                        key={img.src}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={`View ${img.label} example`}
+                        onClick={() => setActiveImage(i)}
+                        className={`group relative aspect-square overflow-hidden rounded-xl border transition-all sm:aspect-[4/3] ${
+                          isActive
+                            ? 'border-primary ring-2 ring-primary'
+                            : 'border-border opacity-75 hover:opacity-100'
+                        }`}
+                      >
+                        <Image
+                          src={img.src}
+                          alt={img.label}
+                          fill
+                          className={`object-cover ${img.cropClass}`}
+                          sizes="(min-width: 640px) 170px, 20vw"
+                        />
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Bottom model info bar */}
+              <div className="flex items-center justify-between gap-2 border-t border-border bg-secondary/20 px-3.5 py-2.5 text-xs sm:px-5 sm:py-3">
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  <span>
+                    <strong className="font-semibold text-foreground">Model:</strong> pi-1.5-turbo
+                  </span>
+                  <span aria-hidden="true" className="hidden sm:inline">·</span>
+                  <span className="hidden font-mono tabular-nums sm:inline">1024 × 1024</span>
+                </div>
+                <div className="flex items-center gap-1.5 font-semibold text-primary">
+                  <span className="flex h-4 w-4 items-center justify-center rounded bg-primary text-primary-foreground">
+                    <PicturaIcon size={10} />
+                  </span>
+                  <span>Pictura AI</span>
+                </div>
               </div>
             </div>
-          </motion.div>
+
+            {/* Clean, evenly aligned stats strip below mockup — fits cleanly on both mobile and desktop */}
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:grid-cols-4 sm:gap-4">
+              <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3">
+                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <CircleDollarSign className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-base font-semibold leading-tight text-foreground">Free</p>
+                  <p className="text-xs text-muted-foreground">Forever</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3">
+                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <Clock className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-base font-semibold leading-tight text-foreground tabular-nums">10s</p>
+                  <p className="text-xs text-muted-foreground">Generation</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3">
+                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <ImageIcon className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-base font-semibold leading-tight text-foreground">HD</p>
+                  <p className="text-xs text-muted-foreground">Quality</p>
+                </div>
+              </div>
+
+              <a
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 rounded-xl border border-border bg-card px-3.5 py-3 transition-colors hover:border-primary/40"
+              >
+                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <GitHubIcon className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-base font-semibold leading-tight text-foreground">Open</p>
+                  <p className="text-xs text-muted-foreground">Source</p>
+                </div>
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -684,29 +857,13 @@ export function Landing() {
         </div>
       </section>
 
-      {/* PicturaSound — Music Studio Preview */}
-      <section className="relative overflow-hidden border-t border-border/40 py-20 md:py-28">
-        {/* Subtle brand glow */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(ellipse_60%_60%_at_50%_-10%,var(--primary)/0.10,transparent_70%)]" />
-        {/* Musical note accents */}
-        <div className="pointer-events-none absolute -right-20 top-40 -z-10 h-64 w-64 rounded-full bg-primary/5 blur-[80px]" />
-        <div className="pointer-events-none absolute -left-20 bottom-20 -z-10 h-48 w-48 rounded-full bg-primary/5 blur-[60px]" />
-
-        <div className="mx-auto max-w-7xl px-6">
+      {/* PicturaSound — Responsive flat music section (no nested card chrome, no shadows, no gradients, no blinking dots) */}
+      <section className="border-t border-border bg-background py-20 md:py-28">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
           {/* Header */}
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-50px' }}
-            custom={0}
-            variants={fadeUp}
-            className="mx-auto max-w-2xl text-center"
-          >
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inset-0 animate-ping rounded-full bg-primary/60" />
-                <span className="relative inline-block h-1.5 w-1.5 rounded-full bg-primary" />
-              </span>
+          <div className="mx-auto max-w-2xl text-center">
+            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-primary">
+              <Music className="h-3.5 w-3.5" />
               PicturaSound · Coming Soon
             </span>
             <h2 className="mt-5 text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
@@ -715,130 +872,118 @@ export function Landing() {
             <p className="mt-4 text-base leading-relaxed text-muted-foreground text-pretty">
               PicturaSound is a standalone studio for AI music. Type lyrics or a vibe and get a full track — vocals, instruments, structure. Use it on its own, or pair it with a PicturaGen video.
             </p>
-          </motion.div>
+          </div>
 
-          {/* Music Studio mockup — mirrors Studio chrome */}
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-50px' }}
-            custom={1}
-            variants={fadeUp}
-            className="mx-auto mt-12 max-w-7xl"
-          >
-            <div className="relative rounded-2xl border border-border/40 bg-card shadow-2xl shadow-primary/[0.07] overflow-hidden">
-              {/* Window chrome — matches Studio header */}
-              <div className="flex items-center justify-between gap-2 border-b border-border/40 bg-secondary/30 px-3 py-2.5 sm:px-4 sm:py-3">
-                {/* Left: brand + model picker */}
-                <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-                  <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-primary/15">
-                    <PicturaIcon size={12} className="text-primary" />
-                  </div>
-                  <span className="hidden text-xs font-medium text-foreground sm:inline">Pictura</span>
-                  <span className="hidden h-4 w-px bg-border/60 sm:inline-block" />
-                  {/* Model pill */}
-                  <div className="flex items-center gap-1 rounded-lg border border-border/40 bg-card px-1.5 py-1 text-[10px] font-medium text-foreground sm:gap-1.5 sm:px-2 sm:text-[11px]">
-                    <Music className="h-3 w-3 flex-shrink-0 text-primary" />
-                    <span className="truncate">PicturaSound</span>
-                    <span className="rounded bg-primary/10 px-1 py-px text-[8px] font-bold uppercase tracking-wide text-primary sm:text-[9px]">v1</span>
-                    <ChevronDown className="h-3 w-3 flex-shrink-0 text-muted-foreground" />
-                  </div>
-                </div>
-
-                {/* Center: URL bar */}
-                <div className="hidden items-center gap-1.5 rounded-lg border border-border/30 bg-background/60 px-3 py-1 md:flex">
-                  <svg className="h-3 w-3 text-muted-foreground/60" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
-                  <span className="text-[11px] text-muted-foreground">picturaai.sbs/sound</span>
-                </div>
-
-                {/* Right: credits pill */}
-                <div className="flex flex-shrink-0 items-center gap-1.5 rounded-full border border-border/50 bg-card px-2 py-1 text-[10px] font-medium text-foreground sm:px-2.5 sm:text-[11px]">
-                  <span className="relative flex h-3.5 w-3.5 items-center justify-center">
-                    <span className="absolute inset-0 rounded-full bg-primary/15" />
-                    <span className="absolute inset-[3px] rounded-full bg-primary" />
-                  </span>
-                  <span>5 left</span>
-                  <span className="hidden text-muted-foreground sm:inline">today</span>
-                </div>
-              </div>
-
-              {/* Mode tabs — Lyrics / Prompt / Instrumental */}
-              <div className="flex items-center justify-between gap-2 border-b border-border/30 px-3 py-2.5 sm:px-4">
-                <div className="flex items-center gap-1 overflow-x-auto rounded-lg bg-secondary/60 p-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  <span className="whitespace-nowrap rounded-md bg-background px-2.5 py-1 text-[11px] font-semibold text-foreground shadow-sm sm:px-3">Prompt to Song</span>
-                  <span className="whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-medium text-muted-foreground sm:px-3">Lyrics to Song</span>
-                  <span className="whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] font-medium text-muted-foreground sm:px-3">Instrumental</span>
-                </div>
-                <span className="hidden font-mono text-[10px] text-muted-foreground/50 sm:inline">picturasound · music</span>
-              </div>
-
-              {/* Output area — real, playable demo track */}
-              <div className="relative bg-secondary/20 p-4 sm:p-8">
-                <AudioPreviewPlayer
-                  src="/audio/midnight-drive-demo.mp3"
-                  title="Midnight Drive"
-                  subtitle="Synthwave · Instrumental demo · 112 BPM"
-                  cover="/images/showcase-hero-2.jpg"
-                  lyrics={
-                    <>
-                      <span className="text-muted-foreground/60">[Verse 1]</span> Headlights tracing every line we drew,{' '}
-                      <span className="rounded bg-primary/10 px-1 text-primary">midnight runs the city through&hellip;</span>
-                    </>
-                  }
-                />
-              </div>
-
-              {/* Prompt input area — shows example prompts */}
-              <div className="border-t border-border/40 bg-card p-3 sm:p-4">
-                <div className="flex items-center gap-2 rounded-2xl border border-border/50 bg-background px-3 py-2.5 shadow-sm">
-                  <Music className="h-4 w-4 flex-shrink-0 text-primary" />
-                  <span className="flex-1 truncate text-xs text-foreground sm:text-sm">
-                    Upbeat lo-fi beat with soft piano and rain sounds, 85 BPM
-                  </span>
+          {/* Interactive mode switcher + metadata row */}
+          <div className="mt-10 flex flex-col gap-3 sm:mt-12 sm:flex-row sm:items-center sm:justify-between">
+            <div
+              role="tablist"
+              aria-label="PicturaSound modes"
+              className="grid grid-cols-3 rounded-lg border border-border bg-secondary/50 p-1 sm:inline-flex"
+            >
+              {SOUND_MODES.map((tab) => {
+                const active = soundMode === tab.id
+                return (
                   <button
+                    key={tab.id}
                     type="button"
-                    aria-label="Generate"
-                    className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => handleSoundModeChange(tab.id)}
+                    className={`rounded-md px-2.5 py-2 text-center text-xs font-medium transition-colors sm:px-3.5 ${
+                      active
+                        ? 'bg-card font-semibold text-foreground'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
                   >
-                    <ArrowRight className="h-4 w-4" />
+                    {tab.label}
                   </button>
-                </div>
+                )
+              })}
+            </div>
+            <div className="flex items-center justify-between text-xs text-muted-foreground sm:justify-end sm:gap-3">
+              <span className="font-mono">PicturaSound v1</span>
+              <span className="h-3.5 w-px bg-border" aria-hidden="true" />
+              <span className="font-medium text-foreground">5 free tracks / day</span>
+            </div>
+          </div>
 
-                {/* Quick prompt suggestions */}
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 mr-1 self-center">Try:</span>
-                  {[
-                    'Cinematic orchestral epic',
-                    'Lo-fi hip hop chill',
-                    'Pop ballad with vocals',
-                    'Electronic dance drop',
-                  ].map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      className="rounded-full border border-border/40 bg-secondary/40 px-2.5 py-1 text-[10px] font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
-              </div>
+          {/* Directly mounted responsive AudioPreviewPlayer — switches tracks & modes cleanly per tab */}
+          <div className="mt-4" role="tabpanel" aria-label={activeSoundConfig.label}>
+            <AudioPreviewPlayer
+              src={activeSoundConfig.src}
+              title={activeSoundConfig.title}
+              subtitle={activeSoundConfig.subtitle}
+              credit={activeSoundConfig.credit}
+              cover={activeSoundConfig.cover}
+              modeLabel={activeSoundConfig.badge}
+              waveform={activeSoundConfig.waveform}
+              syncedLyrics={activeSoundConfig.syncedLyrics}
+              instrumentalInfo={activeSoundConfig.instrumentalInfo}
+            />
+          </div>
+
+          {/* Interactive prompt / lyrics preview bar */}
+          <div className="mt-4 rounded-xl border border-border bg-card p-3 sm:p-4">
+            <div className="flex items-center gap-2.5 rounded-lg border border-border bg-background px-3 py-2">
+              <Music className="h-4 w-4 flex-shrink-0 text-primary" />
+              <label htmlFor="picturasound-prompt-input" className="sr-only">
+                PicturaSound prompt or lyrics
+              </label>
+              <input
+                id="picturasound-prompt-input"
+                type="text"
+                value={soundPrompt}
+                onChange={(e) => setSoundPrompt(e.target.value)}
+                placeholder={activeSoundConfig.defaultPrompt}
+                className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground sm:text-sm"
+              />
+              <button
+                type="button"
+                onClick={() => setNotifyOpen(true)}
+                className="flex h-8 flex-shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                <span className="hidden sm:inline">Early access</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
             </div>
 
-            {/* Caption */}
-            <p className="mt-4 text-center text-xs text-muted-foreground">
-              Playable demo track · PicturaSound v1, a separate Pictura service for music
-            </p>
-          </motion.div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Try:
+              </span>
+              {activeSoundConfig.quickPrompts.map((item) => {
+                const selected = soundPrompt === item
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setSoundPrompt(item)}
+                    className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                      selected
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                    }`}
+                  >
+                    {item}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
 
-          {/* Feature highlights — enhanced with better visual hierarchy */}
-          <div className="mx-auto mt-14 grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <p className="mt-3 text-center text-xs text-muted-foreground">
+            Playable vocal &amp; instrumental demos · PicturaSound v1, a separate Pictura service for music
+          </p>
+
+          {/* Flat hairline-divided capability grid */}
+          <div className="mt-12 grid grid-cols-1 overflow-hidden rounded-xl border border-border bg-card divide-y divide-border sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
             {[
               {
                 Icon: Mic2,
                 title: 'Real songs, not loops',
                 desc: 'Full-length tracks with verses, choruses, and bridges. Complete song structure with intro and outro.',
-                highlight: '2-4 min tracks',
+                highlight: '2–4 min tracks',
               },
               {
                 Icon: SlidersHorizontal,
@@ -859,85 +1004,108 @@ export function Landing() {
                 highlight: 'Royalty-free',
               },
             ].map((f, i) => (
-              <motion.div
+              <div
                 key={f.title}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: '-30px' }}
-                custom={i + 2}
-                variants={fadeUp}
-                className="group rounded-2xl border border-border/50 bg-card p-5 transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5"
+                className={`p-5 ${i >= 2 ? 'sm:border-t sm:border-border lg:border-t-0' : ''} ${
+                  i % 2 === 1 ? 'sm:border-l sm:border-border lg:border-l-0' : ''
+                }`}
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 transition-colors group-hover:bg-primary/15">
-                    <f.Icon className="h-5 w-5 text-primary" />
-                  </div>
-                  <span className="rounded-full bg-secondary/60 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="flex items-center justify-between gap-2">
+                  <f.Icon className="h-4 w-4 text-primary" />
+                  <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
                     {f.highlight}
                   </span>
                 </div>
-                <p className="mt-4 text-sm font-semibold text-foreground">{f.title}</p>
+                <p className="mt-3.5 text-sm font-semibold text-foreground">{f.title}</p>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{f.desc}</p>
-              </motion.div>
+              </div>
             ))}
           </div>
 
-          {/* Genre showcase — visual representation of capabilities */}
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-30px' }}
-            custom={7}
-            variants={fadeUp}
-            className="mx-auto mt-12 max-w-3xl"
-          >
-            <div className="rounded-2xl border border-border/40 bg-gradient-to-br from-card to-secondary/20 p-6 sm:p-8">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
-                  <Music className="h-4 w-4 text-primary" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-foreground">Any genre, any style</p>
-                  <p className="text-xs text-muted-foreground">From lo-fi to orchestral, PicturaSound adapts to your vision</p>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {['Lo-Fi', 'Hip Hop', 'Electronic', 'Pop', 'Rock', 'Jazz', 'Classical', 'R&B', 'Cinematic', 'Ambient', 'Reggae', 'Country'].map((genre) => (
-                  <span
-                    key={genre}
-                    className="rounded-full border border-border/30 bg-background/50 px-3 py-1.5 text-xs font-medium text-foreground/80 transition-colors hover:border-primary/30 hover:bg-primary/5"
-                  >
-                    {genre}
-                  </span>
-                ))}
+          {/* Flat Genre strip — interactive prompt fill */}
+          <div className="mt-8 rounded-xl border border-border bg-card p-5 sm:p-6">
+            <div className="flex items-center gap-3">
+              <Music className="h-4 w-4 flex-shrink-0 text-primary" />
+              <div>
+                <p className="text-sm font-semibold text-foreground">Any genre, any style</p>
+                <p className="text-xs text-muted-foreground">
+                  From lo-fi to orchestral, PicturaSound adapts to your vision
+                </p>
               </div>
             </div>
-          </motion.div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {['Lo-Fi', 'Hip Hop', 'Electronic', 'Pop', 'Rock', 'Jazz', 'Classical', 'R&B', 'Cinematic', 'Ambient', 'Reggae', 'Country'].map((genre) => (
+                <button
+                  key={genre}
+                  type="button"
+                  onClick={() => setSoundPrompt(`${genre} track with warm arrangement and dynamic mix`)}
+                  className="rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
+                >
+                  {genre}
+                </button>
+              ))}
+            </div>
+          </div>
 
-          {/* CTA */}
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-30px' }}
-            custom={8}
-            variants={fadeUp}
-            className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row"
-          >
-            <Link
-              href="/sound"
-              className="group inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 hover:shadow-lg hover:shadow-primary/20"
-            >
-              <Bell className="h-4 w-4" />
-              Notify me at launch
-            </Link>
+          {/* Launch notification CTA — real inline waitlist form (replaces broken /sound route) */}
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            {notifyOpen ? (
+              <form
+                onSubmit={handleNotifySubmit}
+                className="flex w-full max-w-md flex-col gap-2 sm:flex-row"
+                noValidate
+              >
+                <label htmlFor="picturasound-notify-email" className="sr-only">
+                  Email address for PicturaSound launch updates
+                </label>
+                <input
+                  id="picturasound-notify-email"
+                  type="email"
+                  value={notifyEmail}
+                  onChange={(e) => {
+                    setNotifyEmail(e.target.value)
+                    if (notifyState !== 'idle') setNotifyState('idle')
+                  }}
+                  placeholder="you@example.com"
+                  className="h-11 flex-1 rounded-full border border-border bg-card px-4 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary"
+                />
+                <button
+                  type="submit"
+                  disabled={notifyState === 'submitting'}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+                >
+                  <Bell className="h-4 w-4" />
+                  {notifyState === 'submitting' ? 'Saving...' : 'Notify me'}
+                </button>
+              </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setNotifyOpen(true)}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 sm:w-auto"
+              >
+                <Bell className="h-4 w-4" />
+                Notify me at launch
+              </button>
+            )}
             <Link
               href="/models"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-secondary hover:border-primary/20"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-border bg-background px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-secondary sm:w-auto"
             >
               Explore all models
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
-          </motion.div>
+          </div>
+          {notifyMessage && (
+            <p
+              role="status"
+              className={`mt-3 text-center text-xs font-medium ${
+                notifyState === 'error' ? 'text-destructive' : 'text-primary'
+              }`}
+            >
+              {notifyMessage}
+            </p>
+          )}
         </div>
       </section>
 
@@ -965,69 +1133,55 @@ export function Landing() {
           </motion.div>
         </div>
 
-        {/* Auto-scrolling gallery */}
-        <div className="relative">
-          {/* Gradient masks */}
-          <div className="absolute left-0 top-0 bottom-0 w-20 md:w-40 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none" />
-          <div className="absolute right-0 top-0 bottom-0 w-20 md:w-40 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none" />
-          
-          {/* First row - scrolls right */}
-          <motion.div
-            className="flex gap-4 mb-4"
-            animate={{ x: [0, -1920] }}
-            transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}
-          >
-            {[...showcaseImages, ...showcaseImages, ...showcaseImages, ...showcaseImages].map((img, i) => (
+        {/* Lightweight CSS marquee gallery (12 images per row instead of 24) */}
+        <div className="relative overflow-hidden">
+          <div className="mb-4 flex w-max gap-4 animate-marquee-left">
+            {[...showcaseImages, ...showcaseImages].map((img, i) => (
               <div
                 key={`row1-${i}`}
-                className="group relative flex-shrink-0 w-72 md:w-80 aspect-[4/3] rounded-xl overflow-hidden border border-border/30 bg-card"
+                className="group relative aspect-[4/3] w-72 flex-shrink-0 overflow-hidden rounded-xl border border-border bg-card md:w-80"
               >
                 <Image
                   src={img.src}
                   alt={img.label}
                   fill
-                  className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  loading="lazy"
+                  className="object-cover transition-transform duration-300 group-hover:scale-105"
                   sizes="320px"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                <div className="absolute bottom-0 inset-x-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
-                  <span className="inline-block rounded-full bg-primary/90 px-2.5 py-1 text-[10px] font-medium text-white mb-2">
+                <div className="absolute inset-x-3 bottom-3 rounded-lg bg-foreground/85 p-2.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-primary">
                     {img.label}
                   </span>
-                  <p className="text-xs text-white/90 line-clamp-2">{img.prompt.replace(/"/g, '')}</p>
+                  <p className="mt-0.5 line-clamp-1 text-xs text-background">{img.prompt.replace(/"/g, '')}</p>
                 </div>
               </div>
             ))}
-          </motion.div>
+          </div>
 
-          {/* Second row - scrolls left */}
-          <motion.div
-            className="flex gap-4"
-            animate={{ x: [-1920, 0] }}
-            transition={{ duration: 45, repeat: Infinity, ease: 'linear' }}
-          >
-            {[...showcaseImages.slice(3), ...showcaseImages, ...showcaseImages, ...showcaseImages.slice(0, 3)].map((img, i) => (
+          <div className="flex w-max gap-4 animate-marquee-right">
+            {[...showcaseImages.slice(3), ...showcaseImages.slice(0, 3), ...showcaseImages.slice(3), ...showcaseImages.slice(0, 3)].map((img, i) => (
               <div
                 key={`row2-${i}`}
-                className="group relative flex-shrink-0 w-72 md:w-80 aspect-[4/3] rounded-xl overflow-hidden border border-border/30 bg-card"
+                className="group relative aspect-[4/3] w-72 flex-shrink-0 overflow-hidden rounded-xl border border-border bg-card md:w-80"
               >
                 <Image
                   src={img.src}
                   alt={img.label}
                   fill
-                  className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  loading="lazy"
+                  className="object-cover transition-transform duration-300 group-hover:scale-105"
                   sizes="320px"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                <div className="absolute bottom-0 inset-x-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
-                  <span className="inline-block rounded-full bg-primary/90 px-2.5 py-1 text-[10px] font-medium text-white mb-2">
+                <div className="absolute inset-x-3 bottom-3 rounded-lg bg-foreground/85 p-2.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-primary">
                     {img.label}
                   </span>
-                  <p className="text-xs text-white/90 line-clamp-2">{img.prompt.replace(/"/g, '')}</p>
+                  <p className="mt-0.5 line-clamp-1 text-xs text-background">{img.prompt.replace(/"/g, '')}</p>
                 </div>
               </div>
             ))}
-          </motion.div>
+          </div>
         </div>
       </section>
 
@@ -1713,106 +1867,27 @@ export function Landing() {
 
 
 
-      {/* CTA with animated background */}
-      <section className="relative overflow-hidden border-t border-border/40 py-24 md:py-32">
-        {/* Animated soul particles */}
-        <div className="absolute inset-0 -z-10" aria-hidden="true">
-          {/* Floating orbs */}
-          {[...Array(6)].map((_, i) => (
-            <motion.div
-              key={`orb-${i}`}
-              className="absolute rounded-full bg-primary/10 blur-2xl"
-              style={{
-                width: 80 + i * 40,
-                height: 80 + i * 40,
-                left: `${10 + i * 15}%`,
-                top: `${15 + (i % 3) * 25}%`,
-              }}
-              animate={{
-                y: [0, -30, 0, 30, 0],
-                x: [0, 15, -15, 10, 0],
-                scale: [1, 1.1, 0.95, 1.05, 1],
-                opacity: [0.3, 0.5, 0.3, 0.5, 0.3],
-              }}
-              transition={{
-                duration: 8 + i * 2,
-                repeat: Infinity,
-                ease: 'easeInOut',
-                delay: i * 0.5,
-              }}
-            />
-          ))}
-
-          {/* Rotating ring */}
-          <motion.div
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-            animate={{ rotate: 360 }}
-            transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}
-          >
-            <svg width="500" height="500" viewBox="0 0 500 500" className="opacity-[0.06]">
-              <circle cx="250" cy="250" r="200" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="10 20" className="text-primary" />
-              <circle cx="250" cy="250" r="240" fill="none" stroke="currentColor" strokeWidth="0.5" strokeDasharray="5 15" className="text-foreground" />
-            </svg>
-          </motion.div>
-
-          {/* Floating dots - deterministic positions to avoid hydration mismatch */}
-          {[
-            { l: 12, t: 8, y: 52, d: 3.2, dl: 0.1 }, { l: 34, t: 72, y: 68, d: 5.1, dl: 1.2 },
-            { l: 56, t: 23, y: 45, d: 4.3, dl: 2.3 }, { l: 78, t: 61, y: 90, d: 6.0, dl: 0.8 },
-            { l: 91, t: 15, y: 55, d: 3.8, dl: 3.5 }, { l: 5, t: 88, y: 70, d: 4.9, dl: 1.7 },
-            { l: 45, t: 45, y: 60, d: 5.5, dl: 0.5 }, { l: 67, t: 33, y: 48, d: 3.5, dl: 2.8 },
-            { l: 23, t: 56, y: 82, d: 6.2, dl: 4.1 }, { l: 82, t: 78, y: 44, d: 4.1, dl: 0.3 },
-            { l: 15, t: 35, y: 75, d: 5.8, dl: 3.2 }, { l: 50, t: 90, y: 58, d: 3.9, dl: 1.5 },
-            { l: 72, t: 10, y: 66, d: 4.7, dl: 2.0 }, { l: 38, t: 65, y: 50, d: 5.3, dl: 4.5 },
-            { l: 88, t: 42, y: 72, d: 3.3, dl: 0.9 }, { l: 8, t: 55, y: 88, d: 6.5, dl: 3.8 },
-            { l: 62, t: 82, y: 42, d: 4.4, dl: 1.1 }, { l: 28, t: 18, y: 62, d: 5.0, dl: 2.6 },
-            { l: 95, t: 50, y: 56, d: 3.6, dl: 4.0 }, { l: 42, t: 3, y: 78, d: 4.8, dl: 0.6 },
-          ].map((dot, i) => (
-            <motion.div
-              key={`dot-${i}`}
-              className="absolute h-1 w-1 rounded-full bg-primary/30"
-              style={{ left: `${dot.l}%`, top: `${dot.t}%` }}
-              animate={{ y: [0, -dot.y, 0], opacity: [0, 0.8, 0] }}
-              transition={{ duration: dot.d, repeat: Infinity, delay: dot.dl, ease: 'easeInOut' }}
-            />
-          ))}
-
-          {/* Central glow */}
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[400px] w-[600px] rounded-full bg-primary/5 blur-3xl" />
-        </div>
-
-        <div className="relative z-10 mx-auto max-w-7xl px-6 text-center">
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-50px' }}
-            custom={0}
-            variants={fadeUp}
-          >
-            <motion.div
-              animate={{ scale: [1, 1.05, 1] }}
-              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-              className="mx-auto w-fit"
+      {/* CTA — clean flat layout, zero blinking dots or continuous blur orbs */}
+      <section className="border-t border-border bg-background py-24 md:py-32">
+        <div className="mx-auto max-w-7xl px-6 text-center">
+          <div className="mx-auto w-fit">
+            <PicturaIcon size={48} className="mx-auto" />
+          </div>
+          <h2 className="mx-auto mt-6 max-w-lg text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
+            Ready to create amazing visuals?
+          </h2>
+          <p className="mx-auto mt-4 max-w-md text-base text-muted-foreground">
+            No sign-up required. Open the studio and start generating for free.
+          </p>
+          <div className="mt-8 flex justify-center">
+            <Link
+              href="/studio"
+              className="group inline-flex items-center gap-2 rounded-full bg-primary px-8 py-3.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 active:scale-[0.98]"
             >
-              <PicturaIcon size={48} className="mx-auto" />
-            </motion.div>
-            <h2 className="mx-auto mt-6 max-w-lg text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
-              Ready to create amazing visuals?
-            </h2>
-            <p className="mx-auto mt-4 max-w-md text-base text-muted-foreground">
-              No sign-up required. Open the studio and start generating for free.
-            </p>
-            <div className="mt-8 flex justify-center">
-              <Link
-                href="/studio"
-                className="group relative inline-flex items-center gap-2 rounded-full bg-primary px-8 py-3.5 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 active:scale-[0.98]"
-              >
-                <span className="absolute inset-0 animate-ping rounded-full bg-primary/20" style={{ animationDuration: '2s' }} />
-                Open Studio
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            </div>
-          </motion.div>
+              Open Studio
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </div>
         </div>
       </section>
 

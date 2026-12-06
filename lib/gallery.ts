@@ -1,5 +1,13 @@
 import { readJsonObject, uploadObject } from '@/lib/storage'
+import { isSafeSessionId } from '@/lib/studio-gallery'
 import type { GeneratedMedia } from '@/lib/types'
+
+export function getGalleryPath(sessionId: string): string {
+  if (!isSafeSessionId(sessionId)) {
+    throw new Error('Invalid session identifier for gallery')
+  }
+  return `pictura/galleries/${sessionId.trim()}.json`
+}
 
 function isSameMediaEntry(a: GeneratedMedia, b: GeneratedMedia): boolean {
   const sameUrl = a.url === b.url
@@ -9,7 +17,7 @@ function isSameMediaEntry(a: GeneratedMedia, b: GeneratedMedia): boolean {
 }
 
 export async function appendMediaToGallery(sessionId: string, mediaItem: GeneratedMedia): Promise<void> {
-  const galleryPath = `pictura/galleries/${sessionId}.json`
+  const galleryPath = getGalleryPath(sessionId)
 
   // A failed read must propagate: treating it as an empty gallery would
   // overwrite the stored history with just this one entry.
@@ -40,4 +48,3 @@ export async function tryAppendMediaToGallery(sessionId: string, mediaItem: Gene
     return false
   }
 }
-

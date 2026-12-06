@@ -31,3 +31,30 @@ export function frameAtTime(currentTime: number, duration: number, fps: number):
   const frame = Math.min(Math.max(Math.round((Number.isFinite(currentTime) ? currentTime : 0) * fps), 0), total)
   return { frame, total }
 }
+
+export interface SyncedLyricLine {
+  time: number
+  section?: string
+  text: string
+}
+
+/**
+ * Returns the index of the active lyric line for a given playback timestamp,
+ * or -1 if playback has not yet reached the first line.
+ */
+export function getActiveLyricIndex(
+  lines: readonly Pick<SyncedLyricLine, 'time'>[],
+  currentTime: number
+): number {
+  if (!lines.length || !Number.isFinite(currentTime) || currentTime < 0) return -1
+  let active = -1
+  for (let i = 0; i < lines.length; i += 1) {
+    if (lines[i].time <= currentTime + 0.15) {
+      active = i
+    } else {
+      break
+    }
+  }
+  return active
+}
+

@@ -4,7 +4,7 @@ import { Navbar } from '@/components/pictura/navbar'
 import { Footer } from '@/components/pictura/footer'
 import { OpenSourceBanner } from '@/components/pictura/open-source-banner'
 import { motion } from 'framer-motion'
-import { Zap, Sparkles, Wand2, Download, Share2, Palette, ImageIcon } from 'lucide-react'
+import { Gauge, SlidersHorizontal, Wand2, Download, Share2, Palette, ImageIcon } from 'lucide-react'
 
 const features = [
   {
@@ -23,7 +23,7 @@ const features = [
     desc: 'Upload your own images and let AI transform them. Remix, enhance, or completely reimagine your photos.',
   },
   {
-    icon: Sparkles,
+    icon: SlidersHorizontal,
     title: 'Instant Improvements',
     desc: 'Our AI prompt improver instantly enhances your descriptions for better image quality and more accurate results.',
   },
@@ -86,7 +86,7 @@ export function FeaturesContent() {
             transition={{ duration: 0.6 }}
             className="rounded-2xl border border-primary/20 bg-primary/5 p-12 text-center"
           >
-            <Zap className="w-12 h-12 text-primary mx-auto mb-4" />
+            <Gauge className="w-12 h-12 text-primary mx-auto mb-4" />
             <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-3">Always Free, Always Fast</h2>
             <p className="text-muted-foreground max-w-2xl mx-auto mb-6">
               No subscriptions, no hidden fees. Generate as many images as you want. Pictura is completely free and runs blazingly fast.

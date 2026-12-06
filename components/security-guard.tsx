@@ -72,26 +72,11 @@ export function SecurityGuard({ children }: { children: React.ReactNode }) {
       return false
     }
 
-    // Dev tools detection
-    const detectDevTools = () => {
-      const threshold = 160
-      const widthThreshold = window.outerWidth - window.innerWidth > threshold
-      const heightThreshold = window.outerHeight - window.innerHeight > threshold
-      
-      if (widthThreshold || heightThreshold) {
-        // Dev tools might be open - you could log this or take action
-        console.clear()
-      }
-    }
-
     document.addEventListener('contextmenu', handleContextMenu)
     document.addEventListener('keydown', handleKeyDown)
     document.addEventListener('selectstart', handleSelectStart)
     document.addEventListener('dragstart', handleDragStart)
     document.addEventListener('copy', handleCopy)
-    
-    // Check periodically for dev tools
-    const interval = setInterval(detectDevTools, 1000)
 
     return () => {
       document.removeEventListener('contextmenu', handleContextMenu)
@@ -99,7 +84,6 @@ export function SecurityGuard({ children }: { children: React.ReactNode }) {
       document.removeEventListener('selectstart', handleSelectStart)
       document.removeEventListener('dragstart', handleDragStart)
       document.removeEventListener('copy', handleCopy)
-      clearInterval(interval)
     }
   }, [])
 

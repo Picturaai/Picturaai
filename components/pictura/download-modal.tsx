@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Download, Loader2, CheckCircle, X, FileImage, FileCode, Sparkles } from 'lucide-react'
+import { Download, Loader2, CheckCircle, X, FileImage, FileCode, Info } from 'lucide-react'
 import { FORMAT_OPTIONS, convertImageFormat, downloadFile, formatFileSize } from '@/lib/image-formats'
 import { toast } from 'sonner'
 
@@ -173,7 +173,7 @@ export function DownloadModal({
 
             {/* Pro tip */}
             <div className="mx-4 sm:mx-5 mb-4 sm:mb-5 flex items-start gap-2.5 rounded-xl bg-primary/5 border border-primary/10 p-3">
-              <Sparkles className="h-4 w-4 flex-shrink-0 text-primary mt-0.5" />
+              <Info className="h-4 w-4 flex-shrink-0 text-primary mt-0.5" />
               <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">
                 <span className="font-medium text-foreground">Tip:</span> PNG for transparency, JPEG for photos, WebP for web.
               </p>

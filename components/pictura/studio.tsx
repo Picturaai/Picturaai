@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, type MotionStyle } from 'framer-motion'
 import {
   ImageIcon, X, Download, ZoomIn,
   Upload, Loader2, ArrowRight, Info,
@@ -15,7 +15,13 @@ import { PicturaIcon, PicturaLogo } from './pictura-logo'
 import { DownloadModal } from './download-modal'
 import { VideoDownloadModal } from './video-download-modal'
 import { AIImageEditor } from './ai-image-editor'
+import { StudioMediaImage } from './studio-media-image'
 import { playSuccessSound, playLimitSound } from '@/lib/sounds'
+import {
+  LEGACY_UNSCOPED_GALLERY_KEY,
+  dedupeAndSortMedia,
+  getScopedGalleryStorageKey,
+} from '@/lib/studio-gallery'
 import type { GeneratedMedia, RateLimitInfo } from '@/lib/types'
 
 type Mode = 'text' | 'image' | 'video'
@@ -149,7 +155,7 @@ function TourOverlay({
   const showBelow = rect ? rect.y < winSize.h / 2 : true
 
   // Tooltip position - position near the highlighted element
-  let tooltipStyle: React.CSSProperties
+  let tooltipStyle: MotionStyle
   if (!rect) {
     // No target - center on screen for hero step
     tooltipStyle = isMobile 
@@ -485,10 +491,24 @@ export function Studio() {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const galleryRef = useRef<HTMLDivElement>(null)
+  const activeSessionIdRef = useRef<string | null>(null)
+
+  const persistScopedGallery = useCallback((items: GeneratedMedia[], sessionId?: string | null) => {
+    if (typeof window === 'undefined') return
+    const targetSession = sessionId ?? activeSessionIdRef.current
+    if (!targetSession) return
+    const scopedKey = getScopedGalleryStorageKey(targetSession)
+    if (!scopedKey) return
+    try {
+      window.localStorage.setItem(scopedKey, JSON.stringify(items.slice(0, 60)))
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [])
 
   const completeLoadingAndSettle = useCallback(async () => {
     setLoadingProgress(100)
-    await new Promise((resolve) => setTimeout(resolve, 350))
+    await new Promise((resolve) => setTimeout(resolve, 80))
   }, [])
 
   const clientFingerprint = useMemo(() => {
@@ -621,7 +641,7 @@ export function Studio() {
 
   // Rotate prompt suggestions every 4s when input is empty
   useEffect(() => {
-    if (prompt) return
+    if (currentPrompt) return
 
     const interval = setInterval(() => {
       setPlaceholderIdx((prev) => pickNextPlaceholderIndex(prev))
@@ -736,18 +756,31 @@ export function Studio() {
     setPendingGeneration(pending)
   }, [])
 
-  // Load saved gallery on mount
+  // Load saved gallery on mount (strictly isolated per server session — never merges legacy unscoped keys)
   const loadGallery = useCallback(async () => {
+    if (typeof window !== 'undefined') {
+      // Clear legacy unscoped localStorage key so previous visitors' cached creations can never appear
+      window.localStorage.removeItem(LEGACY_UNSCOPED_GALLERY_KEY)
+    }
+
     let allImages: GeneratedMedia[] = []
-    
-    // First try to load from server
+    let resolvedSessionId: string | null = null
     let serverLoadFailed = false
+
     try {
-      const res = await fetch('/api/gallery', { credentials: 'include', headers: buildAuthHeaders() })
+      const res = await fetch('/api/gallery', {
+        credentials: 'include',
+        cache: 'no-store',
+        headers: buildAuthHeaders(),
+      })
       if (res.ok) {
-        const { images: saved } = await res.json()
-        if (saved && saved.length > 0) {
-          allImages = [...saved]
+        const data = await res.json()
+        if (typeof data.sessionId === 'string' && data.sessionId.trim()) {
+          resolvedSessionId = data.sessionId.trim()
+          activeSessionIdRef.current = resolvedSessionId
+        }
+        if (Array.isArray(data.images) && data.images.length > 0) {
+          allImages = [...data.images]
         }
       } else {
         serverLoadFailed = true
@@ -761,30 +794,35 @@ export function Studio() {
     if (serverLoadFailed) {
       toast.error('Could not load your gallery. Refresh to try again.')
     }
-    
-    // Also check localStorage as fallback
-    try {
-      const localStored = window.localStorage.getItem('pictura_images')
-      if (localStored) {
-        const localImages: GeneratedMedia[] = JSON.parse(localStored)
-        if (localImages.length > 0) {
-          // Merge with server images
-          allImages = dedupeMedia([...allImages, ...localImages])
+
+    // Merge ONLY cache scoped to this exact sessionId
+    if (typeof window !== 'undefined' && resolvedSessionId) {
+      const scopedKey = getScopedGalleryStorageKey(resolvedSessionId)
+      if (scopedKey) {
+        try {
+          const localStored = window.localStorage.getItem(scopedKey)
+          if (localStored) {
+            const localImages: GeneratedMedia[] = JSON.parse(localStored)
+            if (Array.isArray(localImages) && localImages.length > 0) {
+              allImages = dedupeAndSortMedia([...allImages, ...localImages])
+            }
+          }
+        } catch (e) {
+          console.error('[Client] Cached gallery could not be parsed:', e)
         }
       }
-    } catch (e) {
-      console.error('[Client] Cached gallery could not be parsed:', e)
     }
-    
-    if (allImages.length > 0) {
-      // Sort newest first by createdAt
-      allImages = dedupeMedia(allImages)
-      allImages.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-      setImages(allImages)
-      const latestVideo = allImages.find((item) => (item.mediaKind ?? (item.type === 'text-to-video' ? 'video' : 'image')) === 'video')
-      if (latestVideo) setGeneratedVideoUrl(latestVideo.url)
+
+    const sorted = dedupeAndSortMedia(allImages)
+    setImages(sorted)
+    if (resolvedSessionId) {
+      persistScopedGallery(sorted, resolvedSessionId)
     }
-  }, [buildAuthHeaders])
+    const latestVideo = sorted.find(
+      (item) => (item.mediaKind ?? (item.type === 'text-to-video' ? 'video' : 'image')) === 'video'
+    )
+    if (latestVideo) setGeneratedVideoUrl(latestVideo.url)
+  }, [buildAuthHeaders, persistScopedGallery])
 
   const findResolvedGeneration = useCallback((saved: GeneratedMedia[], pending: PendingGeneration) => {
     const byRequestId = saved.find((item) => item.requestId && item.requestId === pending.requestId)
@@ -826,49 +864,33 @@ export function Studio() {
           setPrompt(parsed.prompt)
         }
         
-        // Manually check for completed generation immediately
-        // This ensures the UI updates even before the polling effect runs
+        // Check for completed generation using the authenticated session
         setTimeout(async () => {
           try {
-            // Get buildAuthHeaders (we need to call it dynamically)
-            const headers: HeadersInit = {}
-            if (typeof window !== 'undefined') {
-              const fpEl = document.querySelector('[data-fingerprint]') as HTMLElement & { dataset?: { fingerprint?: string } }
-              if (fpEl?.dataset?.fingerprint) {
-                headers['x-client-fingerprint'] = fpEl.dataset.fingerprint
-              }
-            }
-            
-            const res = await fetch('/api/gallery', { credentials: 'include', headers })
+            const res = await fetch('/api/gallery', {
+              credentials: 'include',
+              cache: 'no-store',
+              headers: buildAuthHeaders(),
+            })
             let allImages: GeneratedMedia[] = []
-            
+
             if (res.ok) {
-              const { images: saved } = await res.json()
-              if (saved && Array.isArray(saved)) {
-                allImages = [...saved]
+              const data = await res.json()
+              if (typeof data.sessionId === 'string' && data.sessionId.trim()) {
+                activeSessionIdRef.current = data.sessionId.trim()
+              }
+              if (Array.isArray(data.images)) {
+                allImages = [...data.images]
               }
             }
-            
-            // Also check localStorage fallback
-            try {
-              const localStored = window.localStorage.getItem('pictura_images')
-              if (localStored) {
-                const localImages: GeneratedMedia[] = JSON.parse(localStored)
-                if (localImages.length > 0) {
-                  allImages = dedupeMedia([...allImages, ...localImages])
-                }
-              }
-            } catch (e) {
-              console.error('[Client] Cached gallery could not be parsed:', e)
-            }
-            
+
             if (allImages.length > 0) {
-              const sorted = dedupeMedia(allImages).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+              const sorted = dedupeAndSortMedia(allImages)
               setImages(sorted)
-              
-              // Check if there's a matching result
+              persistScopedGallery(sorted)
+
               const resolved = findResolvedGeneration(sorted, parsed)
-              
+
               if (resolved) {
                 const resolvedKind = resolved.mediaKind ?? (resolved.type === 'text-to-video' ? 'video' : 'image')
                 if (resolvedKind === 'video') {
@@ -892,7 +914,6 @@ export function Studio() {
                 } else {
                   void fetchRateLimit()
                 }
-                // Note: We can't use toast here directly, but the UI will show the result
               }
             }
           } catch (e) {
@@ -903,29 +924,48 @@ export function Studio() {
     } catch {
       window.localStorage.removeItem(PENDING_GENERATION_KEY)
     }
-  }, [fetchRateLimit, fetchVideoRateLimit, findResolvedGeneration, completeLoadingAndSettle])
+  }, [buildAuthHeaders, fetchRateLimit, fetchVideoRateLimit, findResolvedGeneration, completeLoadingAndSettle, persistScopedGallery])
 
   useEffect(() => {
     setMounted(true)
-    
-    // Fetch rate limits and load gallery
-    fetchRateLimit()
-    fetchVideoRateLimit()
-    loadGallery()
+
+    let cancelled = false
 
     const loadTourPreference = async () => {
       try {
-        const res = await fetch('/api/studio/preferences', { credentials: 'include', headers: buildAuthHeaders() })
+        const res = await fetch('/api/studio/preferences', {
+          credentials: 'include',
+          cache: 'no-store',
+          headers: buildAuthHeaders(),
+        })
         const data = res.ok ? await res.json() : { completed: false }
-        if (!data.completed) {
+        if (!cancelled && !data.completed) {
           setTimeout(() => setTourStep(0), 600)
         }
       } catch {
-        setTimeout(() => setTourStep(0), 600)
+        if (!cancelled) {
+          setTimeout(() => setTourStep(0), 600)
+        }
       }
     }
 
-    loadTourPreference()
+    // Bootstrap the canonical session cookie via /api/gallery first so concurrent
+    // mount requests never race to mint separate session IDs on a fresh visit.
+    const bootstrapStudio = async () => {
+      await loadGallery()
+      if (cancelled) return
+      await Promise.all([
+        fetchRateLimit(),
+        fetchVideoRateLimit(),
+        loadTourPreference(),
+      ])
+    }
+
+    void bootstrapStudio()
+
+    return () => {
+      cancelled = true
+    }
   }, [fetchRateLimit, fetchVideoRateLimit, loadGallery, buildAuthHeaders])
 
   useEffect(() => {
@@ -1016,7 +1056,7 @@ export function Studio() {
       textareaRef.current.style.height = 'auto'
       textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 120) + 'px'
     }
-  }, [prompt])
+  }, [currentPrompt])
 
   const handleFileChange = (file: File | null) => {
     if (!file) { setUploadedFile(null); setUploadPreview(null); return }
@@ -1076,10 +1116,10 @@ export function Studio() {
     try {
       let finalPrompt = promptAtSubmit
 
-      // Auto-improve prompt before generation (silent fallback on failure)
+      // Auto-improve prompt before generation with a fast timeout
       try {
         const controller = new AbortController()
-        const timeout = setTimeout(() => controller.abort(), 6000)
+        const timeout = setTimeout(() => controller.abort(), 2500)
         const improveRes = await fetch('/api/improve-prompt', {
           method: 'POST',
           headers: buildAuthHeaders({ 'Content-Type': 'application/json' }),
@@ -1166,7 +1206,11 @@ export function Studio() {
         await completeLoadingAndSettle()
         setGeneratedVideoUrl(data.url)
         const videoItem: GeneratedMedia = { ...data, mediaKind: 'video' }
-        setImages((prev) => dedupeMedia([videoItem, ...prev]))
+        setImages((prev) => {
+          const next = dedupeAndSortMedia([videoItem, ...prev])
+          persistScopedGallery(next)
+          return next
+        })
         if (data.rateLimitInfo) setVideoRateLimit(data.rateLimitInfo)
         playSuccessSound()
         toast.success('Video generated!')
@@ -1175,10 +1219,13 @@ export function Studio() {
       } else {
         await completeLoadingAndSettle()
         const imageItem: GeneratedMedia = { ...data, mediaKind: 'image' }
-        setImages((prev) => dedupeMedia([imageItem, ...prev]))
-        
+        setImages((prev) => {
+          const next = dedupeAndSortMedia([imageItem, ...prev])
+          persistScopedGallery(next)
+          return next
+        })
+
         if (data.rateLimitInfo) {
-          console.log('[Client] Setting rate limit from success:', data.rateLimitInfo)
           setRateLimit(data.rateLimitInfo)
         }
         playSuccessSound()
@@ -1313,8 +1360,6 @@ export function Studio() {
   const creditsUsed = currentLimitInfo.used
   const creditsTotal = currentLimitInfo.limit
   const creditsFraction = hasUnlimited ? 0 : (creditsTotal > 0 ? creditsUsed / creditsTotal : 0)
-
-  if (!mounted) return null
 
   return (
     <div className="flex h-dvh flex-col bg-background">
@@ -1791,21 +1836,12 @@ export function Studio() {
                       {/* Image */}
                       <div className="relative aspect-square overflow-hidden bg-muted/30">
                         <button onClick={() => setLightbox(img)} className="relative block h-full w-full">
-                          {img.url ? (
-                            <img
-                              src={img.url}
-                              alt="Generated creation"
-                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                              loading="lazy"
-                              onError={(e) => {
-                                e.currentTarget.style.display = 'none'
-                              }}
-                            />
-                          ) : (
-                            <div className="absolute inset-0 flex items-center justify-center">
-                              <ImageIcon className="h-8 w-8 text-muted-foreground/30" />
-                            </div>
-                          )}
+                          <StudioMediaImage
+                            src={img.url}
+                            alt={img.prompt || 'Generated creation'}
+                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                            loading="lazy"
+                          />
                         </button>
                         <div className="absolute top-2.5 right-2.5 rounded-lg bg-black/20 p-1.5 backdrop-blur-sm">
                           <PicturaIcon size={14} />
@@ -2225,14 +2261,11 @@ export function Studio() {
                             </div>
                           </>
                         ) : (
-                          <img
+                          <StudioMediaImage
                             src={img.url}
-                            alt="Saved creation"
+                            alt={img.prompt || 'Saved creation'}
                             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                             loading="lazy"
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none'
-                            }}
                           />
                         )}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
@@ -2297,20 +2330,12 @@ export function Studio() {
 
               {/* Image */}
               <div className="relative bg-muted/30">
-                {lightbox.url ? (
-                  <img
-                    src={lightbox.url}
-                    alt="Generated creation"
-                    className="w-full h-auto max-h-[50vh] sm:max-h-[65vh] object-contain"
-                    loading="eager"
-                    onError={(e) => { e.currentTarget.style.display = 'none' }}
-                  />
-                ) : (
-                  <div className="h-64 flex flex-col items-center justify-center text-muted-foreground">
-                    <ImageIcon className="h-12 w-12 mb-2" />
-                    <p className="text-sm">Image unavailable</p>
-                  </div>
-                )}
+                <StudioMediaImage
+                  src={lightbox.url}
+                  alt={lightbox.prompt || 'Generated creation'}
+                  className="h-auto max-h-[50vh] w-full object-contain sm:max-h-[65vh]"
+                  loading="eager"
+                />
                 
                 {/* Action buttons overlay */}
                 <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">

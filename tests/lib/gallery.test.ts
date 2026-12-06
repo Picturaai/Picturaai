@@ -47,10 +47,10 @@ describe('appendMediaToGallery', () => {
     expect(uploadedMedia().map((item) => item.url)).toEqual(['https://cdn.test/new.png', 'https://cdn.test/old.png'])
   })
 
-  it('starts from an empty gallery when reading fails', async () => {
+  it('propagates storage read failures without overwriting existing history', async () => {
     readJson.mockRejectedValue(new Error('boom') as never)
-    await appendMediaToGallery('sess-1', media())
-    expect(uploadedMedia()).toHaveLength(1)
+    await expect(appendMediaToGallery('sess-1', media())).rejects.toThrow('boom')
+    expect(upload).not.toHaveBeenCalled()
   })
 
   it('skips duplicates that differ only by prompt whitespace', async () => {

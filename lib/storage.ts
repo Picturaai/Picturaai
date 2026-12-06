@@ -1,7 +1,28 @@
 import { createHash, createHmac } from 'crypto'
+import { mkdir, readdir, readFile, writeFile } from 'fs/promises'
+import os from 'os'
+import path from 'path'
 import { list, put } from '@vercel/blob'
+import { matchesExactJsonBlobKey } from '@/lib/studio-gallery'
 
 const EMPTY_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+const LOCAL_STORAGE_ROOT = path.join(os.tmpdir(), 'pictura-storage')
+
+function hasVercelBlobToken(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN && process.env.BLOB_READ_WRITE_TOKEN.trim())
+}
+
+function resolveLocalStoragePath(key: string): string {
+  const normalized = key.replace(/^\/+/, '')
+  const resolved = path.resolve(LOCAL_STORAGE_ROOT, normalized)
+  const rootWithSep = LOCAL_STORAGE_ROOT.endsWith(path.sep)
+    ? LOCAL_STORAGE_ROOT
+    : `${LOCAL_STORAGE_ROOT}${path.sep}`
+  if (!resolved.startsWith(rootWithSep)) {
+    throw new Error(`Invalid storage key "${key}"`)
+  }
+  return resolved
+}
 
 type R2Config = {
   bucket: string
@@ -218,7 +239,22 @@ export async function uploadObject(
   else body = Buffer.from(await data.arrayBuffer())
 
   if (!r2) {
-    const blob = await put(key, body, { access: 'public', contentType })
+    if (!hasVercelBlobToken()) {
+      const targetPath = resolveLocalStoragePath(key)
+      await mkdir(path.dirname(targetPath), { recursive: true })
+      await writeFile(targetPath, body)
+      if (contentType.startsWith('image/')) {
+        return { url: `data:${contentType};base64,${body.toString('base64')}` }
+      }
+      return { url: `local://${key}` }
+    }
+
+    const isJson = contentType === 'application/json'
+    const blob = await put(key, body, {
+      access: 'public',
+      contentType,
+      ...(isJson ? { addRandomSuffix: false, cacheControlMaxAge: 0 } : {}),
+    })
     return { url: blob.url }
   }
 
@@ -237,10 +273,28 @@ export async function uploadObject(
  * tell "nothing stored yet" apart from "storage is unavailable".
  */
 export async function readJsonObject<T>(key: string): Promise<T | null> {
+  if (!key || !key.trim()) return null
+
   if (!getR2Config()) {
-    const { blobs } = await list({ prefix: key })
-    if (blobs.length === 0) return null
-    const res = await fetch(blobs[0].url)
+    if (!hasVercelBlobToken()) {
+      const targetPath = resolveLocalStoragePath(key)
+      try {
+        const raw = await readFile(targetPath, 'utf8')
+        return JSON.parse(raw) as T
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') return null
+        throw err
+      }
+    }
+
+    const searchPrefix = key.endsWith('.json') ? key.slice(0, -5) : key
+    const { blobs } = await list({ prefix: searchPrefix })
+    const matching = blobs
+      .filter((blob) => matchesExactJsonBlobKey(blob.pathname, key))
+      .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())
+
+    if (matching.length === 0) return null
+    const res = await fetch(matching[0].url, { cache: 'no-store' })
     if (res.status === 404) return null
     if (!res.ok) {
       throw new Error(`Blob read failed for "${key}": ${res.status}`)
@@ -259,6 +313,17 @@ export async function readJsonObject<T>(key: string): Promise<T | null> {
 
 export async function listObjectKeys(prefix: string): Promise<string[]> {
   if (!getR2Config()) {
+    if (!hasVercelBlobToken()) {
+      const dir = resolveLocalStoragePath(prefix)
+      try {
+        const entries = await readdir(dir)
+        return entries.map((entry) => `${prefix.replace(/\/$/, '')}/${entry}`)
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException)?.code === 'ENOENT') return []
+        throw err
+      }
+    }
+
     const { blobs } = await list({ prefix })
     return blobs.map((b) => b.pathname)
   }

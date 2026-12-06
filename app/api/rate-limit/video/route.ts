@@ -4,6 +4,8 @@ import { getOrCreateSessionId } from '@/lib/session'
 import { getAdminSessionFromRequest } from '@/lib/admin-auth'
 import { getRequestContext } from '@/lib/request-context'
 
+export const dynamic = 'force-dynamic'
+
 export async function GET(request: Request) {
   const sessionId = await getOrCreateSessionId(request)
   const adminSession = getAdminSessionFromRequest(request)
@@ -14,5 +16,10 @@ export async function GET(request: Request) {
     ...context,
   })
 
-  return NextResponse.json(rateLimitInfo)
+  return NextResponse.json(rateLimitInfo, {
+    headers: {
+      'Cache-Control': 'no-store, private',
+      Vary: 'Cookie',
+    },
+  })
 }

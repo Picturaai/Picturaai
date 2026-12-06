@@ -136,12 +136,8 @@ export function VideoPreviewPlayer({
       {/* Cinematic vignette */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/0 to-black/15" />
 
-      {/* Top-left: live playback chip */}
-      <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur-md sm:left-4 sm:top-4">
-        <span className="relative flex h-1.5 w-1.5">
-          {playing && <span className="absolute inset-0 animate-ping rounded-full bg-primary/70" />}
-          <span className="relative inline-block h-1.5 w-1.5 rounded-full bg-primary" />
-        </span>
+      {/* Top-left: playback status chip */}
+      <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-2.5 py-1 text-[10px] font-medium text-white sm:left-4 sm:top-4">
         {playing ? `Playing · frame ${frame} / ${total}` : `Paused · frame ${frame} / ${total}`}
       </div>
 

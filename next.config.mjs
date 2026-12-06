@@ -44,7 +44,11 @@ const nextConfig = {
         headers: [
           {
             key: 'Cache-Control',
-            value: 'private, max-age=60, stale-while-revalidate=300',
+            value: 'no-store, no-cache, must-revalidate, private',
+          },
+          {
+            key: 'Vary',
+            value: 'Cookie',
           },
         ],
       },

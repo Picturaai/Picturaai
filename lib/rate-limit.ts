@@ -36,7 +36,9 @@ function getResetTime(): Date {
   return tomorrow
 }
 
-async function ensureTable() {
+let ensureTablePromise: Promise<void> | null = null
+
+async function runEnsureTableMigrations() {
   const sql = getDb()
   await sql`
     CREATE TABLE IF NOT EXISTS user_sessions (
@@ -49,16 +51,28 @@ async function ensureTable() {
       created_at TIMESTAMPTZ DEFAULT NOW()
     )
   `
-  await sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS video_used INTEGER DEFAULT 0`
-  await sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS video_reset_at TIMESTAMPTZ`
-  await sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS tour_completed BOOLEAN DEFAULT FALSE`
-  await sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS last_ip TEXT`
-  await sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS last_user_agent TEXT`
-  await sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS last_country TEXT`
-  await sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS last_city TEXT`
-  await sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS last_region TEXT`
-  await sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS last_device TEXT`
-  await sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ`
+  await Promise.all([
+    sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS video_used INTEGER DEFAULT 0`,
+    sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS video_reset_at TIMESTAMPTZ`,
+    sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS tour_completed BOOLEAN DEFAULT FALSE`,
+    sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS last_ip TEXT`,
+    sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS last_user_agent TEXT`,
+    sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS last_country TEXT`,
+    sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS last_city TEXT`,
+    sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS last_region TEXT`,
+    sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS last_device TEXT`,
+    sql`ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ`,
+  ])
+}
+
+async function ensureTable() {
+  if (!ensureTablePromise) {
+    ensureTablePromise = runEnsureTableMigrations().catch((err) => {
+      ensureTablePromise = null
+      throw err
+    })
+  }
+  await ensureTablePromise
 }
 
 async function touchSessionMetadata(identifier: string, context?: SessionContext) {
@@ -372,10 +386,11 @@ export async function updateSessionCreditsForAdmin(input: {
   videoRemaining?: number
   reset?: boolean
 }): Promise<AdminSessionRecord | null> {
-  await ensureTable()
-  const sql = getDb()
   const sessionId = input.sessionId.trim()
   if (!sessionId) return null
+
+  await ensureTable()
+  const sql = getDb()
 
   const resetAt = getResetTime().toISOString()
 
