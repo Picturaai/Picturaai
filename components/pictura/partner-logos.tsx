@@ -109,7 +109,8 @@ export function SendPulseMark({ className = 'h-6 w-6' }: { className?: string })
 }
 
 /**
- * Clean flat "Trusted by teams at" strip matching Pictura's warm cream design system.
+ * Clean flat "Trusted by teams at" vertical scrolling ticker
+ * using the exact official Vercel, AWS, and SendPulse SVG logos.
  */
 export function TrustedByBar({
   label = 'Trusted by teams at',
@@ -118,24 +119,54 @@ export function TrustedByBar({
   label?: string
   className?: string
 }) {
+  const partners = [
+    {
+      id: 'vercel',
+      name: 'Vercel',
+      render: () => <VercelLogo className="h-[22px] w-auto sm:h-[26px]" />,
+    },
+    {
+      id: 'aws',
+      name: 'AWS',
+      render: () => <AwsLogo className="h-8 w-auto sm:h-9" />,
+    },
+    {
+      id: 'sendpulse',
+      name: 'SendPulse',
+      render: () => <SendPulseLogo className="h-[22px] w-auto sm:h-[26px]" />,
+    },
+  ]
+
+  // Duplicate list twice for seamless -50% infinite vertical scroll loop
+  const loopedPartners = [...partners, ...partners]
+
   return (
     <section
       aria-label="Trusted partners"
-      className={`border-y border-border/60 bg-card/60 py-8 sm:py-10 ${className}`}
+      className={`border-y border-border/60 bg-card/60 py-7 sm:py-9 ${className}`}
     >
-      <div className="mx-auto max-w-5xl px-6">
-        <p className="text-center text-xs font-medium tracking-[0.12em] uppercase text-muted-foreground">
+      <div className="mx-auto flex max-w-4xl flex-col items-center justify-center gap-4 px-6 sm:flex-row sm:gap-8">
+        <p className="text-center text-xs font-medium tracking-[0.14em] uppercase text-muted-foreground whitespace-nowrap">
           {label}
         </p>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-6 sm:gap-x-16">
-          <div className="flex items-center justify-center opacity-90 transition-opacity hover:opacity-100">
-            <VercelLogo className="h-[22px] w-auto sm:h-6" />
-          </div>
-          <div className="flex items-center justify-center opacity-95 transition-opacity hover:opacity-100">
-            <AwsLogo className="h-8 w-auto sm:h-9" />
-          </div>
-          <div className="flex items-center justify-center opacity-95 transition-opacity hover:opacity-100">
-            <SendPulseLogo className="h-[22px] w-auto sm:h-[26px]" />
+
+        <span className="hidden h-8 w-px bg-border sm:block" aria-hidden="true" />
+
+        {/* Vertical scrolling partner logo viewport */}
+        <div
+          data-testid="trusted-partners-vertical"
+          className="relative h-14 w-60 overflow-hidden rounded-2xl border border-border bg-background px-6"
+        >
+          <div className="animate-marquee-up flex flex-col">
+            {loopedPartners.map((partner, idx) => (
+              <div
+                key={`${partner.id}-${idx}`}
+                aria-hidden={idx >= partners.length ? true : undefined}
+                className="flex h-14 flex-shrink-0 items-center justify-center"
+              >
+                {partner.render()}
+              </div>
+            ))}
           </div>
         </div>
       </div>

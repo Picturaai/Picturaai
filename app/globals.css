@@ -102,6 +102,11 @@
   100% { transform: translate3d(0, 0, 0); }
 }
 
+@keyframes marqueeUp {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(0, -50%, 0); }
+}
+
 .animate-marquee-left {
   animation: marqueeLeft 42s linear infinite;
   will-change: transform;
@@ -112,14 +117,21 @@
   will-change: transform;
 }
 
+.animate-marquee-up {
+  animation: marqueeUp 10s linear infinite;
+  will-change: transform;
+}
+
 .animate-marquee-left:hover,
-.animate-marquee-right:hover {
+.animate-marquee-right:hover,
+.animate-marquee-up:hover {
   animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee-left,
-  .animate-marquee-right {
+  .animate-marquee-right,
+  .animate-marquee-up {
     animation: none;
   }
 }

@@ -119,19 +119,18 @@ export default function CaptchaPage() {
               variants={fadeUp}
               className="flex justify-center"
             >
-              <div className="relative w-full max-w-xs sm:max-w-sm">
-                <div className="absolute inset-0 bg-gradient-to-r from-primary/20 to-primary/5 rounded-2xl blur-xl" />
-                <div className="relative bg-card border border-border rounded-2xl p-4 sm:p-6 shadow-xl">
-                  <p className="text-sm font-medium text-foreground mb-4">Try it yourself:</p>
-                  <SmartCaptcha onVerify={() => setDemoVerified(true)} />
+              <div className="w-full max-w-xs sm:max-w-sm">
+                <div className="rounded-2xl border border-border bg-card p-4 sm:p-6">
+                  <p className="mb-4 text-sm font-medium text-foreground">Try it yourself:</p>
+                  <SmartCaptcha siteKey="demo" onVerify={() => setDemoVerified(true)} />
                   {demoVerified && (
-                    <motion.p 
-                      initial={{ opacity: 0, y: 10 }}
+                    <motion.p
+                      initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="mt-4 text-sm text-primary flex items-center gap-2"
+                      className="mt-4 flex items-center gap-2 text-sm text-primary"
                     >
                       <CheckCircle2 className="h-4 w-4" />
-                      Verified! See how easy that was?
+                      Verified! Token ready for server verification.
                     </motion.p>
                   )}
                 </div>

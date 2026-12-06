@@ -3,20 +3,9 @@
 import React, { useState, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import {
-  ArrowLeft,
-  ArrowRight,
-  Download,
-  Heart,
-  CircleDollarSign,
-  Clock,
-  Image as ImageIcon,
-  MoveHorizontal,
-} from 'lucide-react'
+import { ArrowUpRight, Heart } from 'lucide-react'
 import { PicturaIcon } from './pictura-logo'
-import { GitHubIcon } from './github-star-button'
-import { GITHUB_REPO_URL } from '@/lib/github'
-import { resolveSwipeIndex, getCircularOffset } from '@/lib/platform-utils'
+import { resolveSwipeIndex } from '@/lib/platform-utils'
 
 export interface ShowcaseSlide {
   src: string
@@ -32,74 +21,101 @@ interface SwipePreviewDeckProps {
   initialIndex?: number
 }
 
+const SWIPE_THRESHOLD = 72
+const FLY_OFF_DISTANCE = 440
+
+/**
+ * Pure dating-app style physical stacked card deck.
+ * Zero bottom chrome, zero drop shadows, zero gradients.
+ * Drag left or right to toss the top card to the back of the stack and reveal the next visual.
+ */
 export function SwipePreviewDeck({ slides, initialIndex = 3 }: SwipePreviewDeckProps) {
-  const safeInitial = slides.length > 0 ? initialIndex % slides.length : 0
+  const count = slides.length
+  const safeInitial = count > 0 ? initialIndex % count : 0
   const [activeIndex, setActiveIndex] = useState(safeInitial)
-  const [dragOffset, setDragOffset] = useState(0)
+  const [dragX, setDragX] = useState(0)
+  const [dragY, setDragY] = useState(0)
   const [isDragging, setIsDragging] = useState(false)
+  const [flyDirection, setFlyDirection] = useState<-1 | 0 | 1>(0)
   const [liked, setLiked] = useState<Record<number, boolean>>({})
 
-  const dragStartX = useRef<number | null>(null)
+  const startPosRef = useRef<{ x: number; y: number } | null>(null)
   const pointerIdRef = useRef<number | null>(null)
+  const animatingRef = useRef(false)
+  const draggedDistanceRef = useRef(0)
 
-  const goNext = useCallback(() => {
-    setActiveIndex((prev) => (prev + 1) % slides.length)
-  }, [slides.length])
+  const commitSwipe = useCallback(
+    (direction: -1 | 1) => {
+      if (animatingRef.current || count <= 1) return
+      animatingRef.current = true
 
-  const goPrev = useCallback(() => {
-    setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length)
-  }, [slides.length])
+      // Right swipe also marks the current visual as saved (dating-card feel)
+      if (direction === 1) {
+        setLiked((prev) => ({ ...prev, [activeIndex]: true }))
+      }
+
+      setFlyDirection(direction)
+      setIsDragging(false)
+
+      window.setTimeout(() => {
+        // Always promote the card underneath (depth 1 -> depth 0) for both left & right tosses
+        setActiveIndex((prev) =>
+          resolveSwipeIndex({
+            currentIndex: prev,
+            totalSlides: count,
+            dragOffsetPx: -100,
+            thresholdPx: 40,
+          })
+        )
+        setFlyDirection(0)
+        setDragX(0)
+        setDragY(0)
+        animatingRef.current = false
+      }, 240)
+    },
+    [activeIndex, count]
+  )
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    // Allow clicks on links & buttons inside the card without intercepting
+    if (animatingRef.current) return
     if ((e.target as HTMLElement).closest('a, button')) return
-    dragStartX.current = e.clientX
     pointerIdRef.current = e.pointerId
+    startPosRef.current = { x: e.clientX, y: e.clientY }
+    draggedDistanceRef.current = 0
     setIsDragging(true)
-    setDragOffset(0)
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId)
-    } catch {
-      // Ignore if pointer capture is unavailable
-    }
+    e.currentTarget.setPointerCapture?.(e.pointerId)
   }
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging || dragStartX.current === null) return
-    const delta = e.clientX - dragStartX.current
-    // Dampen extreme drags so card stays natural
-    setDragOffset(Math.max(-220, Math.min(220, delta)))
+    if (!isDragging || !startPosRef.current) return
+    const dx = e.clientX - startPosRef.current.x
+    const dy = (e.clientY - startPosRef.current.y) * 0.22
+    draggedDistanceRef.current = Math.max(draggedDistanceRef.current, Math.abs(dx))
+    setDragX(dx)
+    setDragY(dy)
   }
 
-  const finishDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+  const finishDrag = () => {
     if (!isDragging) return
-    const nextIdx = resolveSwipeIndex({
-      currentIndex: activeIndex,
-      totalSlides: slides.length,
-      dragOffsetPx: dragOffset,
-      thresholdPx: 44,
-    })
-    setActiveIndex(nextIdx)
-    setDragOffset(0)
-    setIsDragging(false)
-    dragStartX.current = null
-    if (pointerIdRef.current !== null) {
-      try {
-        e.currentTarget.releasePointerCapture(pointerIdRef.current)
-      } catch {
-        // Ignore
-      }
-      pointerIdRef.current = null
+    startPosRef.current = null
+    pointerIdRef.current = null
+
+    if (Math.abs(dragX) >= SWIPE_THRESHOLD) {
+      commitSwipe(dragX > 0 ? 1 : -1)
+    } else {
+      setIsDragging(false)
+      setDragX(0)
+      setDragY(0)
     }
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'ArrowRight') {
       e.preventDefault()
-      goNext()
+      commitSwipe(1)
     } else if (e.key === 'ArrowLeft') {
       e.preventDefault()
-      goPrev()
+      commitSwipe(-1)
     }
   }
 
@@ -107,246 +123,188 @@ export function SwipePreviewDeck({ slides, initialIndex = 3 }: SwipePreviewDeckP
     setLiked((prev) => ({ ...prev, [idx]: !prev[idx] }))
   }
 
-  if (slides.length === 0) return null
-  const activeSlide = slides[activeIndex]
-  const cleanPrompt = activeSlide.prompt.replace(/"/g, '')
+  if (count === 0) return null
+
+  // Build visible stack of up to 4 cards from front (depth 0) to back (depth 3)
+  const stackSize = Math.min(4, count)
+  const stackIndices = Array.from({ length: stackSize }, (_, depth) => (activeIndex + depth) % count)
+  const dragProgress = Math.min(1, Math.abs(dragX) / 110)
 
   return (
-    <div className="mx-auto mt-8 max-w-4xl sm:mt-10">
-      {/* Swipe deck stage */}
+    <div
+      data-testid="swipe-preview-deck"
+      className="mx-auto mt-10 w-full max-w-[340px] sm:mt-12 sm:max-w-[380px]"
+    >
       <div
         role="region"
-        aria-roledescription="carousel"
-        aria-label="Pictura generated showcase"
+        aria-roledescription="swipeable card deck"
+        aria-label="Pictura generated visual deck — drag or press arrow keys to swipe"
         tabIndex={0}
         onKeyDown={handleKeyDown}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
-        className={`relative mx-auto select-none overflow-hidden px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:px-6 ${
+        className={`relative mx-auto h-[410px] w-full select-none outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-3xl sm:h-[450px] ${
           isDragging ? 'cursor-grabbing' : 'cursor-grab'
         }`}
         style={{ touchAction: 'pan-y' }}
       >
-        <div className="relative mx-auto h-[230px] w-full max-w-[480px] sm:h-[305px]">
-          {slides.map((slide, idx) => {
-            const offset = getCircularOffset(idx, activeIndex, slides.length)
-            const isCenter = offset === 0
-            const isVisible = Math.abs(offset) <= 1
+        {/* Render back-to-front so top card sits highest */}
+        {[...stackIndices].reverse().map((slideIdx) => {
+          const depth = stackIndices.indexOf(slideIdx)
+          const slide = slides[slideIdx]
+          const isTop = depth === 0
 
-            // Horizontal position: center sits at 0, side cards peek cleanly behind with intact rounded edges
-            const baseTranslatePercent = offset * 58
-            const scale = isCenter ? 1 : 0.86
-            const opacity = isCenter ? 1 : isVisible ? 0.62 : 0
-            const zIndex = isCenter ? 30 : isVisible ? 20 : 10
-            const dragShift = isCenter ? dragOffset : dragOffset * 0.45
+          // Subtle physical card-stack fan angles behind the front card
+          const restTransforms = [
+            { x: 0, y: 0, rot: 0, scale: 1 },
+            { x: 10, y: 8, rot: 3.4, scale: 0.96 },
+            { x: -10, y: 15, rot: -3.2, scale: 0.92 },
+            { x: 5, y: 21, rot: 1.8, scale: 0.88 },
+          ]
 
-            return (
-              <div
-                key={slide.src}
-                aria-hidden={!isCenter}
-                onClick={() => {
-                  if (!isCenter && Math.abs(dragOffset) < 6) {
-                    setActiveIndex(idx)
-                  }
-                }}
-                className={`absolute inset-0 overflow-hidden rounded-2xl border bg-card ${
-                  isCenter
-                    ? 'border-border'
-                    : 'border-border/70 cursor-pointer hover:opacity-80'
-                }`}
-                style={{
-                  transform: `translate3d(calc(${baseTranslatePercent}% + ${dragShift}px), 0, 0) scale(${scale})`,
-                  opacity,
-                  zIndex,
-                  pointerEvents: isVisible ? 'auto' : 'none',
-                  transition: isDragging
+          const rest = restTransforms[depth] || restTransforms[3]
+          const nextRest = restTransforms[Math.max(0, depth - 1)]
+
+          // Smoothly promote underlying cards as the top card is dragged away
+          const pull = flyDirection !== 0 ? 1 : dragProgress
+          const x = isTop
+            ? flyDirection !== 0
+              ? flyDirection * FLY_OFF_DISTANCE
+              : dragX
+            : rest.x + (nextRest.x - rest.x) * pull
+          const y = isTop
+            ? flyDirection !== 0
+              ? 28
+              : dragY
+            : rest.y + (nextRest.y - rest.y) * pull
+          const rot = isTop
+            ? flyDirection !== 0
+              ? flyDirection * 18
+              : dragX * 0.055
+            : rest.rot + (nextRest.rot - rest.rot) * pull
+          const scale = isTop ? 1 : rest.scale + (nextRest.scale - rest.scale) * pull
+          const opacity = isTop ? (flyDirection !== 0 ? 0 : 1) : depth === 3 ? 0.45 : 1 - depth * 0.12
+
+          const cleanPrompt = slide.prompt.replace(/"/g, '')
+          const showSaveStamp = isTop && dragX > 28
+          const showNextStamp = isTop && dragX < -28
+
+          return (
+            <div
+              key={`${slide.src}-${slideIdx}`}
+              aria-hidden={!isTop}
+              data-testid={isTop ? 'active-swipe-card' : undefined}
+              onClick={() => {
+                // Allow a crisp click on the top card (without dragging) to advance cleanly on desktop
+                if (isTop && draggedDistanceRef.current < 8 && !isDragging) {
+                  commitSwipe(-1)
+                }
+              }}
+              className="absolute inset-0 overflow-hidden rounded-3xl border border-border bg-card"
+              style={{
+                zIndex: 40 - depth * 10,
+                transform: `translate3d(${x}px, ${y}px, 0) rotate(${rot}deg) scale(${scale})`,
+                opacity,
+                pointerEvents: isTop ? 'auto' : 'none',
+                transition:
+                  isTop && isDragging
                     ? 'none'
-                    : 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease',
-                }}
-              >
-                <Image
-                  src={slide.src}
-                  alt={`${slide.label}: ${slide.prompt.replace(/"/g, '')}`}
-                  fill
-                  loading="eager"
-                  priority={isCenter}
-                  draggable={false}
-                  sizes="(min-width: 768px) 540px, 92vw"
-                  className={`object-cover pointer-events-none ${slide.cropClass}`}
-                />
+                    : 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease',
+              }}
+            >
+              <Image
+                src={slide.src}
+                alt={`${slide.label}: ${cleanPrompt}`}
+                fill
+                loading="eager"
+                priority={depth <= 1}
+                draggable={false}
+                sizes="(min-width: 640px) 380px, 340px"
+                className={`object-cover pointer-events-none ${slide.cropClass}`}
+              />
 
-                {isCenter && (
-                  <>
-                    {/* Top-left quiet label */}
-                    <span className="absolute left-3 top-3 rounded-lg bg-foreground/80 px-2.5 py-1 text-[11px] font-medium text-background">
-                      {slide.label}
+              {/* Top row inside card: quiet brand tag + swipe stamp feedback */}
+              {isTop && (
+                <div className="absolute inset-x-3.5 top-3.5 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1B1613]/82 px-2.5 py-1 text-[11px] font-medium text-[#FAF6F1]">
+                    <span className="flex h-3.5 w-3.5 items-center justify-center rounded bg-primary text-primary-foreground">
+                      <PicturaIcon size={9} />
                     </span>
+                    <span>{slide.label}</span>
+                  </span>
 
-                    {/* Top-right Download & Like controls */}
-                    <div className="absolute right-3 top-3 flex items-center gap-1.5">
-                      <a
-                        href={slide.src}
-                        download
-                        aria-label={`Download ${slide.label} image`}
-                        className="flex h-8 w-8 items-center justify-center rounded-full bg-card/95 border border-border text-foreground transition-colors hover:bg-primary hover:text-primary-foreground hover:border-primary"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                      </a>
-                      <button
-                        type="button"
-                        onClick={() => toggleLike(idx)}
-                        aria-pressed={Boolean(liked[idx])}
-                        aria-label={liked[idx] ? `Unlike ${slide.label} image` : `Like ${slide.label} image`}
-                        className={`flex h-8 w-8 items-center justify-center rounded-full border transition-colors ${
-                          liked[idx]
-                            ? 'bg-primary text-primary-foreground border-primary'
-                            : 'bg-card/95 border-border text-foreground hover:border-primary hover:text-primary'
-                        }`}
-                      >
-                        <Heart className={`h-3.5 w-3.5 ${liked[idx] ? 'fill-current' : ''}`} />
-                      </button>
-                    </div>
+                  <span
+                    data-testid="swipe-slide-counter"
+                    className="rounded-full bg-[#1B1613]/82 px-2.5 py-1 font-mono text-[10px] font-medium text-[#FAF6F1] tabular-nums"
+                  >
+                    {String(activeIndex + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
+                  </span>
+                </div>
+              )}
 
-                    {/* Bottom-right subtle Pictura mark */}
-                    <div className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-lg bg-foreground/80 px-2 py-1">
-                      <span className="flex h-3.5 w-3.5 items-center justify-center rounded bg-primary text-primary-foreground">
-                        <PicturaIcon size={9} />
-                      </span>
-                      <span className="text-[11px] font-medium text-background">Pictura</span>
-                    </div>
-                  </>
-                )}
-              </div>
-            )
-          })}
-        </div>
-      </div>
+              {/* Dating-style swipe feedback stamp */}
+              {showSaveStamp && (
+                <div
+                  className="pointer-events-none absolute left-5 top-16 -rotate-12 rounded-xl border-2 border-primary bg-[#FAF6F1] px-3 py-1 text-xs font-bold tracking-widest text-primary uppercase"
+                  style={{ opacity: Math.min(1, (dragX - 24) / 60) }}
+                >
+                  Saved
+                </div>
+              )}
+              {showNextStamp && (
+                <div
+                  className="pointer-events-none absolute right-5 top-16 rotate-12 rounded-xl border-2 border-[#1B1613] bg-[#FAF6F1] px-3 py-1 text-xs font-bold tracking-widest text-[#1B1613] uppercase"
+                  style={{ opacity: Math.min(1, (Math.abs(dragX) - 24) / 60) }}
+                >
+                  Next
+                </div>
+              )}
 
-      {/* Realistic caption, swipe controls, and instant Try in Studio dock */}
-      <div className="mx-auto mt-3 max-w-[540px] rounded-2xl border border-border bg-card p-3 sm:p-3.5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-              <span className="font-mono font-medium text-foreground tabular-nums">
-                {String(activeIndex + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{activeSlide.model || 'pi-1.5-turbo'}</span>
-              <span aria-hidden="true" className="hidden sm:inline">·</span>
-              <span className="hidden font-mono tabular-nums sm:inline">
-                {activeSlide.dimensions || '1024 × 1024'}
-              </span>
+              {/* Compact flat info strip inside bottom of card (zero external bottom chrome) */}
+              {isTop && (
+                <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2.5 rounded-2xl border border-white/12 bg-[#1B1613]/90 px-3.5 py-2.5 text-[#FAF6F1]">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-medium text-[#FAF6F1] sm:text-[13px]">
+                      {cleanPrompt}
+                    </p>
+                    <p className="mt-0.5 font-mono text-[10px] text-[#D8CBBF]">
+                      {slide.model || 'pi-1.5-turbo'} · Swipe card
+                    </p>
+                  </div>
+                  <div className="flex flex-shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        toggleLike(slideIdx)
+                      }}
+                      aria-pressed={Boolean(liked[slideIdx])}
+                      aria-label={liked[slideIdx] ? `Unlike ${slide.label}` : `Like ${slide.label}`}
+                      className={`flex h-8 w-8 items-center justify-center rounded-full border transition-colors ${
+                        liked[slideIdx]
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-white/20 bg-white/10 text-[#FAF6F1] hover:border-primary'
+                      }`}
+                    >
+                      <Heart className={`h-3.5 w-3.5 ${liked[slideIdx] ? 'fill-current' : ''}`} />
+                    </button>
+                    <Link
+                      href={`/studio?prompt=${encodeURIComponent(cleanPrompt)}`}
+                      onClick={(e) => e.stopPropagation()}
+                      aria-label={`Try ${slide.label} prompt in Studio`}
+                      className="flex h-8 items-center gap-1 rounded-full bg-primary px-3 text-[11px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 whitespace-nowrap"
+                    >
+                      Try
+                      <ArrowUpRight className="h-3 w-3" />
+                    </Link>
+                  </div>
+                </div>
+              )}
             </div>
-            <p className="mt-1 truncate text-xs font-medium text-foreground sm:text-sm">
-              {cleanPrompt}
-            </p>
-          </div>
-
-          <Link
-            href={`/studio?prompt=${encodeURIComponent(cleanPrompt)}`}
-            className="inline-flex h-8 flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
-          >
-            Try prompt
-            <ArrowRight className="h-3 w-3" />
-          </Link>
-        </div>
-
-        {/* Swipe navigation bar + tactile progress segments */}
-        <div className="mt-3 flex items-center justify-between gap-3 border-t border-border/60 pt-2.5">
-          <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-            <MoveHorizontal className="h-3.5 w-3.5 text-primary" />
-            <span>Swipe or drag cards</span>
-          </div>
-
-          {/* Interactive segmented bar */}
-          <div className="flex items-center gap-1" role="tablist" aria-label="Select preview card">
-            {slides.map((slide, idx) => {
-              const isSelected = idx === activeIndex
-              return (
-                <button
-                  key={slide.src}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  aria-label={`View ${slide.label} preview`}
-                  onClick={() => setActiveIndex(idx)}
-                  className={`h-1.5 rounded-full transition-all ${
-                    isSelected ? 'w-6 bg-primary' : 'w-2 bg-border hover:bg-muted-foreground/40'
-                  }`}
-                />
-              )
-            })}
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={goPrev}
-              aria-label="Previous preview"
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-primary hover:text-primary"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={goNext}
-              aria-label="Next preview"
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:border-primary hover:text-primary"
-            >
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Compact 4-item stats strip cleanly aligned beneath */}
-      <div className="mx-auto mt-4 grid max-w-[540px] grid-cols-2 gap-2 sm:mt-5 sm:grid-cols-4 sm:gap-2.5">
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-2.5 py-2">
-          <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <CircleDollarSign className="h-3.5 w-3.5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold leading-tight text-foreground sm:text-sm">Free</p>
-            <p className="text-[11px] text-muted-foreground">Forever</p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-2.5 py-2">
-          <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <Clock className="h-3.5 w-3.5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold leading-tight text-foreground tabular-nums sm:text-sm">10s</p>
-            <p className="text-[11px] text-muted-foreground">Generation</p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-2.5 py-2">
-          <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <ImageIcon className="h-3.5 w-3.5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold leading-tight text-foreground sm:text-sm">HD</p>
-            <p className="text-[11px] text-muted-foreground">Quality</p>
-          </div>
-        </div>
-
-        <a
-          href={GITHUB_REPO_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 rounded-xl border border-border bg-card px-2.5 py-2 transition-colors hover:border-primary/40"
-        >
-          <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <GitHubIcon className="h-3.5 w-3.5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold leading-tight text-foreground sm:text-sm">Open</p>
-            <p className="text-[11px] text-muted-foreground">Source</p>
-          </div>
-        </a>
+          )
+        })}
       </div>
     </div>
   )

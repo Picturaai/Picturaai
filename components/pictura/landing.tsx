@@ -12,6 +12,8 @@ import { GitHubIcon, GitHubStarButton } from './github-star-button'
 import { SwipePreviewDeck } from './swipe-preview-deck'
 import { TrustedByBar } from './partner-logos'
 import { PlatformUseCases } from './platform-use-cases'
+import { PicturaSoundShowcase } from './picturasound-showcase'
+import { SmartCaptcha } from './smart-captcha'
 import { useRepoStats } from '@/hooks/use-repo-stats'
 import { formatCompactCount, GITHUB_ISSUES_URL, GITHUB_REPO_URL } from '@/lib/github'
 import type { SyncedLyricLine } from '@/lib/media'
@@ -609,257 +611,8 @@ export function Landing() {
         </div>
       </section>
 
-      {/* PicturaSound — Responsive flat music section (no nested card chrome, no shadows, no gradients, no blinking dots) */}
-      <section className="border-t border-border bg-background py-20 md:py-28">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6">
-          {/* Header */}
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-primary">
-              <Music className="h-3.5 w-3.5" />
-              PicturaSound · Coming Soon
-            </span>
-            <h2 className="mt-5 text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
-              Make real songs, from a single prompt
-            </h2>
-            <p className="mt-4 text-base leading-relaxed text-muted-foreground text-pretty">
-              PicturaSound is a standalone studio for AI music. Type lyrics or a vibe and get a full track — vocals, instruments, structure. Use it on its own, or pair it with a PicturaGen video.
-            </p>
-          </div>
-
-          {/* Interactive mode switcher + metadata row */}
-          <div className="mt-10 flex flex-col gap-3 sm:mt-12 sm:flex-row sm:items-center sm:justify-between">
-            <div
-              role="tablist"
-              aria-label="PicturaSound modes"
-              className="grid grid-cols-3 rounded-lg border border-border bg-secondary/50 p-1 sm:inline-flex"
-            >
-              {SOUND_MODES.map((tab) => {
-                const active = soundMode === tab.id
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => handleSoundModeChange(tab.id)}
-                    className={`rounded-md px-2.5 py-2 text-center text-xs font-medium transition-colors sm:px-3.5 ${
-                      active
-                        ? 'bg-card font-semibold text-foreground'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                )
-              })}
-            </div>
-            <div className="flex items-center justify-between text-xs text-muted-foreground sm:justify-end sm:gap-3">
-              <span className="font-mono">PicturaSound v1</span>
-              <span className="h-3.5 w-px bg-border" aria-hidden="true" />
-              <span className="font-medium text-foreground">5 free tracks / day</span>
-            </div>
-          </div>
-
-          {/* Directly mounted responsive AudioPreviewPlayer — switches tracks & modes cleanly per tab */}
-          <div className="mt-4" role="tabpanel" aria-label={activeSoundConfig.label}>
-            <AudioPreviewPlayer
-              src={activeSoundConfig.src}
-              title={activeSoundConfig.title}
-              subtitle={activeSoundConfig.subtitle}
-              credit={activeSoundConfig.credit}
-              cover={activeSoundConfig.cover}
-              modeLabel={activeSoundConfig.badge}
-              waveform={activeSoundConfig.waveform}
-              syncedLyrics={activeSoundConfig.syncedLyrics}
-              instrumentalInfo={activeSoundConfig.instrumentalInfo}
-            />
-          </div>
-
-          {/* Interactive prompt / lyrics preview bar */}
-          <div className="mt-4 rounded-xl border border-border bg-card p-3 sm:p-4">
-            <div className="flex items-center gap-2.5 rounded-lg border border-border bg-background px-3 py-2">
-              <Music className="h-4 w-4 flex-shrink-0 text-primary" />
-              <label htmlFor="picturasound-prompt-input" className="sr-only">
-                PicturaSound prompt or lyrics
-              </label>
-              <input
-                id="picturasound-prompt-input"
-                type="text"
-                value={soundPrompt}
-                onChange={(e) => setSoundPrompt(e.target.value)}
-                placeholder={activeSoundConfig.defaultPrompt}
-                className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground sm:text-sm"
-              />
-              <button
-                type="button"
-                onClick={() => setNotifyOpen(true)}
-                className="flex h-8 flex-shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-              >
-                <span className="hidden sm:inline">Early access</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Try:
-              </span>
-              {activeSoundConfig.quickPrompts.map((item) => {
-                const selected = soundPrompt === item
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => setSoundPrompt(item)}
-                    className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                      selected
-                        ? 'border-primary bg-primary/10 text-primary'
-                        : 'border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground'
-                    }`}
-                  >
-                    {item}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <p className="mt-3 text-center text-xs text-muted-foreground">
-            Playable vocal &amp; instrumental demos · PicturaSound v1, a separate Pictura service for music
-          </p>
-
-          {/* Flat hairline-divided capability grid */}
-          <div className="mt-12 grid grid-cols-1 overflow-hidden rounded-xl border border-border bg-card divide-y divide-border sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
-            {[
-              {
-                Icon: Mic2,
-                title: 'Real songs, not loops',
-                desc: 'Full-length tracks with verses, choruses, and bridges. Complete song structure with intro and outro.',
-                highlight: '2–4 min tracks',
-              },
-              {
-                Icon: SlidersHorizontal,
-                title: 'Full creative control',
-                desc: 'Adjust mood, tempo, key, instruments, and vocal style. Fine-tune every aspect of your sound.',
-                highlight: '10+ parameters',
-              },
-              {
-                Icon: Clapperboard,
-                title: 'Perfect for video',
-                desc: 'Export audio directly to PicturaGen videos. Sync music to scene changes automatically.',
-                highlight: 'Auto-sync',
-              },
-              {
-                Icon: Download,
-                title: 'Commercial license',
-                desc: 'Download in WAV or MP3. Use tracks in projects, content, and commercial work with clear rights.',
-                highlight: 'Royalty-free',
-              },
-            ].map((f, i) => (
-              <div
-                key={f.title}
-                className={`p-5 ${i >= 2 ? 'sm:border-t sm:border-border lg:border-t-0' : ''} ${
-                  i % 2 === 1 ? 'sm:border-l sm:border-border lg:border-l-0' : ''
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <f.Icon className="h-4 w-4 text-primary" />
-                  <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                    {f.highlight}
-                  </span>
-                </div>
-                <p className="mt-3.5 text-sm font-semibold text-foreground">{f.title}</p>
-                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{f.desc}</p>
-              </div>
-            ))}
-          </div>
-
-          {/* Flat Genre strip — interactive prompt fill */}
-          <div className="mt-8 rounded-xl border border-border bg-card p-5 sm:p-6">
-            <div className="flex items-center gap-3">
-              <Music className="h-4 w-4 flex-shrink-0 text-primary" />
-              <div>
-                <p className="text-sm font-semibold text-foreground">Any genre, any style</p>
-                <p className="text-xs text-muted-foreground">
-                  From lo-fi to orchestral, PicturaSound adapts to your vision
-                </p>
-              </div>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {['Lo-Fi', 'Hip Hop', 'Electronic', 'Pop', 'Rock', 'Jazz', 'Classical', 'R&B', 'Cinematic', 'Ambient', 'Reggae', 'Country'].map((genre) => (
-                <button
-                  key={genre}
-                  type="button"
-                  onClick={() => setSoundPrompt(`${genre} track with warm arrangement and dynamic mix`)}
-                  className="rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
-                >
-                  {genre}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Launch notification CTA — real inline waitlist form (replaces broken /sound route) */}
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            {notifyOpen ? (
-              <form
-                onSubmit={handleNotifySubmit}
-                className="flex w-full max-w-md flex-col gap-2 sm:flex-row"
-                noValidate
-              >
-                <label htmlFor="picturasound-notify-email" className="sr-only">
-                  Email address for PicturaSound launch updates
-                </label>
-                <input
-                  id="picturasound-notify-email"
-                  type="email"
-                  value={notifyEmail}
-                  onChange={(e) => {
-                    setNotifyEmail(e.target.value)
-                    if (notifyState !== 'idle') setNotifyState('idle')
-                  }}
-                  placeholder="you@example.com"
-                  className="h-11 flex-1 rounded-full border border-border bg-card px-4 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary"
-                />
-                <button
-                  type="submit"
-                  disabled={notifyState === 'submitting'}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
-                >
-                  <Bell className="h-4 w-4" />
-                  {notifyState === 'submitting' ? 'Saving...' : 'Notify me'}
-                </button>
-              </form>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setNotifyOpen(true)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 sm:w-auto"
-              >
-                <Bell className="h-4 w-4" />
-                Notify me at launch
-              </button>
-            )}
-            <Link
-              href="/models"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-border bg-background px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-secondary sm:w-auto"
-            >
-              Explore all models
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          {notifyMessage && (
-            <p
-              role="status"
-              className={`mt-3 text-center text-xs font-medium ${
-                notifyState === 'error' ? 'text-destructive' : 'text-primary'
-              }`}
-            >
-              {notifyMessage}
-            </p>
-          )}
-        </div>
-      </section>
+      {/* PicturaSound — Compact Stability.ai-inspired Nigerian Vibes Showcase */}
+      <PicturaSoundShowcase />
 
       {/* Gallery - Auto-scrolling cards */}
       <section className="py-20 md:py-28 overflow-hidden">
@@ -1145,7 +898,7 @@ export function Landing() {
       </section>
 
       {/* PicturaCAPTCHA Section */}
-      <section className="border-t border-border/40 bg-gradient-to-b from-primary/[0.02] to-transparent py-20 md:py-28">
+      <section className="border-t border-border/60 bg-background py-20 md:py-28">
         <div className="mx-auto max-w-7xl px-6">
           <motion.div
             initial="hidden"
@@ -1204,7 +957,7 @@ export function Landing() {
               ))}
             </div>
 
-            {/* Right: CAPTCHA Preview */}
+            {/* Right: Live Interactive CAPTCHA Widget */}
             <motion.div
               initial="hidden"
               whileInView="visible"
@@ -1213,29 +966,7 @@ export function Landing() {
               variants={fadeUp}
               className="flex items-center justify-center"
             >
-              <div className="w-full max-w-xs rounded-xl border border-border bg-card overflow-hidden">
-                <div className="p-4 border-b border-border/50 flex items-center gap-3">
-                  <PicturaIcon size={28} />
-                  <div>
-                    <div className="text-sm font-semibold text-foreground"><span className="text-primary">Pictura</span>CAPTCHA</div>
-                    <div className="text-[10px] text-muted-foreground">Verify you are human</div>
-                  </div>
-                </div>
-                <div className="p-5 bg-secondary/30">
-                  <p className="text-xs text-muted-foreground mb-3">What is 7 + 5?</p>
-                  <div className="grid grid-cols-4 gap-2">
-                    {[10, 12, 14, 11].map((n) => (
-                      <button key={n} className={`py-2 rounded-lg text-sm font-medium border ${n === 12 ? 'bg-primary text-primary-foreground border-primary' : 'bg-background border-border text-foreground'}`}>
-                        {n}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="p-3 border-t border-border/50 flex items-center justify-between text-[10px] text-muted-foreground">
-                  <span>Protected by Pictura</span>
-                  <span>Privacy &middot; Terms</span>
-                </div>
-              </div>
+              <SmartCaptcha siteKey="demo" />
             </motion.div>
           </motion.div>
 
