@@ -1,0 +1,27 @@
+---
+title: "Models Guide"
+description: "Detailed specifications for every Pictura image and audio generation model."
+---
+
+Pictura exposes five production models through a single REST interface. Choose the model ID that best fits your latency, typography, or stylistic requirements.
+
+## Image Models
+
+| Model ID | Best For | Output Range | Typical Latency | Cost |
+| --- | --- | --- | --- | --- |
+| `pi-1.5-turbo` | Flagship photorealism, editorial photography, interactive apps | 256–2048 px | 3–5s | $0.01 / image |
+| `pi-1.0` | Predictable catalog layouts & legacy prompt stability | 256–2048 px | 5–8s | $0.01 / image |
+| `qwen-image-2.0-pro` | Crisp in-image typography, packaging, signage, posters | 256–2048 px | 4–7s | $0.01 / image |
+| `alibaba` | Expressive illustrations, gouache, painterly concept art | 256–2048 px | 4–8s | $0.01 / image |
+
+## Audio Model (Beta)
+
+| Model ID | Endpoint | Output Spec | Cost |
+| --- | --- | --- | --- |
+| `picturasound-v1` | `POST /api/v1/audio/generate` | 44.1 kHz Stereo MP3/WAV | $0.02 / track |
+
+## Dimensions & Style Presets
+
+Pass either `size: "WIDTHxHEIGHT"` (such as `"1024x1024"`, `"1344x768"`, `"768x1344"`) or explicit integer `width` and `height` between `256` and `2048`.
+
+Supported `style` presets include `photorealistic`, `minimalist`, `cinematic`, `anime`, `watercolor`, `oil-painting`, `sketch`, and `3d-render`.

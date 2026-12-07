@@ -1,15 +1,29 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { motion } from 'framer-motion'
-import { ArrowRight, Loader2, CheckCircle2, Mail, Lock, User, Copy, Check, ChevronDown, AlertCircle } from 'lucide-react'
+import {
+  Loader2,
+  CheckCircle2,
+  Copy,
+  Check,
+  ChevronDown,
+  AlertCircle,
+  Globe,
+  Home,
+  ArrowLeft,
+  Eye,
+  EyeOff,
+} from 'lucide-react'
 import { toast } from 'sonner'
-import { Navbar } from '@/components/pictura/navbar'
-import { Footer } from '@/components/pictura/footer'
+import { PicturaLogo } from '@/components/pictura/pictura-logo'
 import { SmartCaptcha } from '@/components/pictura/smart-captcha'
 import { GitHubIcon } from '@/components/pictura/github-star-button'
+import {
+  AUTH_LANGUAGES,
+  SIGNUP_TRANSLATIONS,
+  type AuthLanguageCode,
+} from '@/lib/signup-i18n'
 
 const COUNTRIES = [
   { code: 'NG', name: 'Nigeria', currency: 'NGN', dialCode: '+234', flag: '🇳🇬' },
@@ -27,7 +41,6 @@ const COUNTRIES = [
   { code: 'BR', name: 'Brazil', currency: 'BRL', dialCode: '+55', flag: '🇧🇷' },
 ]
 
-// Free credits by currency
 const FREE_CREDITS: Record<string, string> = {
   NGN: '₦1,000',
   USD: '$2',
@@ -43,127 +56,114 @@ const FREE_CREDITS: Record<string, string> = {
   BRL: 'R$10',
 }
 
-type SignupStep = 'info' | 'verification' | 'complete'
+const REFERRAL_SOURCES = [
+  { value: '', label: 'Select how you found us' },
+  { value: 'lablab', label: 'LabLab.ai Community' },
+  { value: 'google', label: 'Google Search' },
+  { value: 'twitter', label: 'X (Twitter)' },
+  { value: 'telegram', label: 'Telegram' },
+  { value: 'friend', label: 'Friend or Colleague' },
+  { value: 'youtube', label: 'YouTube' },
+  { value: 'blog', label: 'Blog or Article' },
+  { value: 'hackathon', label: 'Hackathon' },
+  { value: 'other', label: 'Other' },
+]
 
-// Password Strength Component with Breach Detection
-function PasswordStrength({ password, onBreachStatusChange }: { password: string; onBreachStatusChange?: (breached: boolean) => void }) {
+type SignupStep = 'email' | 'details' | 'verification' | 'complete'
+
+function PasswordStrength({
+  password,
+  onBreachStatusChange,
+}: {
+  password: string
+  onBreachStatusChange?: (breached: boolean) => void
+}) {
   const [isBreached, setIsBreached] = useState<boolean | null>(null)
   const [checkingBreach, setCheckingBreach] = useState(false)
-  const debounceRef = useRef<NodeJS.Timeout | null>(null)
-  
-  // Check if password has been breached using Have I Been Pwned API (k-anonymity)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
   useEffect(() => {
     if (password.length < 8) {
       setIsBreached(null)
       onBreachStatusChange?.(false)
       return
     }
-    
-    // Debounce the check
+
     if (debounceRef.current) clearTimeout(debounceRef.current)
-    
+
     debounceRef.current = setTimeout(async () => {
       setCheckingBreach(true)
       try {
-        // Hash password with SHA-1 (required by HIBP API)
         const encoder = new TextEncoder()
-        const data = encoder.encode(password)
-        const hashBuffer = await crypto.subtle.digest('SHA-1', data)
-        const hashArray = Array.from(new Uint8Array(hashBuffer))
-        const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase()
-        
+        const hashBuffer = await crypto.subtle.digest('SHA-1', encoder.encode(password))
+        const hashHex = Array.from(new Uint8Array(hashBuffer))
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('')
+          .toUpperCase()
+
         const prefix = hashHex.slice(0, 5)
         const suffix = hashHex.slice(5)
-        
-        // Query HIBP API with k-anonymity (only send prefix)
         const response = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`)
         if (response.ok) {
           const text = await response.text()
-          const breached = text.split('\n').some(line => line.startsWith(suffix))
+          const breached = text.split('\n').some((line) => line.startsWith(suffix))
           setIsBreached(breached)
           onBreachStatusChange?.(breached)
         }
       } catch {
-        // Silently fail - don't block user if API is down
         setIsBreached(null)
       } finally {
         setCheckingBreach(false)
       }
     }, 150)
-    
+
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current)
     }
   }, [password, onBreachStatusChange])
-  
+
   const checks = {
     length: password.length >= 8,
     uppercase: /[A-Z]/.test(password),
     number: /[0-9]/.test(password),
     special: /[^A-Za-z0-9]/.test(password),
   }
-  
+
   const strength = Object.values(checks).filter(Boolean).length
-  
-  const getStrengthColor = (level: number) => {
-    if (isBreached) return level <= strength ? 'bg-red-500' : 'bg-border'
+
+  const barClass = (level: number) => {
+    if (isBreached) return level <= strength ? 'bg-destructive' : 'bg-border'
     if (level > strength) return 'bg-border'
-    if (strength === 1) return 'bg-red-500'
-    if (strength === 2) return 'bg-orange-500'
-    if (strength === 3) return 'bg-amber-500'
+    if (strength <= 1) return 'bg-destructive'
+    if (strength === 2) return 'bg-accent'
     return 'bg-primary'
   }
-  
-  const getStrengthText = () => {
-    if (isBreached) return { text: 'This password was found in a data breach! Choose another.', color: 'text-red-500' }
-    if (!checks.length) return { text: 'At least 8 characters required', color: 'text-red-500' }
-    if (strength === 1) return { text: 'Weak - Add uppercase, numbers or symbols', color: 'text-red-500' }
-    if (strength === 2) return { text: 'Fair - Getting better', color: 'text-orange-500' }
-    if (strength === 3) return { text: 'Good - Almost there!', color: 'text-amber-500' }
-    return { text: 'Strong password!', color: 'text-primary' }
-  }
-  
-  const strengthInfo = getStrengthText()
-  
+
   return (
-    <div className="mt-2 space-y-2">
-      <div className="flex gap-1">
+    <div className="mt-2.5 space-y-1.5">
+      <div className="flex gap-1.5">
         {[1, 2, 3, 4].map((level) => (
-          <div
-            key={level}
-            className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${getStrengthColor(level)}`}
-          />
+          <div key={level} className={`h-1 flex-1 rounded-full transition-colors ${barClass(level)}`} />
         ))}
       </div>
-      <div className="flex items-center gap-2">
-        <p className={`text-xs ${strengthInfo.color}`}>{strengthInfo.text}</p>
+      <div className="flex items-center justify-between text-xs">
+        <span className={isBreached ? 'text-destructive' : 'text-muted-foreground'}>
+          {isBreached
+            ? 'Password appeared in a known breach — choose another.'
+            : !checks.length
+              ? 'At least 8 characters required'
+              : strength >= 3
+                ? 'Strong password'
+                : 'Add uppercase, number, or symbol'}
+        </span>
         {checkingBreach && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
       </div>
       {isBreached && (
-        <div className="flex items-center gap-1.5 p-2 rounded-md bg-red-500/10 border border-red-500/20">
-          <AlertCircle className="h-3.5 w-3.5 text-red-500 shrink-0" />
-          <p className="text-[10px] text-red-500">
-            This password appears in known data breaches. Using it puts your account at risk.
-          </p>
+        <div className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+          <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+          <span>Please choose a unique password not listed in public breaches.</span>
         </div>
       )}
-      <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px]">
-        <span className={checks.length ? 'text-primary' : 'text-muted-foreground'}>
-          {checks.length ? '✓' : '○'} 8+ chars
-        </span>
-        <span className={checks.uppercase ? 'text-primary' : 'text-muted-foreground'}>
-          {checks.uppercase ? '✓' : '○'} Uppercase
-        </span>
-        <span className={checks.number ? 'text-primary' : 'text-muted-foreground'}>
-          {checks.number ? '✓' : '○'} Number
-        </span>
-        <span className={checks.special ? 'text-primary' : 'text-muted-foreground'}>
-          {checks.special ? '✓' : '○'} Symbol
-        </span>
-        {password.length >= 8 && !checkingBreach && isBreached === false && (
-          <span className="text-primary">✓ Not breached</span>
-        )}
-      </div>
     </div>
   )
 }
@@ -171,12 +171,56 @@ function PasswordStrength({ password, onBreachStatusChange }: { password: string
 const STORAGE_KEY = 'pictura_signup_form'
 
 export default function SignupPage() {
-  const router = useRouter()
-  const [step, setStep] = useState<SignupStep>('info')
-  const [detecting, setDetecting] = useState(true)
+  const [step, setStep] = useState<SignupStep>('email')
+  const [lang, setLang] = useState<AuthLanguageCode>('en')
+  const [langMenuOpen, setLangMenuOpen] = useState(false)
   const [checkingAuth, setCheckingAuth] = useState(true)
+  const [detecting, setDetecting] = useState(true)
+  const [showOptional, setShowOptional] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
-  // Check if already logged in and redirect to dashboard
+  // Form state
+  const [email, setEmail] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [password, setPassword] = useState('')
+  const [country, setCountry] = useState('US')
+  const [phoneNumber, setPhoneNumber] = useState('')
+  const [referralSource, setReferralSource] = useState('')
+  const [promoCode, setPromoCode] = useState('')
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaKey, setCaptchaKey] = useState(0)
+  const [isPasswordBreached, setIsPasswordBreached] = useState(false)
+
+  // 6 circular OTP digits
+  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', ''])
+  const otpRefs = useRef<(HTMLInputElement | null)[]>([])
+
+  // Submission & completion state
+  const [loading, setLoading] = useState(false)
+  const [resendTimer, setResendTimer] = useState(0)
+  const [apiKey, setApiKey] = useState('')
+  const [bonusCredits, setBonusCredits] = useState<string | null>(null)
+  const [copiedKey, setCopiedKey] = useState(false)
+
+  const langMenuRef = useRef<HTMLDivElement | null>(null)
+  const copy = SIGNUP_TRANSLATIONS[lang]
+  const currentLangOption = AUTH_LANGUAGES.find((item) => item.code === lang) || AUTH_LANGUAGES[0]
+  const selectedCountry = COUNTRIES.find((c) => c.code === country) || COUNTRIES[0]
+  const freeCredits = FREE_CREDITS[selectedCountry.currency] || '$2'
+  const otpString = otpDigits.join('')
+
+  // Close language dropdown on outside click
+  useEffect(() => {
+    const handleOutside = (event: MouseEvent) => {
+      if (langMenuRef.current && !langMenuRef.current.contains(event.target as Node)) {
+        setLangMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [])
+
+  // Check if already authenticated
   useEffect(() => {
     const checkAuth = async () => {
       try {
@@ -185,36 +229,25 @@ export default function SignupPage() {
           setCheckingAuth(false)
           return
         }
-
         const res = await fetch('/api/developers/auth/session', {
           credentials: 'include',
-          headers: { 'Authorization': `Bearer ${localToken}` }
+          headers: { Authorization: `Bearer ${localToken}` },
         })
         const data = await res.json()
-
         if (data.authenticated && data.developer) {
           toast.success('Already logged in! Redirecting...')
           window.location.href = '/developers/dashboard'
           return
         }
       } catch {
-        // Not authenticated, show signup form
+        // Not signed in
       }
       setCheckingAuth(false)
     }
     checkAuth()
   }, [])
-  
-  // Load saved form data from localStorage (except password)
-  const [fullName, setFullName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [country, setCountry] = useState('US')
-  const [phoneNumber, setPhoneNumber] = useState('')
-  const [referralSource, setReferralSource] = useState('')
-  const [promoCode, setPromoCode] = useState('')
-  
-  // Load saved form data on mount
+
+  // Restore draft (except password)
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY)
@@ -228,62 +261,33 @@ export default function SignupPage() {
         if (data.promoCode) setPromoCode(data.promoCode)
       }
     } catch {
-      // Ignore parse errors
+      // Ignore draft parse errors
     }
   }, [])
-  
-  // Auto-save form data (except password)
+
   useEffect(() => {
-    const data = {
-      fullName,
-      email,
-      country,
-      phoneNumber,
-      referralSource,
-      promoCode,
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ fullName, email, country, phoneNumber, referralSource, promoCode })
+      )
+    } catch {
+      // Ignore storage quota errors
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
   }, [fullName, email, country, phoneNumber, referralSource, promoCode])
-  const [bonusCredits, setBonusCredits] = useState<string | null>(null)
-  const [otp, setOtp] = useState('')
-  const [apiKey, setApiKey] = useState('')
-  const [copiedKey, setCopiedKey] = useState(false)
-  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
-  const [captchaKey, setCaptchaKey] = useState(0) // Used to reset CAPTCHA on errors
-  
-  const [loading, setLoading] = useState(false)
-  const [timer, setTimer] = useState(0)
-  const [isPasswordBreached, setIsPasswordBreached] = useState(false)
-  
-  const REFERRAL_SOURCES = [
-    { value: '', label: 'Select how you found us' },
-    { value: 'lablab', label: 'LabLab.ai Community' },
-    { value: 'google', label: 'Google Search' },
-    { value: 'twitter', label: 'X (Twitter)' },
-    { value: 'telegram', label: 'Telegram' },
-    { value: 'friend', label: 'Friend or Colleague' },
-    { value: 'youtube', label: 'YouTube' },
-    { value: 'blog', label: 'Blog or Article' },
-    { value: 'hackathon', label: 'Hackathon' },
-    { value: 'other', label: 'Other' },
-  ]
 
-  const selectedCountry = COUNTRIES.find((c) => c.code === country) || COUNTRIES[0]
-  const freeCredits = FREE_CREDITS[selectedCountry.currency] || '$2'
-
+  // Country auto-detect
   useEffect(() => {
     const detectLocation = async () => {
       try {
         const res = await fetch('https://ipapi.co/json/')
         const data = await res.json()
         if (data.country_code) {
-          const found = COUNTRIES.find(c => c.code === data.country_code.toUpperCase())
-          if (found) {
-            setCountry(found.code)
-          }
+          const found = COUNTRIES.find((c) => c.code === String(data.country_code).toUpperCase())
+          if (found) setCountry(found.code)
         }
       } catch {
-        // Default to US
+        // Keep US default
       } finally {
         setDetecting(false)
       }
@@ -291,28 +295,42 @@ export default function SignupPage() {
     detectLocation()
   }, [])
 
+  // Resend countdown timer
   useEffect(() => {
-    if (timer > 0) {
-      const interval = setTimeout(() => setTimer(timer - 1), 1000)
-      return () => clearTimeout(interval)
+    if (resendTimer > 0) {
+      const id = setTimeout(() => setResendTimer((prev) => prev - 1), 1000)
+      return () => clearTimeout(id)
     }
-  }, [timer])
+  }, [resendTimer])
 
-  const handleSignupStep1 = async (e: React.FormEvent) => {
+  const handleEmailContinue = (e: React.FormEvent) => {
     e.preventDefault()
-    
-    if (!fullName.trim() || !email.trim() || !password.trim()) {
-      toast.error('Please fill in all fields')
+    const trimmed = email.trim()
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      toast.error('Please enter a valid email address')
       return
     }
+    setEmail(trimmed)
+    setStep('details')
+  }
 
+  const requestOtp = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault()
+
+    if (!fullName.trim() || !email.trim() || !password.trim()) {
+      toast.error('Please complete your name, email, and password')
+      return
+    }
     if (password.length < 8) {
       toast.error('Password must be at least 8 characters')
       return
     }
-
+    if (isPasswordBreached) {
+      toast.error('Please choose a safer password')
+      return
+    }
     if (!captchaToken) {
-      toast.error('Please verify you are not a robot')
+      toast.error('Please wait for security verification to complete')
       return
     }
 
@@ -322,8 +340,8 @@ export default function SignupPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          fullName,
-          email,
+          fullName: fullName.trim(),
+          email: email.trim(),
           password,
           country,
           currency: selectedCountry.currency,
@@ -334,82 +352,119 @@ export default function SignupPage() {
         }),
       })
 
-      const data = await res.json()
-
+      const data = await res.json().catch(() => ({}))
       if (res.ok) {
         setStep('verification')
-        setTimer(600)
+        setOtpDigits(['', '', '', '', '', ''])
+        setResendTimer(60)
         toast.success('Verification code sent to your email')
+        setTimeout(() => otpRefs.current[0]?.focus(), 80)
       } else {
         toast.error(data.error || 'Failed to send verification code')
-        // Reset CAPTCHA on error
         setCaptchaToken(null)
-        setCaptchaKey(prev => prev + 1)
+        setCaptchaKey((prev) => prev + 1)
       }
     } catch {
-      toast.error('An error occurred. Please try again.')
-      // Reset CAPTCHA on error
+      toast.error('Something went wrong. Please try again.')
       setCaptchaToken(null)
-      setCaptchaKey(prev => prev + 1)
+      setCaptchaKey((prev) => prev + 1)
     } finally {
       setLoading(false)
     }
   }
 
-  const verifyOTP = useCallback(async (otpCode: string) => {
-    if (loading || otpCode.length !== 6) return
+  const verifyOTP = useCallback(
+    async (code: string) => {
+      if (loading || code.length !== 6) return
+      setLoading(true)
+      try {
+        const res = await fetch('/api/developers/auth/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim(), otp: code }),
+        })
 
-    setLoading(true)
-    try {
-      const res = await fetch('/api/developers/auth/verify-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, otp: otpCode }),
-      })
-
-      const data = await res.json()
-
-      if (res.ok) {
-        // Store session token
-        if (data.sessionToken) {
-          localStorage.setItem('pictura_session', data.sessionToken)
-          localStorage.setItem('pictura_developer', JSON.stringify(data.developer))
+        const data = await res.json().catch(() => ({}))
+        if (res.ok) {
+          if (data.sessionToken) {
+            localStorage.setItem('pictura_session', data.sessionToken)
+            localStorage.setItem('pictura_developer', JSON.stringify(data.developer))
+          }
+          setApiKey(data.apiKey || '')
+          setBonusCredits(data.bonusCredits || null)
+          localStorage.removeItem(STORAGE_KEY)
+          setStep('complete')
+          toast.success('Account created successfully!')
+        } else {
+          toast.error(data.error || 'Invalid or expired verification code')
+          setOtpDigits(['', '', '', '', '', ''])
+          setTimeout(() => otpRefs.current[0]?.focus(), 50)
         }
-        setApiKey(data.apiKey || '')
-        setBonusCredits(data.bonusCredits || null)
-        // Clear saved form data on successful signup
-        localStorage.removeItem(STORAGE_KEY)
-        setStep('complete')
-        toast.success('Account created successfully!')
-        
-        // Redirect to dashboard after 3 seconds
-        setTimeout(() => {
-          window.location.href = '/developers/dashboard'
-        }, 3000)
-      } else {
-        toast.error(data.error || 'Invalid verification code')
-        setOtp('')
+      } catch {
+        toast.error('Verification failed. Please try again.')
+        setOtpDigits(['', '', '', '', '', ''])
+      } finally {
+        setLoading(false)
       }
-    } catch {
-      toast.error('Something went wrong. Please try again.')
-      setOtp('')
-    } finally {
-      setLoading(false)
-    }
-  }, [email, loading])
+    },
+    [email, loading]
+  )
 
-  // Auto-verify when OTP is complete
   useEffect(() => {
-    if (step === 'verification' && otp.length === 6 && !loading) {
-      verifyOTP(otp)
+    if (step === 'verification' && otpString.length === 6 && !loading) {
+      verifyOTP(otpString)
     }
-  }, [otp, step, loading, verifyOTP])
+  }, [step, otpString, loading, verifyOTP])
 
-  const handleVerifyOTP = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (otp.length === 6) {
-      verifyOTP(otp)
+  const handleOtpChange = (index: number, rawValue: string) => {
+    const cleaned = rawValue.replace(/\D/g, '')
+    if (!cleaned) {
+      const next = [...otpDigits]
+      next[index] = ''
+      setOtpDigits(next)
+      return
     }
+
+    if (cleaned.length > 1) {
+      const chars = cleaned.slice(0, 6).split('')
+      const next = ['', '', '', '', '', '']
+      chars.forEach((ch, idx) => {
+        next[idx] = ch
+      })
+      setOtpDigits(next)
+      const focusIdx = Math.min(chars.length, 5)
+      otpRefs.current[focusIdx]?.focus()
+      return
+    }
+
+    const next = [...otpDigits]
+    next[index] = cleaned
+    setOtpDigits(next)
+    if (index < 5) {
+      otpRefs.current[index + 1]?.focus()
+    }
+  }
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !otpDigits[index] && index > 0) {
+      otpRefs.current[index - 1]?.focus()
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      otpRefs.current[index - 1]?.focus()
+    } else if (e.key === 'ArrowRight' && index < 5) {
+      otpRefs.current[index + 1]?.focus()
+    }
+  }
+
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault()
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6)
+    if (!pasted) return
+    const next = ['', '', '', '', '', '']
+    pasted.split('').forEach((ch, idx) => {
+      next[idx] = ch
+    })
+    setOtpDigits(next)
+    otpRefs.current[Math.min(pasted.length, 5)]?.focus()
   }
 
   const copyApiKey = () => {
@@ -419,408 +474,529 @@ export default function SignupPage() {
     setTimeout(() => setCopiedKey(false), 2000)
   }
 
-  // Show loading while checking auth
   if (checkingAuth) {
     return (
-      <>
-        <Navbar />
-        <main className="min-h-screen bg-background pt-28 pb-16">
-          <div className="flex items-center justify-center min-h-[60vh]">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        </main>
-        <Footer />
-      </>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-7 w-7 animate-spin text-primary" />
+      </div>
     )
   }
 
   return (
-    <>
-      <Navbar />
-      <main className="min-h-screen bg-background pt-28 pb-16">
-        <div className="mx-auto max-w-md px-5">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
-            {/* Header */}
-            <div className="text-center mb-6">
-              <h1 className="text-2xl font-semibold text-foreground mb-1.5">
-                {step === 'complete' ? 'Welcome to Pictura' : 'Create your account'}
-              </h1>
-              {step === 'info' && !detecting && !checkingAuth && (
-                <p className="text-sm text-muted-foreground">
-                  Get {freeCredits} in free credits to start building
-                </p>
-              )}
-            </div>
+    <div
+      dir={currentLangOption.dir || 'ltr'}
+      className="min-h-screen bg-background text-foreground flex flex-col"
+    >
+      {/* Minimal Auth Top Header — Matching Fish Audio Auth Reference in Pictura's Warm Palette */}
+      <header className="w-full px-5 sm:px-8 h-16 flex items-center justify-between">
+        <Link href="/" prefetch={false} aria-label="Pictura home">
+          <PicturaLogo size="sm" />
+        </Link>
 
-            {/* Info Step */}
-            {step === 'info' && (
-              <motion.form
-                onSubmit={handleSignupStep1}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="space-y-4"
+        <div className="flex items-center gap-2">
+          {/* Language Picker Dropdown */}
+          <div ref={langMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setLangMenuOpen((prev) => !prev)}
+              aria-expanded={langMenuOpen}
+              aria-label="Select language"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-secondary transition-colors"
+            >
+              <Globe className="h-4 w-4" />
+            </button>
+
+            {langMenuOpen && (
+              <div
+                role="menu"
+                aria-label={copy.allLanguages}
+                className="absolute right-0 mt-2 w-48 rounded-2xl border border-border bg-card p-1.5 z-50"
               >
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">Name</label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <input
-                      type="text"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Your name"
-                      className="w-full h-10 pl-10 pr-4 rounded-lg bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                    />
-                  </div>
+                <div className="px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border mb-1">
+                  {copy.allLanguages}
                 </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">Email</label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="w-full h-10 pl-10 pr-4 rounded-lg bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                    />
-                  </div>
+                <div className="max-h-72 overflow-y-auto space-y-0.5">
+                  {AUTH_LANGUAGES.map((option) => {
+                    const selected = option.code === lang
+                    return (
+                      <button
+                        key={option.code}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={selected}
+                        onClick={() => {
+                          setLang(option.code)
+                          setLangMenuOpen(false)
+                        }}
+                        className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-sm transition-colors ${
+                          selected
+                            ? 'bg-secondary text-foreground font-medium'
+                            : 'text-foreground/80 hover:bg-secondary/60'
+                        }`}
+                      >
+                        <span>{option.label}</span>
+                        {selected && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
+                      </button>
+                    )
+                  })}
                 </div>
+              </div>
+            )}
+          </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">Country</label>
-                  <div className="relative">
-                    <select
-                      value={country}
-                      onChange={(e) => setCountry(e.target.value)}
-                      disabled={detecting}
-                      className="w-full h-10 pl-4 pr-10 rounded-lg bg-background border border-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all appearance-none"
-                    >
-                      {COUNTRIES.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.flag} {c.name}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-                  </div>
-                </div>
+          {/* Home Button */}
+          <Link
+            href="/"
+            prefetch={false}
+            aria-label="Back to home"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-secondary transition-colors"
+          >
+            <Home className="h-4 w-4" />
+          </Link>
+        </div>
+      </header>
 
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">
-                    Phone <span className="text-muted-foreground font-normal">(optional)</span>
-                  </label>
-                  <div className="flex gap-2">
-                    <span className="flex items-center px-3 h-10 rounded-lg bg-secondary border border-border text-sm text-muted-foreground shrink-0">
-                      {selectedCountry.dialCode}
-                    </span>
-                    <input
-                      type="tel"
-                      value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, ''))}
-                      placeholder="Phone number"
-                      className="flex-1 h-10 px-4 rounded-lg bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                    />
-                  </div>
-                </div>
+      {/* Centered Auth Canvas */}
+      <main className="flex-1 flex items-center justify-center px-5 py-10">
+        <div className="w-full max-w-[400px]">
+          {/* STEP 1: EMAIL-FIRST CREATE ACCOUNT */}
+          {step === 'email' && (
+            <div className="space-y-7">
+              <div className="text-center space-y-2">
+                <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-foreground">
+                  {copy.createAccountTitle}
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  {copy.createAccountSubtitle}
+                </p>
+              </div>
 
+              <form onSubmit={handleEmailContinue} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">Password</label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <input
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="At least 8 characters"
-                      className="w-full h-10 pl-10 pr-4 rounded-lg bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                    />
-                  </div>
-                  {/* Password Strength Indicator */}
-                  {password && (
-                    <PasswordStrength password={password} onBreachStatusChange={setIsPasswordBreached} />
-                  )}
-                </div>
-
-                {/* How did you hear about us */}
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">
-                    How did you hear about us? <span className="text-muted-foreground font-normal">(optional)</span>
-                  </label>
-                  <div className="relative">
-                    <select
-                      value={referralSource}
-                      onChange={(e) => setReferralSource(e.target.value)}
-                      className="w-full h-10 px-4 rounded-lg bg-background border border-border text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all appearance-none cursor-pointer"
-                    >
-                      {REFERRAL_SOURCES.map((s) => (
-                        <option key={s.value} value={s.value}>
-                          {s.label}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-                  </div>
-                  {referralSource === 'lablab' && (
-                    <p className="mt-1.5 text-xs text-primary">
-                      Welcome from LabLab.ai! Use code LABLAB for bonus credits.
-                    </p>
-                  )}
-                </div>
-
-                {/* Promo Code */}
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">
-                    Promo Code <span className="text-muted-foreground font-normal">(optional)</span>
+                  <label htmlFor="signup-email" className="sr-only">
+                    {copy.emailPlaceholder}
                   </label>
                   <input
-                    type="text"
-                    value={promoCode}
-                    onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                    placeholder="Enter promo code"
-                    className="w-full h-10 px-4 rounded-lg bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all uppercase"
+                    id="signup-email"
+                    type="email"
+                    autoComplete="email"
+                    autoFocus
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={copy.emailPlaceholder}
+                    className="w-full h-12 rounded-full border border-border bg-card px-5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors"
                   />
                 </div>
 
-                {/* Smart CAPTCHA - resets on failed attempts */}
-                <SmartCaptcha 
+                <div className="flex items-center justify-between px-1 text-xs">
+                  <span className="text-muted-foreground">
+                    {copy.hasAccount}{' '}
+                    <Link
+                      href="/developers/login"
+                      prefetch={false}
+                      className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+                    >
+                      {copy.goToLogin}
+                    </Link>
+                  </span>
+                  {!detecting && (
+                    <span className="text-primary font-medium">{freeCredits} free</span>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full h-12 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
+                >
+                  {copy.continueBtn}
+                </button>
+              </form>
+
+              {/* Divider */}
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-border" />
+                </div>
+                <div className="relative flex justify-center text-xs">
+                  <span className="bg-background px-3 text-muted-foreground">
+                    {copy.orContinueWith}
+                  </span>
+                </div>
+              </div>
+
+              {/* Social Sign-Up Buttons */}
+              <div className="grid grid-cols-3 gap-2.5">
+                <a
+                  href="/api/developers/auth/google"
+                  className="h-11 rounded-full border border-border bg-card text-foreground text-xs font-medium hover:bg-secondary transition-colors flex items-center justify-center gap-2"
+                >
+                  <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
+                    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
+                  </svg>
+                  <span>Google</span>
+                </a>
+                <a
+                  href="/api/developers/auth/github"
+                  className="h-11 rounded-full border border-border bg-card text-foreground text-xs font-medium hover:bg-secondary transition-colors flex items-center justify-center gap-2"
+                >
+                  <GitHubIcon className="h-4 w-4 shrink-0" />
+                  <span>GitHub</span>
+                </a>
+                <a
+                  href="/api/developers/auth/apple"
+                  className="h-11 rounded-full border border-border bg-card text-foreground text-xs font-medium hover:bg-secondary transition-colors flex items-center justify-center gap-2"
+                >
+                  <svg className="h-4 w-4 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
+                  </svg>
+                  <span>Apple</span>
+                </a>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2: ACCOUNT DETAILS & CAPTCHA */}
+          {step === 'details' && (
+            <div className="space-y-6">
+              <div className="text-center space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setStep('email')}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground mb-1"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  {copy.backToEmail} · <span className="text-foreground">{email}</span>
+                </button>
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                  {copy.accountDetailsTitle}
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  {copy.accountDetailsSubtitle} ({freeCredits})
+                </p>
+              </div>
+
+              <form onSubmit={requestOtp} className="space-y-4">
+                <div>
+                  <label htmlFor="signup-name" className="block text-xs font-medium text-foreground mb-1.5 px-1">
+                    {copy.nameLabel}
+                  </label>
+                  <input
+                    id="signup-name"
+                    type="text"
+                    autoFocus
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder={copy.namePlaceholder}
+                    className="w-full h-12 rounded-full border border-border bg-card px-5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="signup-password" className="block text-xs font-medium text-foreground mb-1.5 px-1">
+                    {copy.passwordLabel}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="signup-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={copy.passwordPlaceholder}
+                      className="w-full h-12 rounded-full border border-border bg-card pl-5 pr-12 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                  {password && (
+                    <PasswordStrength
+                      password={password}
+                      onBreachStatusChange={setIsPasswordBreached}
+                    />
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="signup-country" className="block text-xs font-medium text-foreground mb-1.5 px-1">
+                    {copy.countryLabel}
+                  </label>
+                  <div className="relative">
+                    <select
+                      id="signup-country"
+                      value={country}
+                      onChange={(e) => setCountry(e.target.value)}
+                      className="w-full h-12 rounded-full border border-border bg-card pl-5 pr-10 text-sm text-foreground appearance-none focus:outline-none focus:border-primary"
+                    >
+                      {COUNTRIES.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.flag} {c.name} ({c.currency})
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                  </div>
+                </div>
+
+                {/* Collapsible optional fields */}
+                <div className="rounded-2xl border border-border bg-card/60 px-4 py-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowOptional((prev) => !prev)}
+                    aria-expanded={showOptional}
+                    className="w-full flex items-center justify-between text-xs font-medium text-muted-foreground hover:text-foreground"
+                  >
+                    <span>{copy.optionalDetails}</span>
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform ${showOptional ? 'rotate-180' : ''}`}
+                    />
+                  </button>
+
+                  {showOptional && (
+                    <div className="mt-3 pt-3 border-t border-border space-y-3">
+                      <div className="flex gap-2">
+                        <span className="flex items-center justify-center px-3 h-10 rounded-full bg-secondary border border-border text-xs text-muted-foreground shrink-0">
+                          {selectedCountry.dialCode}
+                        </span>
+                        <input
+                          type="tel"
+                          value={phoneNumber}
+                          onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, ''))}
+                          placeholder="Phone number"
+                          className="flex-1 h-10 rounded-full border border-border bg-background px-4 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                        />
+                      </div>
+
+                      <select
+                        aria-label="How did you hear about us"
+                        value={referralSource}
+                        onChange={(e) => setReferralSource(e.target.value)}
+                        className="w-full h-10 rounded-full border border-border bg-background px-4 text-xs text-foreground focus:outline-none focus:border-primary"
+                      >
+                        {REFERRAL_SOURCES.map((src) => (
+                          <option key={src.value} value={src.value}>
+                            {src.label}
+                          </option>
+                        ))}
+                      </select>
+
+                      <input
+                        type="text"
+                        value={promoCode}
+                        onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                        placeholder="Promo code"
+                        className="w-full h-10 rounded-full border border-border bg-background px-4 text-xs text-foreground placeholder:text-muted-foreground uppercase focus:outline-none focus:border-primary"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Compact automatic PicturaCAPTCHA */}
+                <SmartCaptcha
                   key={captchaKey}
-                  onVerify={(token) => setCaptchaToken(token)} 
+                  onVerify={(token) => setCaptchaToken(token)}
                 />
 
                 <button
                   type="submit"
                   disabled={loading || !captchaToken || isPasswordBreached}
-                  className="w-full h-10 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="w-full h-12 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {loading ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Sending code...
+                      {copy.sendingCode}
                     </>
                   ) : (
-                    <>
-                      Continue
-                      <ArrowRight className="h-4 w-4" />
-                    </>
+                    copy.continueBtn
                   )}
                 </button>
+              </form>
+            </div>
+          )}
 
-                 {/* Divider */}
-                 <div className="relative my-4">
-                   <div className="absolute inset-0 flex items-center">
-                     <div className="w-full border-t border-border" />
-                   </div>
-                   <div className="relative flex justify-center text-xs">
-                     <span className="bg-card px-3 text-muted-foreground">or continue with</span>
-                   </div>
-                 </div>
+          {/* STEP 3: 6 CIRCULAR OTP INPUTS — MATCHING FISH AUDIO REFERENCE */}
+          {step === 'verification' && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (otpString.length === 6) verifyOTP(otpString)
+              }}
+              className="space-y-7"
+            >
+              <div className="text-center space-y-2">
+                <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-foreground">
+                  {copy.verifyTitle}
+                </h1>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {copy.verifySubtitle}
+                </p>
+                <p className="text-xs font-medium text-foreground pt-1">{email}</p>
+              </div>
 
-                 {/* Social Signup Buttons */}
-                 <div className="grid grid-cols-3 gap-3">
-                   {/* Google Signup Button */}
-                   <a
-                     href="/api/developers/auth/google"
-                     className="h-10 rounded-lg border border-border bg-card text-foreground text-sm font-medium hover:bg-secondary/60 hover:border-primary/40 transition-colors flex items-center justify-center gap-2"
-                   >
-                     <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-                       <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                       <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                       <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-                       <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-                     </svg>
-                     <span className="hidden sm:inline">Google</span>
-                   </a>
-
-                   {/* GitHub Signup Button */}
-                   <a
-                     href="/api/developers/auth/github"
-                     className="h-10 rounded-lg border border-border bg-card text-foreground text-sm font-medium hover:bg-secondary/60 hover:border-primary/40 transition-colors flex items-center justify-center gap-2"
-                   >
-                     <GitHubIcon className="h-4 w-4" />
-                     <span className="hidden sm:inline">GitHub</span>
-                   </a>
-
-                   {/* Apple Signup Button */}
-                   <a
-                     href="/api/developers/auth/apple"
-                     className="h-10 rounded-lg border border-border bg-card text-foreground text-sm font-medium hover:bg-secondary/60 hover:border-primary/40 transition-colors flex items-center justify-center gap-2"
-                   >
-                     <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                       <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
-                     </svg>
-                     <span className="hidden sm:inline">Apple</span>
-                   </a>
-                 </div>
-
-                 <p className="text-center text-sm text-muted-foreground mt-4">
-                   Already have an account?{' '}
-                   <Link href="/developers/login" className="text-primary hover:underline">
-                     Sign in
-                   </Link>
-                 </p>
-               </motion.form>
-            )}
-
-            {/* Verification Step */}
-            {step === 'verification' && (
-              <motion.form
-                onSubmit={handleVerifyOTP}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="space-y-4"
+              {/* 6 Circular OTP Inputs */}
+              <div
+                className="flex items-center justify-center gap-2.5 sm:gap-3"
+                dir="ltr"
               >
-                <div className="text-center p-4 rounded-lg bg-secondary/50 border border-border">
-                  <p className="text-sm text-muted-foreground mb-1">
-                    We sent a 6-digit code to
-                  </p>
-                  <p className="text-sm font-medium text-foreground">{email}</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStep('info')
-                      setOtp('')
-                      setCaptchaToken(null)
-                      setTimer(0)
+                {otpDigits.map((digit, index) => (
+                  <input
+                    key={index}
+                    ref={(el) => {
+                      otpRefs.current[index] = el
                     }}
-                    className="text-xs text-primary hover:underline mt-1"
-                  >
-                    Change email address
-                  </button>
-                  <p className="text-xs text-muted-foreground mt-2">
-                    Can&apos;t find it? Check your spam or junk folder.
-                  </p>
-                </div>
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                    aria-label={`Verification digit ${index + 1}`}
+                    maxLength={6}
+                    value={digit}
+                    disabled={loading}
+                    onChange={(e) => handleOtpChange(index, e.target.value)}
+                    onKeyDown={(e) => handleOtpKeyDown(index, e)}
+                    onPaste={handleOtpPaste}
+                    className={`h-12 w-12 sm:h-[52px] sm:w-[52px] rounded-full border text-center font-mono text-lg font-semibold text-foreground bg-card focus:outline-none transition-colors ${
+                      digit
+                        ? 'border-primary'
+                        : 'border-border focus:border-primary'
+                    }`}
+                  />
+                ))}
+              </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1.5">Verification code</label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      placeholder="000000"
-                      disabled={loading}
-                      className="w-full h-12 px-4 rounded-lg bg-background border border-border text-foreground text-center text-lg tracking-[0.4em] focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-mono disabled:opacity-50"
-                      autoFocus
-                    />
-                    {loading && (
-                      <div className="absolute inset-y-0 right-3 flex items-center">
-                        <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                      </div>
-                    )}
-                  </div>
-                  {otp.length === 6 && loading && (
-                    <p className="text-xs text-muted-foreground mt-2 text-center">Verifying your code...</p>
-                  )}
-                </div>
-
-                {!loading && (
-                  <button
-                    type="submit"
-                    disabled={otp.length !== 6}
-                    className="w-full h-10 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                  >
-                    Verify & Create Account
-                  </button>
+              <button
+                type="submit"
+                disabled={loading || otpString.length !== 6}
+                className="w-full h-12 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Verifying...
+                  </>
+                ) : (
+                  copy.continueBtn
                 )}
+              </button>
 
-                <div className="text-center text-sm text-muted-foreground">
-                  {timer > 0 ? (
-                    <p>
-                      Code expires in{' '}
-                      <span className="font-medium text-foreground">
-                        {Math.floor(timer / 60)}:{(timer % 60).toString().padStart(2, '0')}
-                      </span>
-                    </p>
+              <div className="text-center space-y-2 text-xs text-muted-foreground">
+                <p>
+                  {copy.didNotReceive}{' '}
+                  {resendTimer > 0 ? (
+                    <span className="font-mono tabular-nums font-medium text-foreground">
+                      {copy.resendOtp} ({resendTimer}s)
+                    </span>
                   ) : (
                     <button
                       type="button"
-                      onClick={() => handleSignupStep1({ preventDefault: () => {} } as React.FormEvent)}
-                      className="text-primary hover:underline"
+                      onClick={() => {
+                        setStep('details')
+                        setCaptchaToken(null)
+                        setCaptchaKey((prev) => prev + 1)
+                        toast.info('Confirm security check to resend your code')
+                      }}
+                      className="font-medium text-primary hover:underline"
                     >
-                      Resend code
+                      {copy.resendOtp}
                     </button>
                   )}
-                </div>
-              </motion.form>
-            )}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep('email')
+                    setOtpDigits(['', '', '', '', '', ''])
+                  }}
+                  className="text-muted-foreground hover:text-foreground underline underline-offset-4"
+                >
+                  {copy.changeEmail}
+                </button>
+              </div>
+            </form>
+          )}
 
-            {/* Success Step */}
-            {step === 'complete' && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="space-y-5"
-              >
-                <div className="flex justify-center">
-                  <div className="h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center">
-                    <CheckCircle2 className="h-7 w-7 text-primary" />
-                  </div>
-                </div>
-                
-                <div className="text-center space-y-2">
-                  <h3 className="text-lg font-semibold text-foreground">
-                    Welcome{fullName ? `, ${fullName.split(' ')[0]}` : ''}!
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    Your account is ready. You have <span className="text-primary font-medium">{freeCredits}</span> in free credits.
+          {/* STEP 4: WELCOME & API KEY */}
+          {step === 'complete' && (
+            <div className="space-y-6 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <CheckCircle2 className="h-7 w-7" />
+              </div>
+
+              <div className="space-y-1.5">
+                <h1 className="text-2xl font-semibold text-foreground">
+                  {copy.welcomeTitle}
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  Your account is ready with <span className="font-medium text-primary">{freeCredits}</span> in starter credits.
+                </p>
+                {bonusCredits && (
+                  <p className="text-xs font-medium text-primary">
+                    Bonus applied: +{bonusCredits} promo credits
                   </p>
-                  {bonusCredits && (
-                    <div className="mt-3 p-3 rounded-lg bg-primary/10 border border-primary/20">
-                      <p className="text-sm text-primary font-medium">
-                        Bonus: +{bonusCredits} credits applied!
-                      </p>
-                      {referralSource === 'lablab' && (
-                        <p className="text-xs text-primary/80 mt-1">Thank you for joining from LabLab.ai</p>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {apiKey && (
-                  <div className="p-4 rounded-lg bg-secondary/50 border border-border">
-                    <p className="text-sm text-muted-foreground mb-2">Your API Key</p>
-                    <div className="flex items-center gap-2">
-                      <code className="flex-1 text-xs font-mono text-foreground bg-background p-2.5 rounded border border-border truncate">
-                        {apiKey}
-                      </code>
-                      <button
-                        onClick={copyApiKey}
-                        className="shrink-0 p-2.5 rounded bg-background border border-border text-muted-foreground hover:text-foreground transition-colors"
-                      >
-                        {copiedKey ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
-                      </button>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-2">Save this key securely. It won't be shown again.</p>
-                  </div>
                 )}
+              </div>
 
-                <div className="space-y-2">
-                  <Link
-                    href="/developers/dashboard"
-                    className="block w-full h-10 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors text-center leading-10"
-                  >
-                    Go to Dashboard
-                  </Link>
-                  <Link
-                    href="/api-docs"
-                    className="block w-full h-10 rounded-lg bg-secondary text-foreground text-sm font-medium hover:bg-secondary/80 transition-colors text-center leading-10"
-                  >
-                    View Documentation
-                  </Link>
+              {apiKey && (
+                <div className="rounded-2xl border border-border bg-card p-4 text-left space-y-2">
+                  <p className="text-xs font-medium text-muted-foreground">Your API Key</p>
+                  <div className="flex items-center gap-2">
+                    <code className="flex-1 rounded-xl border border-border bg-background px-3 py-2 font-mono text-xs text-foreground truncate">
+                      {apiKey}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={copyApiKey}
+                      aria-label="Copy API key"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-background text-foreground hover:bg-secondary"
+                    >
+                      {copiedKey ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
+                    </button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Save this key securely now — it will not be shown again.
+                  </p>
                 </div>
-              </motion.div>
-            )}
-          </motion.div>
+              )}
+
+              <div className="space-y-2.5">
+                <Link
+                  href="/developers/dashboard"
+                  className="flex w-full h-12 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
+                >
+                  {copy.goToDashboard}
+                </Link>
+                <Link
+                  href="/voice-studio"
+                  className="flex w-full h-12 items-center justify-center rounded-full border border-border bg-card text-foreground text-sm font-medium hover:bg-secondary transition-colors"
+                >
+                  {copy.openVoiceStudio}
+                </Link>
+              </div>
+            </div>
+          )}
         </div>
       </main>
-      <Footer />
-    </>
+
+      {/* Quiet Legal Footer */}
+      <footer className="w-full px-5 py-6 text-center text-xs text-muted-foreground">
+        {copy.termsPrefix}{' '}
+        <Link href="/terms" className="underline underline-offset-4 hover:text-foreground">
+          {copy.termsLink}
+        </Link>{' '}
+        {copy.andWord}{' '}
+        <Link href="/privacy" className="underline underline-offset-4 hover:text-foreground">
+          {copy.privacyLink}
+        </Link>
+        .
+      </footer>
+    </div>
   )
 }

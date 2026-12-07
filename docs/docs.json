@@ -1,0 +1,112 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "almond",
+  "name": "Pictura Docs",
+  "description": "Developer documentation for Pictura Image Generation, Voice (Fish Audio S3 Pro), Audio, and PicturaCAPTCHA APIs.",
+  "colors": {
+    "primary": "#C87941",
+    "light": "#D8915C",
+    "dark": "#A0522D"
+  },
+  "background": {
+    "color": {
+      "light": "#FAF8F5",
+      "dark": "#161311"
+    }
+  },
+  "favicon": "/favicon.svg",
+  "navbar": {
+    "links": [
+      {
+        "label": "Playground",
+        "href": "https://picturaai.sbs/developers/playground"
+      },
+      {
+        "label": "Voice Studio",
+        "href": "https://picturaai.sbs/voice"
+      }
+    ],
+    "primary": {
+      "type": "button",
+      "label": "Dashboard",
+      "href": "https://picturaai.sbs/developers/dashboard"
+    }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guides",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "index",
+              "quickstart",
+              "authentication"
+            ]
+          },
+          {
+            "group": "Platform Capabilities",
+            "pages": [
+              "models",
+              "voice-api",
+              "captcha"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api-reference/introduction",
+              "api-reference/errors"
+            ]
+          },
+          {
+            "group": "Image & Batch",
+            "pages": [
+              "api-reference/endpoint/generate",
+              "api-reference/endpoint/batch"
+            ]
+          },
+          {
+            "group": "Voice (Fish Audio)",
+            "pages": [
+              "api-reference/endpoint/voice-tts",
+              "api-reference/endpoint/voice-clone",
+              "api-reference/endpoint/voice-stt"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "api": {
+    "openapi": "api-reference/openapi.json",
+    "playground": {
+      "display": "interactive"
+    }
+  },
+  "contextual": {
+    "display": "header",
+    "options": [
+      "copy",
+      "view",
+      "chatgpt",
+      "claude",
+      "perplexity",
+      "mcp",
+      "cursor",
+      "vscode",
+      "download-spec"
+    ]
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/imooglelabs/pictura"
+    }
+  }
+}

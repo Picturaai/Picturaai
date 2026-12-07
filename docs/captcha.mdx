@@ -1,0 +1,15 @@
+---
+title: "PicturaCAPTCHA"
+description: "Drop-in privacy-first bot protection with automatic verification and replay protection."
+---
+
+PicturaCAPTCHA verifies human visitors automatically without frustrating image grids.
+
+<Steps>
+  <Step title="Render the widget on your form">
+    Include `<SmartCaptcha onVerify={(token) => setToken(token)} />` inside your signup, login, or submission form.
+  </Step>
+  <Step title="Verify and consume the token server-side">
+    Pass `captchaToken` in your POST payload and validate it once on your server with `verifyAndConsumeCaptchaToken(token)` to prevent replay attacks.
+  </Step>
+</Steps>

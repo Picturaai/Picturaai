@@ -1,0 +1,128 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  validateTtsPayload,
+  buildFishTtsRequest,
+  insertEmotionTag,
+  validateAudioUpload,
+  formatDuration,
+  normalizeFishModelsResponse,
+  stripEmotionTagsForBrowserSpeech,
+  CURATED_VOICE_PERSONAS,
+  MAX_AUDIO_UPLOAD_BYTES,
+} from './fish-audio'
+
+test('validateTtsPayload rejects empty text and clamps speed/volume safely', () => {
+  const empty = validateTtsPayload({ text: '   ' })
+  assert.equal(empty.ok, false)
+
+  const valid = validateTtsPayload({
+    text: 'Hello Pictura Voice',
+    model: 's3-pro',
+    format: 'wav',
+    speed: 3.5,
+    volume: -40,
+    referenceId: 'voice_abc_123',
+  })
+  assert.equal(valid.ok, true)
+  if (valid.ok) {
+    assert.equal(valid.data.model, 's3-pro')
+    assert.equal(valid.data.format, 'wav')
+    assert.equal(valid.data.speed, 2.0)
+    assert.equal(valid.data.volume, -20)
+    assert.equal(valid.data.referenceId, 'voice_abc_123')
+  }
+})
+
+test('validateTtsPayload sanitizes unknown models and invalid referenceId', () => {
+  const res = validateTtsPayload({
+    text: 'Testing fallback model',
+    model: 'unknown-model',
+    referenceId: '../etc/passwd',
+  })
+  assert.equal(res.ok, true)
+  if (res.ok) {
+    assert.equal(res.data.model, 's3-pro')
+    assert.equal(res.data.referenceId, undefined)
+  }
+})
+
+test('buildFishTtsRequest puts model in header and Bearer token in Authorization', () => {
+  const built = buildFishTtsRequest(
+    {
+      text: 'Natural voice test',
+      referenceId: 'ref_98765',
+      model: 's3-pro',
+      format: 'mp3',
+      speed: 1.05,
+      volume: 0,
+      latency: 'normal',
+    },
+    'test-key-123'
+  )
+
+  assert.equal(built.url, 'https://api.fish.audio/v1/tts')
+  assert.equal(built.headers.Authorization, 'Bearer test-key-123')
+  assert.equal(built.headers.model, 's3-pro')
+  assert.equal(built.body.reference_id, 'ref_98765')
+  assert.equal(built.body.format, 'mp3')
+})
+
+test('insertEmotionTag appends or inserts at cursor with clean spacing', () => {
+  assert.equal(insertEmotionTag('Hello world', '(excited)'), 'Hello world (excited) ')
+  assert.equal(insertEmotionTag('Hello world', '(whisper)', 5), 'Hello (whisper) world')
+})
+
+test('validateAudioUpload accepts valid audio and rejects oversized or invalid files', () => {
+  const ok = validateAudioUpload({ size: 2048, type: 'audio/mpeg', name: 'my voice.mp3' })
+  assert.equal(ok.ok, true)
+  if (ok.ok) {
+    assert.equal(ok.data.safeName, 'my_voice.mp3')
+  }
+
+  const tooBig = validateAudioUpload({
+    size: MAX_AUDIO_UPLOAD_BYTES + 1,
+    type: 'audio/wav',
+    name: 'huge.wav',
+  })
+  assert.equal(tooBig.ok, false)
+
+  const badMime = validateAudioUpload({
+    size: 512,
+    type: 'application/x-msdownload',
+    name: 'script.exe',
+  })
+  assert.equal(badMime.ok, false)
+})
+
+test('formatDuration and stripEmotionTagsForBrowserSpeech work deterministically', () => {
+  assert.equal(formatDuration(0), '0:00')
+  assert.equal(formatDuration(65.9), '1:05')
+  assert.equal(formatDuration(-5), '0:00')
+  assert.equal(
+    stripEmotionTagsForBrowserSpeech('Hello (excited) there (whisper) friend.'),
+    'Hello there friend.'
+  )
+})
+
+test('normalizeFishModelsResponse maps Fish Audio items and curated personas all have portraits', () => {
+  assert.equal(CURATED_VOICE_PERSONAS.length, 6)
+  for (const persona of CURATED_VOICE_PERSONAS) {
+    assert.ok(persona.avatar.startsWith('/images/voice/'))
+  }
+
+  const normalized = normalizeFishModelsResponse({
+    items: [
+      {
+        _id: 'abc12345',
+        title: 'Warm Narrator',
+        description: 'Clear warm studio narration',
+        tags: ['Warm', 'Calm'],
+        languages: ['en', 'fr'],
+      },
+    ],
+  })
+  assert.equal(normalized.length, 1)
+  assert.equal(normalized[0].referenceId, 'abc12345')
+  assert.equal(normalized[0].source, 'fish-audio')
+})

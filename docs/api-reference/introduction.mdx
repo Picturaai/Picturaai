@@ -1,0 +1,17 @@
+---
+title: "API Introduction"
+description: "Conventions, rate limits, and credit multipliers for Pictura REST v1."
+---
+
+All Pictura API endpoints accept and return JSON (except binary audio streams from `POST /api/voice/tts` and multipart uploads on `/api/voice/clone` and `/api/voice/stt`).
+
+## Credit Multipliers
+
+| Endpoint | Operation | Multiplier | USD | NGN |
+| --- | --- | --- | --- | --- |
+| `POST /api/v1/generate` | Single image generation | 1.0× | $0.01 | ₦5.00 |
+| `POST /api/v1/batch` | Batch image generation | 1.0× / image | $0.01 | ₦5.00 |
+| `POST /api/v1/audio/generate` | PicturaSound v1 track | 2.0× | $0.02 | ₦10.00 |
+| `POST /api/v1/upscale` | 2×–4× super-resolution | 0.5× | $0.005 | ₦2.50 |
+| `POST /api/v1/remove-background` | Transparent PNG cutout | 0.5× | $0.005 | ₦2.50 |
+| `POST /api/v1/enhance-prompt` | Prompt expansion | 0.1× | $0.001 | ₦0.50 |

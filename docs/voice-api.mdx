@@ -1,0 +1,22 @@
+---
+title: "Voice API (Fish Audio)"
+description: "Synthesize expressive speech, clone voices in 15 seconds, and transcribe audio using Fish Audio S3 Pro."
+---
+
+Pictura Voice connects directly to the **Fish Audio REST API** (`https://api.fish.audio`) via server-side Next.js route handlers so your `FISH_AUDIO_API_KEY` stays protected on the server.
+
+## Capabilities
+
+- **Text to Speech (`POST /api/voice/tts`)** — Uses Fish Audio `s3-pro`, `s2.1-pro`, or `s1` via the `model` header with sub-150ms TTFB streaming support.
+- **Instant Voice Cloning (`POST /api/voice/clone`)** — Upload or record 15–30 seconds of clean speech to generate a private reusable `referenceId`.
+- **Speech to Text (`POST /api/voice/stt`)** — Powered by Fish Audio `transcribe-2-pro` for accurate punctuation and timestamped segments.
+
+## Inline Emotion & Delivery Tags
+
+Control cadence and vocal delivery right inside your script string:
+
+```text
+Welcome to Pictura Voice. (excited) Every subtle pause comes through naturally — (whisper) even when you lower your voice.
+```
+
+Supported inline expressions include `(happy)`, `(calm)`, `(excited)`, `(empathetic)`, `(whisper)`, `(dramatic)`, `(sigh)`, and `(laughing)`.

@@ -1,0 +1,201 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Pictura API",
+    "version": "1.0.0",
+    "description": "REST API for Pictura image generation, batch jobs, prompt enhancement, upscaling, background removal, and Fish Audio-powered voice synthesis, voice cloning, and transcription."
+  },
+  "servers": [
+    {
+      "url": "https://picturaai.sbs",
+      "description": "Production API"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "API Key (pic_...)"
+      }
+    }
+  },
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/v1/generate": {
+      "post": {
+        "summary": "Generate Image",
+        "description": "Generate a high-resolution image from a natural-language prompt using pi-1.5-turbo, pi-1.0, qwen-image-2.0-pro, or alibaba.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["prompt"],
+                "properties": {
+                  "prompt": { "type": "string", "maxLength": 2000, "example": "Warm travertine courtyard pavilion at golden hour, architectural photography" },
+                  "model": { "type": "string", "enum": ["pi-1.5-turbo", "pi-1.0", "qwen-image-2.0-pro", "alibaba"], "default": "pi-1.5-turbo" },
+                  "size": { "type": "string", "example": "1024x1024" },
+                  "width": { "type": "integer", "minimum": 256, "maximum": 2048, "default": 1024 },
+                  "height": { "type": "integer", "minimum": 256, "maximum": 2048, "default": 1024 },
+                  "style": { "type": "string", "example": "photorealistic" },
+                  "negative_prompt": { "type": "string", "example": "blurry, watermark, distorted text" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Generated image metadata and CDN URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "id": { "type": "string" },
+                    "url": { "type": "string", "format": "uri" },
+                    "model": { "type": "string" },
+                    "width": { "type": "integer" },
+                    "height": { "type": "integer" },
+                    "credits_used": { "type": "number" },
+                    "credits_remaining": { "type": "number" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batch": {
+      "post": {
+        "summary": "Create Batch Job",
+        "description": "Queue multiple image prompts in one asynchronous batch job. Free: up to 10 prompts, Pro: 20, Enterprise: 50.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["prompts"],
+                "properties": {
+                  "prompts": { "type": "array", "items": { "type": "string" } },
+                  "model": { "type": "string", "default": "pi-1.5-turbo" },
+                  "size": { "type": "string", "default": "1024x1024" },
+                  "style": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Batch job created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "jobId": { "type": "string" },
+                    "status": { "type": "string" },
+                    "status_url": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/voice/tts": {
+      "post": {
+        "summary": "Text to Speech (Fish Audio S3 Pro)",
+        "description": "Synthesize expressive, emotionally controllable speech using Fish Audio S3 Pro, S2.1 Pro, or S1. Supports inline tags such as (happy), (calm), (excited), and (whisper).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["text"],
+                "properties": {
+                  "text": { "type": "string", "maxLength": 4000, "example": "Welcome to Pictura Voice. (excited) Every pause and breath comes through naturally." },
+                  "referenceId": { "type": "string", "description": "Optional Fish Audio voice model ID or cloned voice reference." },
+                  "model": { "type": "string", "enum": ["s3-pro", "s2.1-pro", "s1"], "default": "s3-pro" },
+                  "format": { "type": "string", "enum": ["mp3", "wav", "opus"], "default": "mp3" },
+                  "speed": { "type": "number", "minimum": 0.5, "maximum": 2.0, "default": 1.0 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Binary audio stream (audio/mpeg, audio/wav, or audio/ogg)"
+          }
+        }
+      }
+    },
+    "/api/voice/clone": {
+      "post": {
+        "summary": "Instant Voice Cloning",
+        "description": "Upload a clean 15–30 second audio sample to create a reusable private Fish Audio voice reference ID.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["title", "voice"],
+                "properties": {
+                  "title": { "type": "string", "example": "Studio Narrator" },
+                  "description": { "type": "string", "example": "Warm conversational narrator voice" },
+                  "voice": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cloned voice metadata and referenceId"
+          }
+        }
+      }
+    },
+    "/api/voice/stt": {
+      "post": {
+        "summary": "Speech to Text (Transcribe 2 Pro)",
+        "description": "Transcribe audio recordings up to 15 MB with accurate punctuation and timestamps via Fish Audio Transcribe 2 Pro.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["audio"],
+                "properties": {
+                  "audio": { "type": "string", "format": "binary" },
+                  "language": { "type": "string", "example": "en" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Structured JSON transcript with segments and timestamps"
+          }
+        }
+      }
+    }
+  }
+}

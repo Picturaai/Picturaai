@@ -1,0 +1,77 @@
+---
+title: "Quickstart"
+description: "Make your first Pictura API request in under two minutes."
+---
+
+<Steps>
+  <Step title="Create your developer account">
+    Sign up at [picturaai.sbs/developers/signup](https://picturaai.sbs/developers/signup) to receive your starter credits and generate an API key starting with `pic_`.
+  </Step>
+  <Step title="Store your key in server environment variables">
+    Never embed API keys in client-side bundles. Save your key in `.env.local`:
+
+    ```bash
+    PICTURA_API_KEY=pic_live_xxxxxxxxxxxxxxxx
+    FISH_AUDIO_API_KEY=your_fish_audio_api_key
+    ```
+  </Step>
+  <Step title="Generate your first image">
+    Send a `POST` request to `/api/v1/generate` using any HTTP client:
+
+    <CodeGroup>
+    ```bash cURL
+    curl -X POST "https://picturaai.sbs/api/v1/generate" \
+      -H "Authorization: Bearer $PICTURA_API_KEY" \
+      -H "Content-Type: application/json" \
+      -d '{
+        "model": "pi-1.5-turbo",
+        "prompt": "Warm travertine courtyard pavilion at golden hour, architectural photography",
+        "size": "1024x1024",
+        "style": "photorealistic"
+      }'
+    ```
+
+    ```typescript Next.js Route Handler
+    import { NextResponse } from "next/server";
+
+    export async function POST(req: Request) {
+      const { prompt } = await req.json();
+
+      const res = await fetch("https://picturaai.sbs/api/v1/generate", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.PICTURA_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "pi-1.5-turbo",
+          prompt,
+          size: "1024x1024",
+        }),
+      });
+
+      return NextResponse.json(await res.json(), { status: res.status });
+    }
+    ```
+
+    ```python Python
+    import os
+    import requests
+
+    response = requests.post(
+        "https://picturaai.sbs/api/v1/generate",
+        headers={
+            "Authorization": f"Bearer {os.environ['PICTURA_API_KEY']}",
+            "Content-Type": "application/json",
+        },
+        json={
+            "model": "pi-1.5-turbo",
+            "prompt": "Warm travertine courtyard pavilion at golden hour, architectural photography",
+            "size": "1024x1024",
+        },
+    )
+    print(response.json()["url"])
+    ```
+    </CodeGroup>
+  </Step>
+</Steps>

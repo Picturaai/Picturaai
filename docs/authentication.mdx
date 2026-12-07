@@ -1,0 +1,27 @@
+---
+title: "Authentication"
+description: "Authenticate requests securely with Pictura Bearer API keys and server-side Fish Audio credentials."
+---
+
+All generation, batch, and utility endpoints authenticate via a Bearer token in the `Authorization` HTTP header.
+
+```http
+Authorization: Bearer pic_your_api_key
+```
+
+## Public vs. Protected Endpoints
+
+| Endpoint | Authentication | Notes |
+| --- | --- | --- |
+| `GET /api/v1/models` | Public | Returns model catalog and pricing |
+| `POST /api/v1/generate` | Bearer required | 1 credit per image |
+| `POST /api/v1/batch` | Bearer required | 1 credit per completed image |
+| `POST /api/voice/tts` | Server `FISH_AUDIO_API_KEY` | Proxied safely through Next.js route |
+
+<Warning>
+  Never prefix private API keys with `NEXT_PUBLIC_` or call Pictura directly from browser JavaScript with your secret key. Always proxy requests through a server route handler.
+</Warning>
+
+## Rotating Keys
+
+You can create multiple scoped keys, monitor per-key usage, and revoke compromised credentials immediately inside the [Developer Dashboard](https://picturaai.sbs/developers/dashboard).

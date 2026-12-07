@@ -1,0 +1,25 @@
+---
+title: "Errors & Status Codes"
+description: "Standardized JSON error payloads and resolution steps."
+---
+
+Every non-2xx API response returns a predictable error object:
+
+```json
+{
+  "success": false,
+  "error": "Insufficient credits",
+  "code": "insufficient_credits",
+  "required": 0.01,
+  "available": 0,
+  "currency": "USD"
+}
+```
+
+| HTTP Status | Error Code | Resolution |
+| --- | --- | --- |
+| `400` | `missing_prompt` / `invalid_dimensions` | Validate prompt length (1–2,000 chars) and pixel dimensions (256–2048). |
+| `401` | `unauthorized` / `invalid_key` | Verify `Authorization: Bearer pic_...` header with an active key. |
+| `402` | `insufficient_credits` | Top up credits in your Developer Dashboard. |
+| `429` | `rate_limited` | Wait for the `retryAfterSec` cooldown and retry with backoff. |
+| `502` | `provider_failed` | Retry with exponential backoff; failed runs never deduct credits. |
