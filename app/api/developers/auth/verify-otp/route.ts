@@ -3,22 +3,11 @@ import { sendWelcomeEmail, generateToken, hashApiKey } from '@/lib/email'
 import { sql } from '@/lib/db'
 import { buildDeveloperSessionCookieOptions, DEVELOPER_SESSION_COOKIE } from '@/lib/developer-auth'
 import { checkRateLimit, getClientIp } from '@/lib/security-utils'
-
-// Free credits for developers to start building
-const CURRENCY_CREDITS: Record<string, number> = {
-  NGN: 1000,   // ₦1,000 free credits
-  USD: 2,      // $2 free credits
-  GBP: 1.60,   // £1.60 free credits
-  EUR: 1.80,   // €1.80 free credits
-  CAD: 2.60,   // C$2.60 free credits
-  AUD: 3,      // A$3 free credits
-  INR: 168,    // ₹168 free credits
-  ZAR: 38,     // R38 free credits
-  KES: 258,    // KSh258 free credits
-  GHS: 24,     // GH₵24 free credits
-  JPY: 300,    // ¥300 free credits
-  BRL: 10,     // R$10 free credits
-}
+import {
+  STARTER_CREDITS_USD,
+  getStarterCreditsFormatted,
+  getStarterCreditsLocal,
+} from '@/lib/pricing'
 
 export async function POST(req: NextRequest) {
   try {
@@ -58,10 +47,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Email already registered' }, { status: 400 })
     }
 
-    // Get credits for currency (100 free images equivalent)
+    // Grant $15 USD equivalent starter credits accurately converted to the developer's currency
     const currency = record.currency || 'USD'
-    const baseCredits = Number(CURRENCY_CREDITS[currency] || CURRENCY_CREDITS['USD'])
-    const credits = Number.isFinite(baseCredits) ? baseCredits : Number(CURRENCY_CREDITS['USD'])
+    const baseCredits = getStarterCreditsLocal(currency)
+    const credits = Number.isFinite(baseCredits) ? baseCredits : STARTER_CREDITS_USD
+    const formattedStarterCredits = getStarterCreditsFormatted(currency)
     let bonusCredits = 0
     let promoCodeUsed = ''
 
@@ -188,7 +178,7 @@ export async function POST(req: NextRequest) {
         ${dev.id},
         'signup_bonus',
         ${credits},
-        'Welcome bonus - 100 free images to get started',
+        ${`Welcome bonus - ${formattedStarterCredits} ($${STARTER_CREDITS_USD} starter credits)`},
         ${credits}
       )
     `

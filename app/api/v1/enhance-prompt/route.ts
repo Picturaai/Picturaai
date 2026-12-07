@@ -5,12 +5,12 @@ import {
   recordApiUsage,
 } from '@/lib/api-key-auth'
 import {
-  COST_PER_IMAGE_USD,
   apiV1Error,
   apiV1Json,
   apiV1OptionsResponse,
   enhancePromptFallback,
-  getCreditCost,
+  getUtilityCreditCost,
+  getUtilityUsdCost,
   parseJsonBody,
 } from '@/lib/api-v1-utils'
 import { chatCompletion, type ChatProvider } from '@/lib/llm'
@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
 
     const resolvedStyle = typeof style === 'string' && style.trim() ? style.trim() : undefined
 
-    const creditCost = getCreditCost(auth.context.currency, 0.1)
+    const creditCost = getUtilityCreditCost('enhance-prompt', auth.context.currency, 1)
     const noCredits = insufficientCredits(auth.context, creditCost, true)
     if (noCredits) return noCredits
 
@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
       endpoint: '/v1/enhance-prompt',
       model: 'prompt-enhancer',
       creditsUsed: creditCost,
-      usdEquivalent: Number((COST_PER_IMAGE_USD * 0.1).toFixed(4)),
+      usdEquivalent: getUtilityUsdCost('enhance-prompt', 1),
       generationTimeMs,
       promptLength: trimmedPrompt.length,
       description: `Enhance prompt: ${trimmedPrompt.slice(0, 50)}`,

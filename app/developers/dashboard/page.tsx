@@ -14,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { LogoutModal } from '@/components/pictura/auth-modals'
 import {
   Home,
   KeyRound,
@@ -194,10 +195,10 @@ const RECOMMENDED_MODELS = [
     featured: false,
   },
   {
-    id: 'qwen-image-2.0-pro',
+    id: 'pi-2.0-pro',
     badgeTop: '2.0',
     badgeBottom: 'pro',
-    name: 'Qwen Image 2.0 Pro',
+    name: 'Pictura pi-2.0 Pro',
     description:
       'High-detail visual reasoning model tuned for crisp typography, product shots, and architectural precision.',
     tag: 'New',
@@ -322,6 +323,8 @@ export default function DeveloperDashboard() {
   const [pendingPaymentUrl, setPendingPaymentUrl] = useState<string | null>(null)
   const [showDeleteAccountDialog, setShowDeleteAccountDialog] = useState(false)
   const [deletingAccount, setDeletingAccount] = useState(false)
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
 
   const openCreateKeyModal = () => {
     setKeyForm(DEFAULT_KEY_FORM)
@@ -527,7 +530,12 @@ export default function DeveloperDashboard() {
     }
   }
 
-  const handleLogout = async () => {
+  const handleLogout = () => {
+    setLogoutModalOpen(true)
+  }
+
+  const executeLogout = async () => {
+    setLoggingOut(true)
     try {
       const localToken = localStorage.getItem('pictura_session')
       const headers: HeadersInit = {}
@@ -2541,6 +2549,13 @@ export default function DeveloperDashboard() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <LogoutModal
+        open={logoutModalOpen}
+        onCancel={() => setLogoutModalOpen(false)}
+        onConfirm={executeLogout}
+        loading={loggingOut}
+      />
     </div>
   )
 }

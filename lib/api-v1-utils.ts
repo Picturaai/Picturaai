@@ -1,26 +1,39 @@
 import { NextResponse } from 'next/server'
+import {
+  MODEL_PRICES_USD,
+  STARTER_CREDITS_USD,
+  UTILITY_PRICES_USD,
+  convertUsdToLocal,
+  getModelLocalPrice,
+  getModelLocalPriceMap,
+  getModelUsdPrice,
+  getUtilityLocalPrice,
+  type UtilityOperation,
+} from './pricing'
 
-export const COST_PER_IMAGE_USD = 0.01
+/** Base unit reference price (Pictura pi-1.0 = $0.10 USD) */
+export const COST_PER_IMAGE_USD = MODEL_PRICES_USD['pi-1.0']
 
-export const API_V1_LOCAL_PRICES: Record<string, number> = {
-  USD: 0.01,
-  NGN: 5,
-  GBP: 0.008,
-  EUR: 0.009,
-  CAD: 0.013,
-  AUD: 0.015,
-  ZAR: 0.19,
-  KES: 1.29,
-  GHS: 0.12,
-  INR: 0.84,
-  JPY: 1.5,
-  BRL: 0.05,
+/** Local currency price table for the base pi-1.0 model ($0.10 USD equivalent) */
+export const API_V1_LOCAL_PRICES: Record<string, number> = getModelLocalPriceMap('pi-1.0')
+
+/** Local currency price tables per model */
+export const API_V1_MODEL_LOCAL_PRICES: Record<string, Record<string, number>> = {
+  'pi-1.0': getModelLocalPriceMap('pi-1.0'),
+  'pi-1.5-turbo': getModelLocalPriceMap('pi-1.5-turbo'),
+  'pi-2.0-pro': getModelLocalPriceMap('pi-2.0-pro'),
+  'pi-atelier': getModelLocalPriceMap('pi-atelier'),
+  'picturagen-v2.5': getModelLocalPriceMap('picturagen-v2.5'),
+  'picturasound-v1': getModelLocalPriceMap('picturasound-v1'),
 }
+
+export { MODEL_PRICES_USD, STARTER_CREDITS_USD, UTILITY_PRICES_USD }
 
 export interface ApiModelDefinition {
   id: string
   name: string
   description: string
+  priceUsd: number
   creditCost: number
   defaultSize: string
   minDimension: number
@@ -33,8 +46,9 @@ export const API_V1_MODELS: readonly ApiModelDefinition[] = [
   {
     id: 'pi-1.5-turbo',
     name: 'Pictura 1.5 Turbo',
-    description: 'Fast, high-detail image generation with automatic multi-provider failover',
-    creditCost: 1,
+    description: 'Fast, high-detail image generation with automatic multi-provider failover ($0.30 / image)',
+    priceUsd: MODEL_PRICES_USD['pi-1.5-turbo'],
+    creditCost: 3,
     defaultSize: '1024x1024',
     minDimension: 256,
     maxDimension: 2048,
@@ -44,7 +58,8 @@ export const API_V1_MODELS: readonly ApiModelDefinition[] = [
   {
     id: 'pi-1.0',
     name: 'Pictura 1.0',
-    description: 'Balanced image generation model optimized for consistent compositions',
+    description: 'Balanced foundational image generation model optimized for consistent compositions ($0.10 / image)',
+    priceUsd: MODEL_PRICES_USD['pi-1.0'],
     creditCost: 1,
     defaultSize: '1024x1024',
     minDimension: 256,
@@ -53,31 +68,34 @@ export const API_V1_MODELS: readonly ApiModelDefinition[] = [
     recommended: false,
   },
   {
-    id: 'qwen-image-2.0-pro',
-    name: 'Qwen Image 2.0 Pro',
-    description: 'High-fidelity Wan/Qwen image synthesis with automatic failover',
-    creditCost: 1,
+    id: 'pi-2.0-pro',
+    name: 'Pictura pi-2.0 Pro',
+    description: 'High-precision visual reasoning model tuned for crisp typography, studio packaging, and architectural detail ($0.40 / image)',
+    priceUsd: MODEL_PRICES_USD['pi-2.0-pro'],
+    creditCost: 4,
     defaultSize: '1024x1024',
     minDimension: 256,
     maxDimension: 2048,
     capabilities: ['text-to-image', 'photorealism', 'typography'],
-    recommended: false,
+    recommended: true,
   },
   {
-    id: 'alibaba',
-    name: 'Alibaba Wan Studio',
-    description: 'Alibaba Cloud DashScope Wan text-to-image synthesis',
-    creditCost: 1,
+    id: 'pi-atelier',
+    name: 'Pictura Atelier',
+    description: 'Expressive editorial and painterly synthesis model tuned for book covers, concept art, and rich color palettes ($0.30 / image)',
+    priceUsd: MODEL_PRICES_USD['pi-atelier'],
+    creditCost: 3,
     defaultSize: '1024x1024',
     minDimension: 256,
     maxDimension: 2048,
-    capabilities: ['text-to-image', 'artistic'],
+    capabilities: ['text-to-image', 'artistic', 'editorial'],
     recommended: false,
   },
   {
     id: 'picturasound-v1',
     name: 'PicturaSound v1 (Beta)',
-    description: 'Text-to-audio music & vocal synthesis producing 44.1 kHz stereo tracks from natural prompts',
+    description: 'Text-to-audio music & vocal synthesis producing 44.1 kHz stereo tracks from natural prompts ($0.20 / track)',
+    priceUsd: MODEL_PRICES_USD['picturasound-v1'],
     creditCost: 2,
     defaultSize: '44.1kHz-stereo',
     minDimension: 0,
@@ -167,9 +185,31 @@ export function parseBearerApiKey(authHeader: string | null | undefined): string
 }
 
 export function getCreditCost(currency: string | null | undefined, multiplier = 1): number {
-  const code = (currency || 'USD').toUpperCase()
-  const unitPrice = API_V1_LOCAL_PRICES[code] ?? COST_PER_IMAGE_USD
-  return Number((unitPrice * multiplier).toFixed(4))
+  return convertUsdToLocal(COST_PER_IMAGE_USD * multiplier, currency)
+}
+
+export function getModelUsdCost(modelId: string | null | undefined, count = 1): number {
+  return Number((getModelUsdPrice(modelId) * count).toFixed(4))
+}
+
+export function getModelCreditCost(
+  modelId: string | null | undefined,
+  currency: string | null | undefined,
+  count = 1
+): number {
+  return getModelLocalPrice(modelId, currency, count)
+}
+
+export function getUtilityUsdCost(operation: UtilityOperation, count = 1): number {
+  return Number((UTILITY_PRICES_USD[operation] * count).toFixed(4))
+}
+
+export function getUtilityCreditCost(
+  operation: UtilityOperation,
+  currency: string | null | undefined,
+  count = 1
+): number {
+  return getUtilityLocalPrice(operation, currency, count)
 }
 
 export type DimensionParseResult =

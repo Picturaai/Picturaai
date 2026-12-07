@@ -363,8 +363,8 @@ export async function POST(request: Request) {
 
     if (!allowLegacyFallback) {
       const configHint = !hasAlibabaKey
-        ? 'No Alibaba provider key found. Add ALIBABA_API_KEY/DASHSCOPE_API_KEY.'
-        : 'Alibaba provider returned no usable image output and internal fallback also failed.'
+        ? 'Pictura image-to-image engine is not configured on this server.'
+        : 'Pictura image synthesis engine returned no usable output. Please retry with a different prompt.'
       return NextResponse.json(
         { error: 'Image transformation failed. Please try a different prompt or source image.', details: configHint },
         { status: 500 }
@@ -401,8 +401,8 @@ export async function POST(request: Request) {
 
     if (!generatedImageUrl) {
       const configHint = !apiKey && !hasAlibabaKey
-        ? 'No provider key found. Add ZYLABS_API_KEY or ALIBABA_API_KEY/DASHSCOPE_API_KEY.'
-        : 'Providers returned no usable image output. Please retry with a clearer prompt and a high-quality image. Edit-route fallback also returned no result.'
+        ? 'Pictura image transformation engine is not configured on this server.'
+        : 'Pictura synthesis engine returned no usable output. Please retry with a clearer prompt and a high-quality image.'
       return NextResponse.json(
         { error: 'Image transformation failed. Please try a different prompt or image.', details: configHint, fallbackUsed: allowLegacyFallback },
         { status: 500 }

@@ -1,0 +1,40 @@
+---
+title: "SDKs & Integration Guides"
+description: "Drop-in TypeScript, Python, Go, and Next.js integration patterns for Pictura APIs."
+---
+
+Pictura speaks standard REST + JSON and binary audio/MP4 streams, so you can integrate cleanly in any language with zero heavy runtime dependencies.
+
+## Next.js App Router Helper
+
+```typescript
+export async function generatePicturaImage(prompt: string, model = 'pi-1.5-turbo') {
+  const res = await fetch('https://picturaai.sbs/api/v1/generate', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.PICTURA_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ prompt, model, size: '1024x1024' }),
+  })
+  if (!res.ok) throw new Error(`Pictura API error: ${res.status}`)
+  return res.json()
+}
+```
+
+## Python Async Client
+
+```python
+import os
+import requests
+
+def synthesize_voice(text: str, reference_id: str | None = None) -> bytes:
+    res = requests.post(
+        "https://picturaai.sbs/api/voice/tts",
+        headers={"Authorization": f"Bearer {os.environ['PICTURA_API_KEY']}"},
+        json={"text": text, "referenceId": reference_id, "model": "s3-pro", "format": "mp3"},
+        timeout=60,
+    )
+    res.raise_for_status()
+    return res.content
+```

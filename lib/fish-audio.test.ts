@@ -8,6 +8,7 @@ import {
   formatDuration,
   normalizeFishModelsResponse,
   stripEmotionTagsForBrowserSpeech,
+  getModelFallbackChain,
   CURATED_VOICE_PERSONAS,
   MAX_AUDIO_UPLOAD_BYTES,
 } from './fish-audio'
@@ -124,10 +125,27 @@ test('normalizeFishModelsResponse maps upstream voice items and curated personas
         description: 'Clear warm studio narration',
         tags: ['Warm', 'Calm'],
         languages: ['en', 'fr'],
+        samples: [{ text: 'Studio narration sample line.', audio: 'https://cdn.example.com/sample.mp3' }],
       },
     ],
   })
   assert.equal(normalized.length, 1)
   assert.equal(normalized[0].referenceId, 'abc12345')
+  assert.equal(normalized[0].sampleAudioUrl, 'https://cdn.example.com/sample.mp3')
   assert.equal(normalized[0].source, 'fish-audio')
 })
+
+test('getModelFallbackChain prioritizes requested model then free/fallback studio models without duplicates', () => {
+  const s3Chain = getModelFallbackChain('s3-pro')
+  assert.equal(s3Chain[0], 's3-pro')
+  assert.ok(s3Chain.includes('s3-pro-free'))
+  assert.ok(s3Chain.includes('s2.1-pro-free'))
+  assert.ok(s3Chain.includes('s1'))
+  assert.equal(new Set(s3Chain).size, s3Chain.length)
+
+  const s1Chain = getModelFallbackChain('s1')
+  assert.equal(s1Chain[0], 's1')
+  assert.equal(new Set(s1Chain).size, s1Chain.length)
+})
+
+

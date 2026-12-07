@@ -1,27 +1,25 @@
 ---
-title: "Models Guide"
-description: "Detailed specifications for every Pictura image and audio generation model."
+title: "Models"
+description: "Complete catalog of Pictura image, video, audio, and voice models."
 ---
 
-Pictura exposes five production models through a single REST interface. Choose the model ID that best fits your latency, typography, or stylistic requirements.
+Every model in Pictura is engineered and routed under our unified API surface with automatic failover and deterministic output controls.
 
-## Image Models
+## Image & Video Models
 
-| Model ID | Best For | Output Range | Typical Latency | Cost |
+| Model ID | Best For | Output Spec | Typical Latency | Pricing |
 | --- | --- | --- | --- | --- |
-| `pi-1.5-turbo` | Flagship photorealism, editorial photography, interactive apps | 256–2048 px | 3–5s | $0.01 / image |
-| `pi-1.0` | Predictable catalog layouts & legacy prompt stability | 256–2048 px | 5–8s | $0.01 / image |
-| `qwen-image-2.0-pro` | Crisp in-image typography, packaging, signage, posters | 256–2048 px | 4–7s | $0.01 / image |
-| `alibaba` | Expressive illustrations, gouache, painterly concept art | 256–2048 px | 4–8s | $0.01 / image |
+| `pi-1.0` | Foundational balanced compositions & predictable prompt adherence | 256–1024 px | 4–6s | $0.10 / image |
+| `pi-1.5-turbo` | Photorealism, product photography, fast studio assets | 256–2048 px | 2–5s | $0.30 / image |
+| `pi-2.0-pro` | Crisp in-image typography, packaging, architectural precision | 256–2048 px | 4–7s | $0.40 / image |
+| `pi-atelier` | Expressive illustrations, gouache, painterly concept art | 256–2048 px | 4–8s | $0.30 / image |
+| `picturagen-v2.5` | Animated & cinematic 24fps HD video synthesis | 1280×720 MP4 | 10–18s | $0.60 / clip |
 
-## Audio Model (Beta)
+## Voice & Audio Models
 
-| Model ID | Endpoint | Output Spec | Cost |
+| Model ID | Modality | Highlights | Output |
 | --- | --- | --- | --- |
-| `picturasound-v1` | `POST /api/v1/audio/generate` | 44.1 kHz Stereo MP3/WAV | $0.02 / track |
-
-## Dimensions & Style Presets
-
-Pass either `size: "WIDTHxHEIGHT"` (such as `"1024x1024"`, `"1344x768"`, `"768x1344"`) or explicit integer `width` and `height` between `256` and `2048`.
-
-Supported `style` presets include `photorealistic`, `minimalist`, `cinematic`, `anime`, `watercolor`, `oil-painting`, `sketch`, and `3d-render`.
+| `s3-pro` | Text to Speech | Flagship emotional realism, inline tags like `(whisper)` & `(excited)` | MP3 / WAV / Opus |
+| `s2.1-pro` | Text to Speech | Balanced latency for conversational agents & podcasts | MP3 / WAV / Opus |
+| `transcribe-2-pro` | Speech to Text | Multilingual transcription with timestamps up to 15 MB | JSON + segments |
+| `picturasound-v1` | Music & Vocals | Full-arrangement stereo tracks & instrumentals (Beta) | 44.1 kHz Stereo |

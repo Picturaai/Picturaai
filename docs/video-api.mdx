@@ -1,0 +1,56 @@
+---
+title: "PicturaGen Video API"
+description: "Generate animated and cinematic 1280×720 HD video clips from natural language."
+---
+
+**PicturaGen v2.5** renders smooth 24fps HD video clips directly from descriptive prompts — supporting stylized hand-painted animation, anamorphic live-action cinema, and architectural editorial motion.
+
+## Video Styles
+
+<CardGroup cols={3}>
+  <Card title="Animated" icon="palette">
+    Hand-painted 2D feature animation, cel-shaded atmospheres, and luminous storybook lighting.
+  </Card>
+  <Card title="Cinematic" icon="film">
+    Anamorphic camera moves, rain-slicked reflections, golden-hour tracking shots, and film grain.
+  </Card>
+  <Card title="Editorial" icon="aperture">
+    Smooth architectural push-ins, luxury textile motion, and clean product hero loops.
+  </Card>
+</CardGroup>
+
+## Quick Example
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST "https://picturaai.sbs/api/generate/video" \
+  -H "Authorization: Bearer $PICTURA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "prompt": "Animated floating sandstone city above warm sunset clouds with a brass airship gliding smoothly past waterfalls",
+    "style": "animated",
+    "duration": 6,
+    "aspect_ratio": "16:9"
+  }'
+```
+
+```typescript TypeScript
+const res = await fetch('https://picturaai.sbs/api/generate/video', {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.PICTURA_API_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    prompt: 'Animated floating sandstone city above warm sunset clouds with a brass airship gliding smoothly past waterfalls',
+    style: 'animated',
+    duration: 6,
+    aspect_ratio: '16:9',
+  }),
+})
+const clip = await res.json()
+console.log(clip.url)
+```
+
+</CodeGroup>

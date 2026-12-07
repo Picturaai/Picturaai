@@ -24,37 +24,14 @@ import {
   SIGNUP_TRANSLATIONS,
   type AuthLanguageCode,
 } from '@/lib/signup-i18n'
+import {
+  COUNTRIES_CATALOG,
+  getCountryByCode,
+  getStarterCreditsFormatted,
+} from '@/lib/pricing'
+import { useGeoPricing } from '@/hooks/use-geo-pricing'
 
-const COUNTRIES = [
-  { code: 'NG', name: 'Nigeria', currency: 'NGN', dialCode: '+234', flag: '🇳🇬' },
-  { code: 'US', name: 'United States', currency: 'USD', dialCode: '+1', flag: '🇺🇸' },
-  { code: 'GB', name: 'United Kingdom', currency: 'GBP', dialCode: '+44', flag: '🇬🇧' },
-  { code: 'CA', name: 'Canada', currency: 'CAD', dialCode: '+1', flag: '🇨🇦' },
-  { code: 'AU', name: 'Australia', currency: 'AUD', dialCode: '+61', flag: '🇦🇺' },
-  { code: 'ZA', name: 'South Africa', currency: 'ZAR', dialCode: '+27', flag: '🇿🇦' },
-  { code: 'KE', name: 'Kenya', currency: 'KES', dialCode: '+254', flag: '🇰🇪' },
-  { code: 'GH', name: 'Ghana', currency: 'GHS', dialCode: '+233', flag: '🇬🇭' },
-  { code: 'IN', name: 'India', currency: 'INR', dialCode: '+91', flag: '🇮🇳' },
-  { code: 'DE', name: 'Germany', currency: 'EUR', dialCode: '+49', flag: '🇩🇪' },
-  { code: 'FR', name: 'France', currency: 'EUR', dialCode: '+33', flag: '🇫🇷' },
-  { code: 'JP', name: 'Japan', currency: 'JPY', dialCode: '+81', flag: '🇯🇵' },
-  { code: 'BR', name: 'Brazil', currency: 'BRL', dialCode: '+55', flag: '🇧🇷' },
-]
-
-const FREE_CREDITS: Record<string, string> = {
-  NGN: '₦1,000',
-  USD: '$2',
-  GBP: '£1.60',
-  EUR: '€1.80',
-  CAD: 'C$2.60',
-  AUD: 'A$3',
-  INR: '₹168',
-  ZAR: 'R38',
-  KES: 'KSh258',
-  GHS: 'GH₵24',
-  JPY: '¥300',
-  BRL: 'R$10',
-}
+const COUNTRIES = COUNTRIES_CATALOG
 
 const REFERRAL_SOURCES = [
   { value: '', label: 'Select how you found us' },
@@ -202,11 +179,12 @@ export default function SignupPage() {
   const [bonusCredits, setBonusCredits] = useState<string | null>(null)
   const [copiedKey, setCopiedKey] = useState(false)
 
+  const { country: geoCountry, loading: geoLoading, setCountryCode: setGlobalCountry } = useGeoPricing()
   const langMenuRef = useRef<HTMLDivElement | null>(null)
   const copy = SIGNUP_TRANSLATIONS[lang]
   const currentLangOption = AUTH_LANGUAGES.find((item) => item.code === lang) || AUTH_LANGUAGES[0]
-  const selectedCountry = COUNTRIES.find((c) => c.code === country) || COUNTRIES[0]
-  const freeCredits = FREE_CREDITS[selectedCountry.currency] || '$2'
+  const selectedCountry = getCountryByCode(country)
+  const freeCredits = getStarterCreditsFormatted(selectedCountry.currency)
   const otpString = otpDigits.join('')
 
   // Close language dropdown on outside click
@@ -276,24 +254,24 @@ export default function SignupPage() {
     }
   }, [fullName, email, country, phoneNumber, referralSource, promoCode])
 
-  // Country auto-detect
+  // Sync detected country from shared geo pricing hook
   useEffect(() => {
-    const detectLocation = async () => {
-      try {
-        const res = await fetch('https://ipapi.co/json/')
-        const data = await res.json()
-        if (data.country_code) {
-          const found = COUNTRIES.find((c) => c.code === String(data.country_code).toUpperCase())
-          if (found) setCountry(found.code)
+    if (!geoLoading) {
+      setCountry((prev) => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY)
+          if (saved) {
+            const parsed = JSON.parse(saved)
+            if (parsed.country) return parsed.country
+          }
+        } catch {
+          // Ignore draft read errors
         }
-      } catch {
-        // Keep US default
-      } finally {
-        setDetecting(false)
-      }
+        return geoCountry.code || prev
+      })
+      setDetecting(false)
     }
-    detectLocation()
-  }, [])
+  }, [geoCountry.code, geoLoading])
 
   // Resend countdown timer
   useEffect(() => {
@@ -733,7 +711,10 @@ export default function SignupPage() {
                     <select
                       id="signup-country"
                       value={country}
-                      onChange={(e) => setCountry(e.target.value)}
+                      onChange={(e) => {
+                        setCountry(e.target.value)
+                        setGlobalCountry(e.target.value)
+                      }}
                       className="w-full h-12 rounded-full border border-border bg-card pl-5 pr-10 text-sm text-foreground appearance-none focus:outline-none focus:border-primary"
                     >
                       {COUNTRIES.map((c) => (

@@ -214,7 +214,7 @@ export function PlatformUseCases() {
         {/* Clean editorial header matching reference proportions */}
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl text-balance">
-            Use cases driven by our platform
+            Use cases driven by <span className="text-primary">our platform</span>
           </h2>
           <p className="mt-3 text-base leading-relaxed text-muted-foreground text-pretty">
             One clean REST API for image generation, editing, batch jobs, and media pipelines — built to ship straight into production.

@@ -7,12 +7,15 @@ import {
 import {
   API_V1_LOCAL_PRICES,
   API_V1_MODELS,
-  COST_PER_IMAGE_USD,
+  API_V1_MODEL_LOCAL_PRICES,
+  MODEL_PRICES_USD,
+  STARTER_CREDITS_USD,
   apiV1Error,
   apiV1Json,
   apiV1OptionsResponse,
   applyStyleToPrompt,
-  getCreditCost,
+  getModelCreditCost,
+  getModelUsdCost,
   normalizeGenerateResponse,
   parseImageDimensions,
   parseJsonBody,
@@ -62,7 +65,8 @@ export async function POST(request: NextRequest) {
       return apiV1Error(dims.error, 400, 'invalid_dimensions')
     }
 
-    const costInLocalCurrency = getCreditCost(auth.context.currency, 1)
+    const costInLocalCurrency = getModelCreditCost(resolvedModel, auth.context.currency, 1)
+    const usdEquivalent = getModelUsdCost(resolvedModel, 1)
     const noCredits = insufficientCredits(auth.context, costInLocalCurrency, true)
     if (noCredits) return noCredits
 
@@ -103,7 +107,7 @@ export async function POST(request: NextRequest) {
       endpoint: '/v1/generate',
       model: resolvedModel,
       creditsUsed: costInLocalCurrency,
-      usdEquivalent: COST_PER_IMAGE_USD,
+      usdEquivalent,
       generationTimeMs,
       promptLength: trimmedPrompt.length,
       requestData: {
@@ -111,7 +115,7 @@ export async function POST(request: NextRequest) {
         model: resolvedModel,
         size: dims.size,
       },
-      description: `API generation: ${trimmedPrompt.slice(0, 50)}`,
+      description: `API generation (${resolvedModel}): ${trimmedPrompt.slice(0, 50)}`,
     })
 
     return apiV1Json(
@@ -151,7 +155,9 @@ export async function GET() {
     ],
     models: API_V1_MODELS,
     pricing: {
-      per_image_usd: COST_PER_IMAGE_USD,
+      starter_credits_usd: STARTER_CREDITS_USD,
+      per_model_usd: MODEL_PRICES_USD,
+      per_model_local: API_V1_MODEL_LOCAL_PRICES,
       local_prices: API_V1_LOCAL_PRICES,
     },
   })

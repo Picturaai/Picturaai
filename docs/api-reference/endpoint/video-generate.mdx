@@ -1,0 +1,21 @@
+---
+title: "Generate Video"
+openapi: "POST /api/generate/video"
+description: "Create a 1280×720 24fps animated or cinematic MP4 video clip using PicturaGen v2.5."
+---
+
+<ParamField body="prompt" type="string" required>
+  Scene and camera-motion description up to 1,500 characters.
+</ParamField>
+
+<ParamField body="style" type="string" default="cinematic">
+  Visual direction preset: `animated`, `cinematic`, or `editorial`.
+</ParamField>
+
+<ParamField body="duration" type="integer" default="6">
+  Clip length in seconds between `4` and `15`.
+</ParamField>
+
+<ParamField body="aspect_ratio" type="string" default="16:9">
+  Output framing: `16:9`, `9:16`, or `1:1`.
+</ParamField>

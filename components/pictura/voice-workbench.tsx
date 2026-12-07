@@ -29,7 +29,6 @@ import {
   type FishAudioFormat,
   insertEmotionTag,
   formatDuration,
-  stripEmotionTagsForBrowserSpeech,
 } from '@/lib/fish-audio'
 import { DottedWaveform } from './voice-waveform-svg'
 
@@ -63,6 +62,8 @@ interface VoiceWorkbenchProps {
   onTabChange?: (tab: VoiceWorkbenchTab) => void
   fishConfigured?: boolean | null
   initialText?: string
+  isAuthenticated?: boolean
+  onRequireAuth?: () => void
 }
 
 export function VoiceWorkbench({
@@ -75,6 +76,8 @@ export function VoiceWorkbench({
   onTabChange,
   fishConfigured = null,
   initialText,
+  isAuthenticated = false,
+  onRequireAuth,
 }: VoiceWorkbenchProps) {
   const [internalTab, setInternalTab] = useState<VoiceWorkbenchTab>('tts')
   const tab = controlledTab ?? internalTab
@@ -97,7 +100,6 @@ export function VoiceWorkbench({
   const [isPlaying, setIsPlaying] = useState(false)
   const [audioDuration, setAudioDuration] = useState(0)
   const [audioTime, setAudioTime] = useState(0)
-  const [usingFallbackNotice, setUsingFallbackNotice] = useState(false)
   const [ttsError, setTtsError] = useState<string | null>(null)
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
@@ -137,9 +139,6 @@ export function VoiceWorkbench({
     return () => {
       if (audioUrl) URL.revokeObjectURL(audioUrl)
       if (recordingTimerRef.current) clearInterval(recordingTimerRef.current)
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel()
-      }
     }
   }, [audioUrl])
 
@@ -165,25 +164,11 @@ export function VoiceWorkbench({
     })
   }
 
-  const playBrowserSpeechPreview = useCallback(
-    (scriptText: string, voice: VoicePersona) => {
-      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-        setTtsError('Browser speech preview is unavailable right now. Configure the server voice API key for S3 Pro synthesis.')
-        return
-      }
-      window.speechSynthesis.cancel()
-      const clean = stripEmotionTagsForBrowserSpeech(scriptText)
-      const utterance = new SpeechSynthesisUtterance(clean)
-      utterance.rate = Math.min(2, Math.max(0.6, speed * voice.rate))
-      utterance.pitch = voice.pitch
-      utterance.lang = language === 'en' ? 'en-US' : language
-      utterance.onstart = () => setIsPlaying(true)
-      utterance.onend = () => setIsPlaying(false)
-      utterance.onerror = () => setIsPlaying(false)
-      window.speechSynthesis.speak(utterance)
-    },
-    [language, speed]
-  )
+  const getSessionHeaders = (): Record<string, string> => {
+    if (typeof window === 'undefined') return {}
+    const token = localStorage.getItem('pictura_session')
+    return token ? { Authorization: `Bearer ${token}` } : {}
+  }
 
   const handleGenerateSpeech = async () => {
     const trimmed = text.trim()
@@ -192,14 +177,22 @@ export function VoiceWorkbench({
       return
     }
 
+    if (!isAuthenticated) {
+      onRequireAuth?.()
+      return
+    }
+
     setGenerating(true)
     setTtsError(null)
-    setUsingFallbackNotice(false)
 
     try {
       const res = await fetch('/api/voice/tts', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getSessionHeaders(),
+        },
         body: JSON.stringify({
           text: trimmed,
           referenceId: selectedVoice?.referenceId,
@@ -209,25 +202,32 @@ export function VoiceWorkbench({
         }),
       })
 
+      if (res.status === 401) {
+        onRequireAuth?.()
+        return
+      }
+
       if (res.ok) {
         const blob = await res.blob()
         const nextUrl = URL.createObjectURL(blob)
         if (audioUrl) URL.revokeObjectURL(audioUrl)
         setAudioUrl(nextUrl)
 
+        const usedModel = res.headers.get('X-Voice-Model') || model
+
         onAudioGenerated?.({
           id: `clip-${Date.now()}`,
           text: trimmed,
           voiceName: selectedVoice?.name || 'Pictura Voice',
           voiceAvatar: selectedVoice?.avatar || '',
-          model,
+          model: usedModel,
           format,
           audioUrl: nextUrl,
           provider: 'fish-audio',
           createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         })
 
-        toast.success('Audio generated with Pictura Voice S3 Pro')
+        toast.success(`Studio audio ready (${selectedVoice?.name || 'Pictura Voice'})`)
         setTimeout(() => {
           audioRef.current?.play().catch(() => {})
         }, 60)
@@ -235,25 +235,11 @@ export function VoiceWorkbench({
       }
 
       const errData = await res.json().catch(() => ({}))
-      if (errData?.code === 'VOICE_ENGINE_NOT_CONFIGURED' || errData?.code === 'FISH_AUDIO_NOT_CONFIGURED') {
-        setUsingFallbackNotice(true)
-        playBrowserSpeechPreview(trimmed, selectedVoice)
-        onAudioGenerated?.({
-          id: `preview-${Date.now()}`,
-          text: trimmed,
-          voiceName: selectedVoice?.name || 'Pictura Voice',
-          voiceAvatar: selectedVoice?.avatar || '',
-          model: `${model} (preview)`,
-          format,
-          provider: 'browser-preview',
-          createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        })
-        toast.info('Playing instant local voice preview')
-        return
-      }
-
-      setTtsError(errData?.error || 'Could not synthesize audio.')
-      toast.error(errData?.error || 'Could not synthesize audio.')
+      const message =
+        errData?.error ||
+        'Could not synthesize studio audio right now. Verify your voice API key and try again.'
+      setTtsError(message)
+      toast.error(message)
     } catch {
       setTtsError('Network error while calling voice synthesis.')
       toast.error('Network error while calling voice synthesis.')
@@ -269,13 +255,6 @@ export function VoiceWorkbench({
       } else {
         audioRef.current.play().catch(() => {})
       }
-      return
-    }
-    if (isPlaying && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel()
-      setIsPlaying(false)
-    } else if (usingFallbackNotice) {
-      playBrowserSpeechPreview(text, selectedVoice)
     }
   }
 
@@ -345,6 +324,10 @@ export function VoiceWorkbench({
       toast.error('Record or upload a 10–30s voice sample first.')
       return
     }
+    if (!isAuthenticated) {
+      onRequireAuth?.()
+      return
+    }
 
     setCloning(true)
     setCloneNotice(null)
@@ -357,8 +340,14 @@ export function VoiceWorkbench({
 
       const res = await fetch('/api/voice/clone', {
         method: 'POST',
+        credentials: 'include',
+        headers: getSessionHeaders(),
         body: formData,
       })
+      if (res.status === 401) {
+        onRequireAuth?.()
+        return
+      }
       const data = await res.json().catch(() => ({}))
 
       if (res.ok && data.success) {
@@ -410,6 +399,10 @@ export function VoiceWorkbench({
       toast.error('Upload or record an audio file to transcribe.')
       return
     }
+    if (!isAuthenticated) {
+      onRequireAuth?.()
+      return
+    }
 
     setTranscribing(true)
     setSttNotice(null)
@@ -423,8 +416,14 @@ export function VoiceWorkbench({
 
       const res = await fetch('/api/voice/stt', {
         method: 'POST',
+        credentials: 'include',
+        headers: getSessionHeaders(),
         body: formData,
       })
+      if (res.status === 401) {
+        onRequireAuth?.()
+        return
+      }
       const data = await res.json().catch(() => ({}))
 
       if (res.ok) {
@@ -463,11 +462,11 @@ export function VoiceWorkbench({
   return (
     <div className="w-full rounded-2xl border border-border bg-card overflow-hidden">
       {/* Top Tab Bar — Clean Segmented Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-secondary/40 px-4 py-3 sm:px-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 border-b border-border bg-secondary/40 px-3.5 py-3 sm:px-6">
         <div
           role="tablist"
           aria-label="Voice tools"
-          className="inline-flex items-center gap-1 rounded-full border border-border bg-background p-1"
+          className="grid grid-cols-3 sm:inline-flex items-center gap-1 rounded-full border border-border bg-background p-1 w-full sm:w-auto"
         >
           {(
             [
@@ -484,7 +483,7 @@ export function VoiceWorkbench({
                 type="button"
                 aria-selected={active}
                 onClick={() => setTab(item.id)}
-                className={`whitespace-nowrap shrink-0 rounded-full px-4 py-1.5 text-xs sm:text-sm font-medium transition-colors ${
+                className={`min-w-0 truncate rounded-full px-2 sm:px-4 py-1.5 text-[11px] sm:text-sm font-medium transition-colors ${
                   active
                     ? 'bg-foreground text-background'
                     : 'text-muted-foreground hover:text-foreground'
@@ -496,26 +495,20 @@ export function VoiceWorkbench({
           })}
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <div className="hidden sm:flex items-center gap-3 text-xs text-muted-foreground shrink-0">
           <span>Pictura Voice S3 Pro</span>
-          {fishConfigured === false && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="text-primary font-medium">Preview mode</span>
-            </>
-          )}
         </div>
       </div>
 
       {/* TAB 1: TEXT TO SPEECH */}
       {tab === 'tts' && (
-        <div className="p-5 sm:p-6 space-y-5">
+        <div className="p-4 sm:p-6 md:p-7 space-y-5">
           {/* Controls Row */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 min-w-0">
               {/* Language Selector */}
-              <div className="relative flex items-center">
-                <Languages className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted-foreground" />
+              <div className="relative flex items-center w-full sm:w-auto">
+                <Languages className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted-foreground shrink-0" />
                 <label className="sr-only" htmlFor="tts-language-select">
                   Language
                 </label>
@@ -523,7 +516,7 @@ export function VoiceWorkbench({
                   id="tts-language-select"
                   value={language}
                   onChange={(e) => handleLanguageChange(e.target.value)}
-                  className="h-10 appearance-none rounded-full border border-border bg-background pl-10 pr-9 text-sm font-medium text-foreground focus:outline-none focus:border-primary cursor-pointer"
+                  className="w-full sm:w-auto h-10 appearance-none rounded-full border border-border bg-background pl-10 pr-9 text-sm font-medium text-foreground focus:outline-none focus:border-primary cursor-pointer"
                 >
                   {VOICE_LANGUAGES.map((lang) => (
                     <option key={lang.code} value={lang.code}>
@@ -537,7 +530,7 @@ export function VoiceWorkbench({
               </div>
 
               {/* Voice Selector */}
-              <div className="relative flex items-center gap-2 rounded-full border border-border bg-background pl-1.5 pr-8 h-10">
+              <div className="relative flex items-center gap-2 rounded-full border border-border bg-background pl-1.5 pr-8 h-10 w-full sm:w-auto sm:max-w-[340px] min-w-0">
                 {selectedVoice?.avatar && (
                   <img
                     src={selectedVoice.avatar}
@@ -553,7 +546,7 @@ export function VoiceWorkbench({
                   id="tts-voice-select"
                   value={selectedVoice?.id || ''}
                   onChange={(e) => onSelectVoice(e.target.value)}
-                  className="appearance-none bg-transparent text-sm font-medium text-foreground focus:outline-none pr-1 cursor-pointer"
+                  className="w-full min-w-0 truncate appearance-none bg-transparent text-sm font-medium text-foreground focus:outline-none pr-1 cursor-pointer"
                 >
                   {voices.map((v) => (
                     <option key={v.id} value={v.id}>
@@ -569,7 +562,7 @@ export function VoiceWorkbench({
               type="button"
               onClick={() => setShowControls((prev) => !prev)}
               aria-expanded={showControls}
-              className="inline-flex items-center gap-2 rounded-full border border-border bg-background px-3.5 h-10 text-xs font-medium text-foreground hover:bg-secondary/60 transition-colors whitespace-nowrap shrink-0"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-border bg-background px-4 h-10 text-xs font-medium text-foreground hover:bg-secondary/60 transition-colors whitespace-nowrap shrink-0"
             >
               <SlidersHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
               Model &amp; Speed
@@ -591,6 +584,7 @@ export function VoiceWorkbench({
                 >
                   <option value="s3-pro">S3 Pro (Flagship Expressive)</option>
                   <option value="s2.1-pro">S2.1 Pro (Balanced)</option>
+                  <option value="s2-pro">S2 Pro (Multi-Speaker)</option>
                   <option value="s1">S1 (Classic)</option>
                 </select>
               </div>
@@ -669,7 +663,7 @@ export function VoiceWorkbench({
             </span>
           </div>
 
-          {/* Error or Fallback Notice */}
+          {/* Error Notice */}
           {ttsError && (
             <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
               <Info className="h-4 w-4 shrink-0 mt-0.5" />
@@ -677,19 +671,10 @@ export function VoiceWorkbench({
             </div>
           )}
 
-          {usingFallbackNotice && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-border bg-secondary/50 px-4 py-3 text-xs text-muted-foreground">
-              <Info className="h-4 w-4 shrink-0 mt-0.5 text-primary" />
-              <span>
-                Playing local browser speech preview. Studio-grade S3 Pro MP3/WAV streams automatically when your server voice API key is active.
-              </span>
-            </div>
-          )}
-
           {/* Action Footer + Audio Player */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-border pt-4">
             <div className="flex items-center gap-3 min-w-0">
-              {(audioUrl || usingFallbackNotice) && (
+              {audioUrl ? (
                 <>
                   <button
                     type="button"
@@ -700,24 +685,19 @@ export function VoiceWorkbench({
                     {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
                   </button>
                   <DottedWaveform active={isPlaying} bars={18} className="hidden xs:flex" />
-                  {audioUrl && (
-                    <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                      {formatDuration(audioTime)} / {formatDuration(audioDuration)}
-                    </span>
-                  )}
-                  {audioUrl && (
-                    <a
-                      href={audioUrl}
-                      download={`pictura-voice-${selectedVoice?.id || 'clip'}.${format}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors whitespace-nowrap shrink-0"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      Download
-                    </a>
-                  )}
+                  <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                    {formatDuration(audioTime)} / {formatDuration(audioDuration)}
+                  </span>
+                  <a
+                    href={audioUrl}
+                    download={`pictura-voice-${selectedVoice?.id || 'clip'}.${format}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Download
+                  </a>
                 </>
-              )}
-              {!audioUrl && !usingFallbackNotice && (
+              ) : (
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Volume2 className="h-4 w-4 text-primary shrink-0" />
                   <span>
@@ -731,7 +711,7 @@ export function VoiceWorkbench({
               type="button"
               onClick={handleGenerateSpeech}
               disabled={generating || !text.trim()}
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 h-11 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 h-11 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               {generating ? (
                 <>
@@ -857,14 +837,14 @@ export function VoiceWorkbench({
             </div>
           )}
 
-          <div className="flex items-center justify-between border-t border-border pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-border pt-4">
             <span className="text-xs text-muted-foreground">
               Cloned voices are stored privately under your Pictura Voice workspace.
             </span>
             <button
               type="submit"
               disabled={cloning || !cloneTitle.trim() || !cloneFile}
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 h-11 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 h-11 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               {cloning ? (
                 <>
@@ -916,8 +896,8 @@ export function VoiceWorkbench({
               )}
             </div>
 
-            <div className="relative flex items-center">
-              <Languages className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted-foreground" />
+            <div className="relative flex items-center w-full sm:w-auto">
+              <Languages className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted-foreground shrink-0" />
               <label htmlFor="stt-language-select" className="sr-only">
                 Transcription language
               </label>
@@ -925,7 +905,7 @@ export function VoiceWorkbench({
                 id="stt-language-select"
                 value={sttLanguage}
                 onChange={(e) => setSttLanguage(e.target.value)}
-                className="h-11 appearance-none rounded-full border border-border bg-background pl-10 pr-9 text-sm font-medium text-foreground focus:outline-none focus:border-primary cursor-pointer"
+                className="w-full sm:w-auto h-11 appearance-none rounded-full border border-border bg-background pl-10 pr-9 text-sm font-medium text-foreground focus:outline-none focus:border-primary cursor-pointer"
               >
                 <option value="auto">Auto-detect language</option>
                 {VOICE_LANGUAGES.map((l) => (
@@ -1002,14 +982,14 @@ export function VoiceWorkbench({
             </div>
           )}
 
-          <div className="flex items-center justify-between border-t border-border pt-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-border pt-4">
             <span className="text-xs text-muted-foreground">
               Model: Pictura Transcribe 2 Pro
             </span>
             <button
               type="submit"
               disabled={transcribing || !sttFile}
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 h-11 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 h-11 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               {transcribing ? (
                 <>

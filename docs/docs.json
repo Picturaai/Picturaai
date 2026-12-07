@@ -1,18 +1,35 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "almond",
+  "theme": "maple",
   "name": "Pictura Docs",
-  "description": "Developer documentation for Pictura Image Generation, Voice S3 Pro, Audio, and PicturaCAPTCHA APIs.",
+  "description": "Developer documentation for Pictura Image Generation, PicturaGen Video, Voice S3 Pro, PicturaSound Audio, and PicturaCAPTCHA APIs.",
   "colors": {
     "primary": "#C87941",
     "light": "#D8915C",
     "dark": "#A0522D"
+  },
+  "fonts": {
+    "heading": {
+      "family": "Plus Jakarta Sans",
+      "weight": 600
+    },
+    "body": {
+      "family": "Plus Jakarta Sans",
+      "weight": 400
+    }
   },
   "background": {
     "color": {
       "light": "#FAF8F5",
       "dark": "#161311"
     }
+  },
+  "banner": {
+    "content": "Pictura 2.5 is live — PicturaGen Video, Pictura Voice S3 Pro, and pi-2.0 Pro APIs are now available.",
+    "dismissible": true
+  },
+  "search": {
+    "prompt": "Search Pictura docs, APIs, or models..."
   },
   "favicon": "/favicon.svg",
   "navbar": {
@@ -49,6 +66,7 @@
             "group": "Platform Capabilities",
             "pages": [
               "models",
+              "video-api",
               "voice-api",
               "captcha"
             ]
@@ -66,10 +84,11 @@
             ]
           },
           {
-            "group": "Image & Batch",
+            "group": "Image & Video",
             "pages": [
               "api-reference/endpoint/generate",
-              "api-reference/endpoint/batch"
+              "api-reference/endpoint/batch",
+              "api-reference/endpoint/video-generate"
             ]
           },
           {
@@ -81,6 +100,28 @@
             ]
           }
         ]
+      },
+      {
+        "tab": "SDKs & Models",
+        "groups": [
+          {
+            "group": "Client Libraries",
+            "pages": [
+              "sdks"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Changelog",
+        "groups": [
+          {
+            "group": "Releases",
+            "pages": [
+              "changelog"
+            ]
+          }
+        ]
       }
     ]
   },
@@ -88,6 +129,9 @@
     "openapi": "api-reference/openapi.json",
     "playground": {
       "display": "interactive"
+    },
+    "examples": {
+      "languages": ["curl", "typescript", "python", "go"]
     }
   },
   "contextual": {
@@ -103,6 +147,14 @@
       "vscode",
       "download-spec"
     ]
+  },
+  "feedback": {
+    "thumbsRating": true,
+    "suggestEdit": true,
+    "raiseIssue": true
+  },
+  "seo": {
+    "indexing": "all"
   },
   "footer": {
     "socials": {

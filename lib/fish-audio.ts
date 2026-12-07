@@ -5,15 +5,45 @@ export function getVoiceApiKey(): string {
     process.env.FISH_AUDIO_API_KEY?.trim() ||
     process.env.FISH_API_KEY?.trim() ||
     process.env.AUDIO_FISH_API_KEY?.trim() ||
+    process.env.FISHAUDIO_API_KEY?.trim() ||
+    process.env.FISH_AUDIO_KEY?.trim() ||
+    process.env.AUDIOFISH_API_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_FISH_AUDIO_API_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_FISH_API_KEY?.trim() ||
     ''
   )
 }
 
-export type FishTtsModel = 's3-pro' | 's2.1-pro' | 's1'
+export type FishTtsModel =
+  | 's3-pro'
+  | 's3-pro-free'
+  | 's2.1-pro'
+  | 's2.1-pro-free'
+  | 's2-pro'
+  | 's1'
 export type FishAsrModel = 'transcribe-2-pro' | 'transcribe-1-pro'
 export type FishAudioFormat = 'mp3' | 'wav' | 'opus'
 
-export const ALLOWED_TTS_MODELS: readonly FishTtsModel[] = ['s3-pro', 's2.1-pro', 's1'] as const
+export const ALLOWED_TTS_MODELS: readonly FishTtsModel[] = [
+  's3-pro',
+  's3-pro-free',
+  's2.1-pro',
+  's2.1-pro-free',
+  's2-pro',
+  's1',
+] as const
+
+export function getModelFallbackChain(requested: FishTtsModel): FishTtsModel[] {
+  const ordered: FishTtsModel[] = [
+    requested,
+    's3-pro-free',
+    's2.1-pro-free',
+    's2-pro',
+    's2.1-pro',
+    's1',
+  ]
+  return Array.from(new Set(ordered))
+}
 export const ALLOWED_AUDIO_FORMATS: readonly FishAudioFormat[] = ['mp3', 'wav', 'opus'] as const
 export const MAX_TTS_TEXT_LENGTH = 4000
 export const MAX_AUDIO_UPLOAD_BYTES = 15 * 1024 * 1024 // 15 MB
@@ -43,6 +73,7 @@ export interface VoicePersona {
   accent: string
   avatar: string
   sampleScript: string
+  sampleAudioUrl?: string
   pitch: number
   rate: number
   source: 'curated' | 'fish-audio' | 'cloned'
@@ -441,6 +472,18 @@ export function normalizeFishModelsResponse(payload: unknown): VoicePersona[] {
         ? item.languages.map((l) => String(l)).filter(Boolean)
         : ['en']
 
+      const rawSamples = Array.isArray(item.samples) ? item.samples : []
+      const firstSample = rawSamples[0] as Record<string, unknown> | undefined
+      const sampleAudioUrl =
+        firstSample && typeof firstSample.audio === 'string' && firstSample.audio.startsWith('http')
+          ? firstSample.audio
+          : undefined
+      const sampleText =
+        firstSample && typeof firstSample.text === 'string' && firstSample.text.trim().length > 8
+          ? firstSample.text.trim().slice(0, 280)
+          : VOICE_LANGUAGES.find((l) => l.code === languages[0])?.sampleText ||
+            VOICE_LANGUAGES[0].sampleText
+
       return {
         id: `fish-${id}`,
         referenceId: id,
@@ -450,9 +493,8 @@ export function normalizeFishModelsResponse(payload: unknown): VoicePersona[] {
         language: languages[0] || 'en',
         accent: languages.slice(0, 2).join(' · ').toUpperCase(),
         avatar: fallbackAvatars[idx % fallbackAvatars.length],
-        sampleScript:
-          VOICE_LANGUAGES.find((l) => l.code === languages[0])?.sampleText ||
-          VOICE_LANGUAGES[0].sampleText,
+        sampleScript: sampleText,
+        sampleAudioUrl,
         pitch: 1.0,
         rate: 1.0,
         source: 'fish-audio' as const,

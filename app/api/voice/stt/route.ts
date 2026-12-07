@@ -1,11 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { FISH_AUDIO_BASE_URL, getVoiceApiKey, validateAudioUpload } from '@/lib/fish-audio'
 import { checkRateLimit, getClientIp } from '@/lib/security-utils'
+import { getAuthenticatedDeveloper } from '@/lib/developer-session'
 
 export async function POST(req: NextRequest) {
   try {
+    const developer = await getAuthenticatedDeveloper(req)
+    if (!developer) {
+      return NextResponse.json(
+        {
+          error: 'Sign in or create a free account to transcribe audio.',
+          code: 'AUTH_REQUIRED',
+        },
+        { status: 401 }
+      )
+    }
+
     const clientIp = getClientIp(req.headers)
-    const rate = checkRateLimit(`voice-stt:${clientIp}`, 20, 10 * 60 * 1000)
+    const rate = checkRateLimit(`voice-stt:${developer.id}:${clientIp}`, 20, 10 * 60 * 1000)
     if (!rate.allowed) {
       return NextResponse.json(
         { error: `Rate limit reached. Try again in ${rate.retryAfterSec}s.` },

@@ -5,6 +5,8 @@ import {
   applyStyleToPrompt,
   enhancePromptFallback,
   getCreditCost,
+  getModelCreditCost,
+  getModelUsdCost,
   normalizeGenerateResponse,
   parseBearerApiKey,
   parseImageDimensions,
@@ -95,12 +97,18 @@ test('validateScaleFactor accepts integer 2-4 and defaults to 2', () => {
   assert.equal(validateScaleFactor('abc').ok, false)
 })
 
-test('getCreditCost computes local currency pricing accurately', () => {
-  assert.equal(getCreditCost('USD', 1), 0.01)
-  assert.equal(getCreditCost('NGN', 1), 5)
-  assert.equal(getCreditCost('NGN', 0.5), 2.5)
-  assert.equal(getCreditCost('GBP', 10), 0.08)
-  assert.equal(getCreditCost('UNKNOWN', 1), 0.01)
+test('getModelCreditCost and getCreditCost enforce pi-1.0=$0.10 and pi-1.5-turbo=$0.30 accurately', () => {
+  assert.equal(getModelUsdCost('pi-1.0', 1), 0.1)
+  assert.equal(getModelUsdCost('pi-1.5-turbo', 1), 0.3)
+  assert.equal(getModelCreditCost('pi-1.0', 'USD', 1), 0.1)
+  assert.equal(getModelCreditCost('pi-1.5-turbo', 'USD', 1), 0.3)
+  assert.equal(getModelCreditCost('pi-1.0', 'NGN', 1), 155)
+  assert.equal(getModelCreditCost('pi-1.5-turbo', 'NGN', 1), 465)
+  assert.equal(getModelCreditCost('pi-1.5-turbo', 'NGN', 2), 930)
+  assert.equal(getCreditCost('USD', 1), 0.1)
+  assert.equal(getCreditCost('NGN', 1), 155)
+  assert.equal(getCreditCost('GBP', 10), 0.79)
+  assert.equal(getCreditCost('UNKNOWN', 1), 0.1)
 })
 
 test('applyStyleToPrompt appends presets without duplicating and supports negative prompts', () => {
@@ -121,8 +129,8 @@ test('normalizeGenerateResponse returns unified flat and nested fields for all c
     model: 'pi-1.5-turbo',
     width: 1024,
     height: 768,
-    creditsUsed: 5,
-    creditsRemaining: 995,
+    creditsUsed: 465,
+    creditsRemaining: 22785,
     currency: 'NGN',
     generationTimeMs: 1840,
   })
@@ -131,8 +139,8 @@ test('normalizeGenerateResponse returns unified flat and nested fields for all c
   assert.equal(payload.url, payload.image_url)
   assert.equal(payload.url, payload.imageUrl)
   assert.equal(payload.url, payload.data.url)
-  assert.equal(payload.credits_used, 5)
-  assert.equal(payload.usage.credits_remaining, 995)
+  assert.equal(payload.credits_used, 465)
+  assert.equal(payload.usage.credits_remaining, 22785)
   assert.equal(payload.size, '1024x768')
 })
 
@@ -143,10 +151,12 @@ test('enhancePromptFallback produces structured prompt and suggestions', () => {
   assert.equal(res.suggestions.length, 3)
 })
 
-test('API_V1_MODELS catalog contains valid unique model definitions', () => {
-  assert.ok(API_V1_MODELS.length >= 2)
+test('API_V1_MODELS catalog contains valid unique model definitions with accurate USD pricing', () => {
+  assert.ok(API_V1_MODELS.length >= 4)
   const ids = new Set(API_V1_MODELS.map((m) => m.id))
   assert.equal(ids.size, API_V1_MODELS.length)
-  assert.ok(ids.has('pi-1.5-turbo'))
-  assert.ok(ids.has('pi-1.0'))
+  const pi10 = API_V1_MODELS.find((m) => m.id === 'pi-1.0')
+  const pi15 = API_V1_MODELS.find((m) => m.id === 'pi-1.5-turbo')
+  assert.equal(pi10?.priceUsd, 0.1)
+  assert.equal(pi15?.priceUsd, 0.3)
 })

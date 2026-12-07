@@ -1,22 +1,12 @@
 import type { Metadata } from 'next'
-import { Navbar } from '@/components/pictura/navbar'
-import { Footer } from '@/components/pictura/footer'
-import { VoiceLanding } from '@/components/pictura/voice-landing'
+import { VoiceWorkspace } from '@/components/pictura/voice-workspace'
 
 export const metadata: Metadata = {
   title: 'Pictura Voice — Expressive AI Speech, Cloning & Transcription',
   description:
-    'Generate expressive speech, clone custom voices in 15 seconds, and transcribe audio with Pictura Voice S3 Pro.',
+    'Generate expressive studio speech, clone custom voices in 15 seconds, and transcribe audio with Pictura Voice S3 Pro.',
 }
 
 export default function VoicePage() {
-  return (
-    <>
-      <Navbar />
-      <main>
-        <VoiceLanding />
-      </main>
-      <Footer />
-    </>
-  )
+  return <VoiceWorkspace />
 }

@@ -1,24 +1,37 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import {
   Home,
   AudioLines,
   Mic,
-  FileAudio,
+  Captions,
+  BookOpen,
   History,
   Users,
   Image as ImageIcon,
-  Menu,
+  PanelLeft,
   X,
   Search,
   Play,
+  Pause,
   Download,
   ArrowRight,
-  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
   Languages,
+  Headphones,
+  Plus,
+  CreditCard,
+  FolderOpen,
+  LogOut,
+  Check,
+  KeyRound,
+  LayoutDashboard,
+  Sliders,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { PicturaLogo } from './pictura-logo'
 import {
   CURATED_VOICE_PERSONAS,
@@ -30,22 +43,85 @@ import {
   type VoiceWorkbenchTab,
   type GeneratedAudioItem,
 } from './voice-workbench'
+import { AuthModal, LogoutModal, type ModalDeveloper } from './auth-modals'
 
-type WorkspaceSection = 'home' | 'voices' | 'tts' | 'clone' | 'stt' | 'history'
+type WorkspaceSection =
+  | 'home'
+  | 'voices'
+  | 'tts'
+  | 'clone'
+  | 'stt'
+  | 'audiobooks'
+  | 'library'
+  | 'history'
+  | 'billing'
+
+function SubtleWaveLines({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 220 90"
+      fill="none"
+      className={`pointer-events-none select-none ${className}`}
+    >
+      <path d="M0 55 C55 20, 120 82, 220 26" stroke="#C87941" strokeOpacity="0.18" strokeWidth="1.2" />
+      <path d="M0 63 C60 28, 128 86, 220 35" stroke="#C87941" strokeOpacity="0.14" strokeWidth="1.1" />
+      <path d="M0 71 C65 36, 136 90, 220 44" stroke="#8C7E71" strokeOpacity="0.15" strokeWidth="1" />
+      <path d="M0 47 C50 12, 112 76, 220 18" stroke="#8C7E71" strokeOpacity="0.12" strokeWidth="1" />
+    </svg>
+  )
+}
 
 export function VoiceWorkspace() {
   const [section, setSection] = useState<WorkspaceSection>('home')
+  const [sidebarOpen, setSidebarOpen] = useState(true)
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
+  const [workspaceMode, setWorkspaceMode] = useState<'creative' | 'api'>('creative')
+
+  // Voices & Audio state
   const [voices, setVoices] = useState<VoicePersona[]>(CURATED_VOICE_PERSONAS)
   const [selectedVoiceId, setSelectedVoiceId] = useState<string>(CURATED_VOICE_PERSONAS[0].id)
   const [fishConfigured, setFishConfigured] = useState<boolean | null>(null)
   const [history, setHistory] = useState<GeneratedAudioItem[]>([])
   const [searchQuery, setSearchQuery] = useState('')
   const [languageFilter, setLanguageFilter] = useState('all')
-  const [quickPrompt, setQuickPrompt] = useState('')
-  const [prefilledText, setPrefilledText] = useState<string | undefined>(undefined)
+  const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null)
+  const auditionAudioRef = useRef<HTMLAudioElement | null>(null)
+
+  // Auth & Account UI state
+  const [developer, setDeveloper] = useState<ModalDeveloper | null>(null)
+  const [authModalOpen, setAuthModalOpen] = useState(false)
+  const [authModalSubtitle, setAuthModalSubtitle] = useState('Log in to enjoy unlimited voice')
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false)
+  const [loggingOut, setLoggingOut] = useState(false)
+
+  // Top-bar language picker
+  const [uiLang, setUiLang] = useState('en')
+  const [langMenuOpen, setLangMenuOpen] = useState(false)
+  const langMenuRef = useRef<HTMLDivElement | null>(null)
+  const accountMenuRef = useRef<HTMLDivElement | null>(null)
+
+  // Billing view state
+  const [billingScope, setBillingScope] = useState<'individual' | 'team'>('individual')
+  const [billedAnnually, setBilledAnnually] = useState(true)
+
+  const getSessionHeaders = (): Record<string, string> => {
+    if (typeof window === 'undefined') return {}
+    const token = localStorage.getItem('pictura_session')
+    return token ? { Authorization: `Bearer ${token}` } : {}
+  }
 
   useEffect(() => {
+    // Support ?tab=clone or ?tab=stt deep links
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      const tab = params.get('tab')
+      if (tab === 'tts' || tab === 'clone' || tab === 'stt' || tab === 'voices' || tab === 'billing') {
+        setSection(tab)
+      }
+    }
+
     fetch('/api/voice/models')
       .then((res) => res.json())
       .then((data) => {
@@ -55,7 +131,121 @@ export function VoiceWorkspace() {
         }
       })
       .catch(() => {})
+
+    fetch('/api/developers/auth/session', {
+      credentials: 'include',
+      headers: getSessionHeaders(),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.authenticated && data?.developer) {
+          setDeveloper(data.developer)
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      auditionAudioRef.current?.pause()
+    }
   }, [])
+
+  useEffect(() => {
+    const onOutsideClick = (e: MouseEvent) => {
+      if (langMenuRef.current && !langMenuRef.current.contains(e.target as Node)) {
+        setLangMenuOpen(false)
+      }
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target as Node)) {
+        setAccountMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onOutsideClick)
+    return () => document.removeEventListener('mousedown', onOutsideClick)
+  }, [])
+
+  const openAuthPopup = (subtitle = 'Log in to enjoy unlimited voice') => {
+    setAuthModalSubtitle(subtitle)
+    setAuthModalOpen(true)
+  }
+
+  const handleConfirmLogout = async () => {
+    setLoggingOut(true)
+    try {
+      await fetch('/api/developers/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+        headers: getSessionHeaders(),
+      })
+    } finally {
+      localStorage.removeItem('pictura_session')
+      localStorage.removeItem('pictura_developer')
+      setDeveloper(null)
+      setLoggingOut(false)
+      setLogoutModalOpen(false)
+      setAccountMenuOpen(false)
+      toast.success('Signed out of Pictura')
+    }
+  }
+
+  const handleAuditionVoice = async (persona: VoicePersona) => {
+    setSelectedVoiceId(persona.id)
+
+    if (!developer) {
+      openAuthPopup(`Log in to preview ${persona.name}'s studio voice`)
+      return
+    }
+
+    if (playingVoiceId === persona.id) {
+      auditionAudioRef.current?.pause()
+      setPlayingVoiceId(null)
+      return
+    }
+
+    setPlayingVoiceId(persona.id)
+    try {
+      const res = await fetch('/api/voice/tts', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getSessionHeaders(),
+        },
+        body: JSON.stringify({
+          text: persona.sampleScript,
+          referenceId: persona.referenceId,
+          model: 's3-pro',
+          format: 'mp3',
+        }),
+      })
+
+      if (res.status === 401) {
+        setDeveloper(null)
+        setPlayingVoiceId(null)
+        openAuthPopup(`Log in to preview ${persona.name}'s studio voice`)
+        return
+      }
+
+      if (res.ok) {
+        const blob = await res.blob()
+        const url = URL.createObjectURL(blob)
+        const audio = new Audio(url)
+        auditionAudioRef.current = audio
+        audio.onended = () => {
+          setPlayingVoiceId(null)
+          URL.revokeObjectURL(url)
+        }
+        audio.onerror = () => setPlayingVoiceId(null)
+        await audio.play()
+        return
+      }
+
+      const err = await res.json().catch(() => ({}))
+      toast.error(err?.error || 'Could not play voice preview right now.')
+      setPlayingVoiceId(null)
+    } catch {
+      toast.error('Network error while auditioning voice.')
+      setPlayingVoiceId(null)
+    }
+  }
 
   const filteredVoices = voices.filter((v) => {
     const matchesQuery =
@@ -67,149 +257,250 @@ export function VoiceWorkspace() {
     return matchesQuery && matchesLang
   })
 
-  const navItems: { id: WorkspaceSection; label: string; group: 'main' | 'tools' | 'library'; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'home', label: 'Home', group: 'main', icon: Home },
-    { id: 'voices', label: 'Voices', group: 'main', icon: Users },
-    { id: 'tts', label: 'Text to Speech', group: 'tools', icon: AudioLines },
-    { id: 'clone', label: 'Voice Cloning', group: 'tools', icon: Mic },
-    { id: 'stt', label: 'Speech to Text', group: 'tools', icon: FileAudio },
-    { id: 'history', label: 'Generation History', group: 'library', icon: History },
-  ]
-
-  const openTool = (tool: VoiceWorkbenchTab) => {
-    setSection(tool)
+  const navigateSection = (next: WorkspaceSection) => {
+    setSection(next)
     setMobileDrawerOpen(false)
+  }
+
+  const pageTitleMap: Record<WorkspaceSection, string> = {
+    home: 'Home',
+    voices: 'Voices',
+    tts: 'Text to Speech',
+    clone: 'Create Voice',
+    stt: 'Speech to Text',
+    audiobooks: 'Audiobooks',
+    library: 'Asset Library',
+    history: 'Generation History',
+    billing: 'Billing',
   }
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-card border-r border-border">
-      <div className="flex items-center justify-between px-5 h-16 border-b border-border">
-        <Link href="/voice" className="flex items-center gap-2">
+      {/* Sidebar Header */}
+      <div className="flex items-center justify-between px-4 h-16 border-b border-border">
+        <Link href="/" prefetch={false} className="flex items-center gap-2">
           <PicturaLogo size="sm" />
         </Link>
         <button
           type="button"
-          onClick={() => setMobileDrawerOpen(false)}
-          aria-label="Close workspace navigation"
-          className="lg:hidden flex h-9 w-9 items-center justify-center rounded-lg hover:bg-secondary text-foreground"
+          onClick={() => {
+            setMobileDrawerOpen(false)
+            setSidebarOpen((prev) => !prev)
+          }}
+          aria-label="Toggle sidebar"
+          className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
         >
-          <X className="h-4 w-4" />
+          <PanelLeft className="h-4 w-4 hidden lg:block" />
+          <X className="h-4 w-4 lg:hidden" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-        <div className="space-y-1">
-          {navItems
-            .filter((item) => item.group === 'main')
-            .map((item) => {
-              const Icon = item.icon
-              const active = section === item.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setSection(item.id)
-                    setMobileDrawerOpen(false)
-                  }}
-                  className={`w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                    active
-                      ? 'bg-secondary text-foreground'
-                      : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                </button>
-              )
-            })}
-        </div>
-
-        <div className="space-y-1">
-          <p className="px-3.5 text-xs font-medium text-muted-foreground mb-2">Voice Products</p>
-          {navItems
-            .filter((item) => item.group === 'tools')
-            .map((item) => {
-              const Icon = item.icon
-              const active = section === item.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setSection(item.id)
-                    setMobileDrawerOpen(false)
-                  }}
-                  className={`w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                    active
-                      ? 'bg-secondary text-foreground'
-                      : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                </button>
-              )
-            })}
-          <Link
-            href="/studio"
-            className="w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-muted-foreground hover:bg-secondary/60 hover:text-foreground transition-colors"
+      {/* Mode Switcher Pill (Creative / Developer API) */}
+      <div className="px-3 pt-3">
+        <div className="flex items-center justify-between rounded-full border border-border bg-background p-1">
+          <button
+            type="button"
+            onClick={() => setWorkspaceMode('creative')}
+            className={`flex-1 rounded-full py-1.5 text-xs font-medium transition-colors ${
+              workspaceMode === 'creative'
+                ? 'bg-secondary text-foreground'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
           >
-            <ImageIcon className="h-4 w-4 shrink-0" />
-            <span>Image Studio</span>
+            Creative
+          </button>
+          <Link
+            href="/developers/dashboard"
+            prefetch={false}
+            className="flex-1 rounded-full py-1.5 text-center text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Developer
           </Link>
-        </div>
-
-        <div className="space-y-1">
-          <p className="px-3.5 text-xs font-medium text-muted-foreground mb-2">Library</p>
-          {navItems
-            .filter((item) => item.group === 'library')
-            .map((item) => {
-              const Icon = item.icon
-              const active = section === item.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setSection(item.id)
-                    setMobileDrawerOpen(false)
-                  }}
-                  className={`w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                    active
-                      ? 'bg-secondary text-foreground'
-                      : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
-                  }`}
-                >
-                  <span className="flex items-center gap-3">
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span>{item.label}</span>
-                  </span>
-                  {history.length > 0 && (
-                    <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                      {history.length}
-                    </span>
-                  )}
-                </button>
-              )
-            })}
         </div>
       </div>
 
-      <div className="border-t border-border p-4 space-y-2">
-        <Link
-          href="/developers/signup"
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
+      {/* Sidebar Nav Links */}
+      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        <div className="space-y-1">
+          <button
+            type="button"
+            onClick={() => navigateSection('home')}
+            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+              section === 'home'
+                ? 'bg-secondary text-foreground'
+                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+            }`}
+          >
+            <Home className="h-4 w-4 shrink-0" />
+            <span>Home</span>
+          </button>
+        </div>
+
+        {/* VOICES GROUP */}
+        <div className="space-y-1">
+          <p className="px-3 text-[11px] font-medium text-muted-foreground mb-1.5">Voices</p>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => navigateSection('voices')}
+              className={`flex-1 flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                section === 'voices'
+                  ? 'bg-secondary text-foreground'
+                  : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+              }`}
+            >
+              <Users className="h-4 w-4 shrink-0" />
+              <span>Voices</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateSection('clone')}
+              aria-label="Create new voice"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigateSection('clone')}
+            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+              section === 'clone'
+                ? 'bg-secondary text-foreground'
+                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+            }`}
+          >
+            <Mic className="h-4 w-4 shrink-0" />
+            <span>Create Voice</span>
+          </button>
+        </div>
+
+        {/* PRODUCTS GROUP */}
+        <div className="space-y-1">
+          <p className="px-3 text-[11px] font-medium text-muted-foreground mb-1.5">Products</p>
+          <button
+            type="button"
+            onClick={() => navigateSection('audiobooks')}
+            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+              section === 'audiobooks'
+                ? 'bg-secondary text-foreground'
+                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+            }`}
+          >
+            <BookOpen className="h-4 w-4 shrink-0" />
+            <span>Audiobooks</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateSection('tts')}
+            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+              section === 'tts'
+                ? 'bg-secondary text-foreground'
+                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+            }`}
+          >
+            <AudioLines className="h-4 w-4 shrink-0" />
+            <span>Text to Speech</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateSection('stt')}
+            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+              section === 'stt'
+                ? 'bg-secondary text-foreground'
+                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+            }`}
+          >
+            <Captions className="h-4 w-4 shrink-0" />
+            <span>Speech to Text</span>
+          </button>
+          <Link
+            href="/studio"
+            prefetch={false}
+            className="w-full flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary/60 hover:text-foreground transition-colors"
+          >
+            <span className="flex items-center gap-3">
+              <ImageIcon className="h-4 w-4 shrink-0" />
+              <span>Image &amp; Video</span>
+            </span>
+            <span className="rounded-full bg-primary/12 px-2 py-0.5 text-[10px] font-semibold text-primary">
+              New
+            </span>
+          </Link>
+        </div>
+
+        {/* PLATFORM GROUP */}
+        <div className="space-y-1">
+          <p className="px-3 text-[11px] font-medium text-muted-foreground mb-1.5">Platform</p>
+          <button
+            type="button"
+            onClick={() => navigateSection('library')}
+            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+              section === 'library'
+                ? 'bg-secondary text-foreground'
+                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+            }`}
+          >
+            <FolderOpen className="h-4 w-4 shrink-0" />
+            <span>Asset Library</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateSection('history')}
+            className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+              section === 'history'
+                ? 'bg-secondary text-foreground'
+                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+            }`}
+          >
+            <span className="flex items-center gap-3">
+              <History className="h-4 w-4 shrink-0" />
+              <span>Generation History</span>
+            </span>
+            {history.length > 0 && (
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                {history.length}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateSection('billing')}
+            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+              section === 'billing'
+                ? 'bg-secondary text-foreground'
+                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+            }`}
+          >
+            <CreditCard className="h-4 w-4 shrink-0" />
+            <span>Billing</span>
+          </button>
+          <Link
+            href="/docs"
+            prefetch={false}
+            className="w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary/60 hover:text-foreground transition-colors"
+          >
+            <KeyRound className="h-4 w-4 shrink-0" />
+            <span>Voice API Docs</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Bottom CTA */}
+      <div className="border-t border-border p-3">
+        <button
+          type="button"
+          onClick={() => {
+            if (developer) {
+              navigateSection('billing')
+            } else {
+              openAuthPopup('Log in to unlock unlimited studio voices')
+            }
+          }}
+          className="w-full h-10 rounded-full border border-border bg-secondary text-foreground text-xs font-semibold tracking-wide uppercase hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors"
         >
-          Create Developer Account
-        </Link>
-        <Link
-          href="/voice"
-          className="flex w-full items-center justify-center gap-1.5 rounded-full border border-border bg-background px-4 py-2 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ChevronLeft className="h-3.5 w-3.5" />
-          Back to Voice Overview
-        </Link>
+          {developer ? 'Manage Credits' : 'Upgrade & Unlock'}
+        </button>
       </div>
     </div>
   )
@@ -217,147 +508,352 @@ export function VoiceWorkspace() {
   return (
     <div className="min-h-screen bg-background text-foreground flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
-        {sidebarContent}
-      </aside>
+      {sidebarOpen && (
+        <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
+          {sidebarContent}
+        </aside>
+      )}
 
-      {/* Mobile Drawer */}
+      {/* Mobile Sidebar Drawer */}
       {mobileDrawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="w-72 max-w-[82vw] h-full">{sidebarContent}</div>
           <button
             type="button"
-            aria-label="Close overlay"
+            aria-label="Close sidebar overlay"
             onClick={() => setMobileDrawerOpen(false)}
-            className="flex-1 bg-foreground/30"
+            className="flex-1 bg-foreground/35"
           />
         </div>
       )}
 
-      {/* Main Content */}
+      {/* Main Content Shell */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-16 border-b border-border bg-background/95 backdrop-blur-sm px-4 sm:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        {/* Top App Bar — Matching Reference Screenshots 4 & 10 */}
+        <header className="sticky top-0 z-30 h-16 border-b border-border bg-background/95 backdrop-blur-sm px-4 sm:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
-              onClick={() => setMobileDrawerOpen(true)}
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+                  setSidebarOpen((prev) => !prev)
+                } else {
+                  setMobileDrawerOpen(true)
+                }
+              }}
               aria-label="Open workspace navigation"
-              className="lg:hidden flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-foreground"
+              className={`flex h-9 w-9 items-center justify-center rounded-xl text-foreground hover:bg-secondary transition-colors ${
+                sidebarOpen ? 'lg:hidden' : ''
+              }`}
             >
-              <Menu className="h-4 w-4" />
+              <PanelLeft className="h-4 w-4" />
             </button>
-            <h1 className="text-base sm:text-lg font-semibold tracking-tight text-foreground">
-              {section === 'home' && 'Pictura Voice Workspace'}
-              {section === 'voices' && 'Voice Library'}
-              {section === 'tts' && 'Text to Speech'}
-              {section === 'clone' && 'Voice Cloning'}
-              {section === 'stt' && 'Speech to Text'}
-              {section === 'history' && 'Generation History'}
+            <h1 className="text-base sm:text-lg font-semibold tracking-tight text-foreground truncate">
+              {pageTitleMap[section]}
             </h1>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Translate / Language Dropdown */}
+            <div ref={langMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setLangMenuOpen((prev) => !prev)}
+                aria-label="Select voice language"
+                aria-expanded={langMenuOpen}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-secondary transition-colors"
+              >
+                <Languages className="h-4 w-4" />
+              </button>
+
+              {langMenuOpen && (
+                <div className="absolute right-0 mt-2 w-48 rounded-2xl border border-border bg-card p-1.5 z-50">
+                  <p className="px-3 py-1.5 text-xs font-medium text-muted-foreground border-b border-border mb-1">
+                    Voice Language
+                  </p>
+                  <div className="max-h-64 overflow-y-auto space-y-0.5">
+                    {VOICE_LANGUAGES.map((l) => (
+                      <button
+                        key={l.code}
+                        type="button"
+                        onClick={() => {
+                          setUiLang(l.code)
+                          setLanguageFilter(l.code)
+                          setLangMenuOpen(false)
+                          toast.success(`Language set to ${l.label}`)
+                        }}
+                        className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs transition-colors ${
+                          uiLang === l.code
+                            ? 'bg-secondary font-medium text-foreground'
+                            : 'text-foreground/80 hover:bg-secondary/60'
+                        }`}
+                      >
+                        <span>{l.label}</span>
+                        {uiLang === l.code && <Check className="h-3.5 w-3.5 text-primary" />}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Support / Docs Button */}
             <Link
-              href="/api-docs"
-              className="hidden sm:inline-flex items-center rounded-full border border-border bg-card px-4 py-2 text-xs font-medium text-foreground hover:bg-secondary transition-colors whitespace-nowrap shrink-0"
+              href="/docs"
+              prefetch={false}
+              aria-label="Voice API documentation and support"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-secondary transition-colors"
             >
-              API Docs
+              <Headphones className="h-4 w-4" />
             </Link>
-            <Link
-              href="/developers/signup"
-              className="inline-flex items-center rounded-full bg-foreground px-4 py-2 text-xs font-medium text-background hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
-            >
-              Sign up free
-            </Link>
+
+            {/* Auth Action: Login / Sign up Pill OR Signed-In Account Pill */}
+            {developer ? (
+              <div ref={accountMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setAccountMenuOpen((prev) => !prev)}
+                  className="inline-flex h-9 items-center gap-2 rounded-full border border-border bg-card pl-3 pr-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"
+                >
+                  <span className="max-w-[90px] truncate">{developer.name || 'My Team'}</span>
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+                    {(developer.name || developer.email || 'P').charAt(0).toUpperCase()}
+                  </span>
+                </button>
+
+                {accountMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-border bg-card p-4 z-50 space-y-3.5">
+                    <div className="rounded-xl border border-border bg-secondary/40 p-3 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-semibold text-foreground truncate">
+                          {developer.name || 'My Workspace'}
+                        </p>
+                        <span className="rounded-full bg-card border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                          Active
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground truncate">{developer.email}</p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-foreground">Voice Credits</span>
+                        <span className="font-mono tabular-nums text-muted-foreground">
+                          9,000 / 9,000
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
+                        <div className="h-full w-full rounded-full bg-foreground" />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1 border-t border-border pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false)
+                          navigateSection('billing')
+                        }}
+                        className="w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-foreground hover:bg-secondary transition-colors"
+                      >
+                        <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span>Billing &amp; Credits</span>
+                      </button>
+                      <Link
+                        href="/developers/dashboard"
+                        prefetch={false}
+                        className="w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-foreground hover:bg-secondary transition-colors"
+                      >
+                        <LayoutDashboard className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span>Developer Dashboard</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false)
+                          setLogoutModalOpen(true)
+                        }}
+                        className="w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-[#D94F3D] hover:bg-secondary transition-colors"
+                      >
+                        <LogOut className="h-3.5 w-3.5" />
+                        <span>Log out</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openAuthPopup('Log in to enjoy unlimited voice')}
+                className="inline-flex h-9 items-center rounded-full bg-foreground px-3.5 sm:px-4 text-xs sm:text-sm font-semibold text-background hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+              >
+                Login / Sign up
+              </button>
+            )}
           </div>
         </header>
 
-        <main className="flex-1 px-4 sm:px-8 py-6 sm:py-8 max-w-5xl w-full mx-auto space-y-8">
-          {/* HOME VIEW */}
+        {/* Main Workspace Canvas */}
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 max-w-6xl w-full mx-auto space-y-6">
+          {/* HOME VIEW — MATCHING SCREENSHOTS 4 & 10 */}
           {section === 'home' && (
             <>
-              <div className="space-y-2">
-                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-                  What would you like to voice today?
-                </h2>
-                <p className="text-sm sm:text-base text-muted-foreground">
-                  Synthesize expressive speech, clone custom voices in 15 seconds, or transcribe audio with Pictura Voice.
-                </p>
+              {/* 2x2 Quick Action Cards with Crisp Flat Acoustic Wave Motifs */}
+              <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3.5 sm:gap-5">
+                {[
+                  {
+                    id: 'tts' as const,
+                    title: 'Text to Speech',
+                    icon: AudioLines,
+                  },
+                  {
+                    id: 'clone' as const,
+                    title: 'Voice Cloning',
+                    icon: Mic,
+                  },
+                  {
+                    id: 'stt' as const,
+                    title: 'Speech to Text',
+                    icon: Captions,
+                  },
+                  {
+                    id: 'audiobooks' as const,
+                    title: 'Audiobooks',
+                    icon: BookOpen,
+                  },
+                ].map((card) => {
+                  const Icon = card.icon
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      onClick={() => navigateSection(card.id)}
+                      className="relative overflow-hidden text-left rounded-[22px] border border-border bg-card p-5 sm:p-6 hover:border-primary transition-colors min-h-[124px] sm:min-h-[144px] flex flex-col justify-between"
+                    >
+                      <SubtleWaveLines className="absolute right-0 bottom-2 w-44 h-20" />
+                      <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-foreground">
+                        <Icon className="h-4 w-4 text-primary" />
+                      </div>
+                      <p className="relative z-10 text-sm sm:text-base font-semibold text-foreground mt-4">
+                        {card.title}
+                      </p>
+                    </button>
+                  )
+                })}
               </div>
 
-              {/* 2x2 Quick Launch Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <button
-                  type="button"
-                  onClick={() => openTool('tts')}
-                  className="text-left rounded-2xl border border-border bg-card p-5 hover:border-primary transition-colors space-y-3"
-                >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary">
-                    <AudioLines className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-base font-semibold text-foreground">Text to Speech</p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Generate natural narration with inline emotion tags and S3 Pro.
+              {/* Wide Featured Banner: Image & Video New (Matching Screenshot 10) */}
+              <Link
+                href="/studio"
+                prefetch={false}
+                className="group block rounded-[22px] border border-border bg-card p-5 hover:border-primary transition-colors"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-2.5">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-primary">
+                      <ImageIcon className="h-4 w-4" />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-base sm:text-lg font-semibold text-foreground">
+                        Image &amp; Video
+                      </h2>
+                      <span className="rounded-full bg-primary/12 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                        New
+                      </span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-muted-foreground max-w-md">
+                      Generate and sync editorial visuals, cinematic clips, and voiceovers in Pictura Studio
                     </p>
                   </div>
-                </button>
 
-                <button
-                  type="button"
-                  onClick={() => openTool('clone')}
-                  className="text-left rounded-2xl border border-border bg-card p-5 hover:border-primary transition-colors space-y-3"
-                >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary">
-                    <Mic className="h-5 w-5" />
+                  {/* Layered Visual Thumbnail Stack */}
+                  <div className="flex items-center gap-2 self-end sm:self-center">
+                    <div className="flex items-center -space-x-3">
+                      <img
+                        src="/images/deck-fashion.jpg"
+                        alt="Pictura visual preview"
+                        referrerPolicy="no-referrer"
+                        className="h-14 w-12 rounded-xl object-cover border-2 border-card -rotate-6"
+                      />
+                      <img
+                        src="/images/voice/voice_portrait_latina_woman_1796638254739.jpg"
+                        alt="Pictura creator preview"
+                        referrerPolicy="no-referrer"
+                        className="h-16 w-14 rounded-xl object-cover object-top border-2 border-card relative z-10"
+                      />
+                    </div>
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground text-background group-hover:bg-primary transition-colors">
+                      <Plus className="h-4 w-4" />
+                    </span>
                   </div>
-                  <div>
-                    <p className="text-base font-semibold text-foreground">Voice Cloning</p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Record or upload a short clip to create a private custom voice model.
-                    </p>
-                  </div>
-                </button>
+                </div>
+              </Link>
 
-                <button
-                  type="button"
-                  onClick={() => openTool('stt')}
-                  className="text-left rounded-2xl border border-border bg-card p-5 hover:border-primary transition-colors space-y-3"
-                >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary">
-                    <FileAudio className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-base font-semibold text-foreground">Speech to Text</p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Convert audio files or mic recordings into timestamped transcripts.
+              {/* Spotlight Feature Card (Matching Screenshot 4) */}
+              <div className="rounded-[24px] border border-border bg-card overflow-hidden">
+                <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
+                  <div className="lg:col-span-5 xl:col-span-6 p-6 sm:p-8 space-y-3.5">
+                    <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+                      Pictura Voice S3 Pro is live
+                    </h2>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      Studio-grade expressive speech with emotion tags and instant cloning.
                     </p>
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={() => navigateSection('tts')}
+                        className="inline-flex h-10 items-center gap-1.5 rounded-full bg-foreground px-5 text-sm font-semibold text-background hover:opacity-90 transition-opacity"
+                      >
+                        <span>Try now</span>
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
-                </button>
-
-                <Link
-                  href="/studio"
-                  className="text-left rounded-2xl border border-border bg-card p-5 hover:border-primary transition-colors space-y-3 block"
-                >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-secondary text-primary">
-                    <ImageIcon className="h-5 w-5" />
+                  <div className="lg:col-span-7 xl:col-span-6 bg-secondary/50 p-4 sm:p-5 border-t lg:border-t-0 lg:border-l border-border">
+                    <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+                      {CURATED_VOICE_PERSONAS.slice(0, 6).map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => handleAuditionVoice(p)}
+                          aria-label={`Preview ${p.name}`}
+                          className="group relative aspect-square rounded-xl overflow-hidden border border-border bg-card"
+                        >
+                          <img
+                            src={p.avatar}
+                            alt={p.name}
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-cover object-top"
+                          />
+                          <span
+                            className={`absolute inset-0 flex items-center justify-center bg-foreground/35 text-background transition-opacity ${
+                              playingVoiceId === p.id
+                                ? 'opacity-100'
+                                : 'opacity-0 group-hover:opacity-100'
+                            }`}
+                          >
+                            {playingVoiceId === p.id ? (
+                              <Pause className="h-4 w-4" />
+                            ) : (
+                              <Play className="h-4 w-4 fill-current ml-0.5" />
+                            )}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-base font-semibold text-foreground">Image Studio</p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Switch to Pictura&apos;s visual studio for editorial artwork and storyboards.
-                    </p>
-                  </div>
-                </Link>
+                </div>
               </div>
 
-              {/* Featured Voices Strip */}
-              <div className="space-y-4">
+              {/* Projects / Recent Generations Section (Matching Screenshot 4 Bottom) */}
+              <div className="space-y-3.5 pt-2">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-base font-semibold text-foreground">Featured Voices</h3>
+                  <h2 className="text-lg font-semibold tracking-tight text-foreground">Projects</h2>
                   <button
                     type="button"
-                    onClick={() => setSection('voices')}
+                    onClick={() => navigateSection('voices')}
                     className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                   >
                     Browse all voices
@@ -365,66 +861,78 @@ export function VoiceWorkspace() {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {voices.slice(0, 6).map((voice) => (
-                    <button
-                      key={voice.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedVoiceId(voice.id)
-                        setSection('tts')
-                      }}
-                      className="flex items-center gap-3.5 rounded-2xl border border-border bg-card p-3.5 text-left hover:border-primary transition-colors"
-                    >
-                      <img
-                        src={voice.avatar}
-                        alt={voice.name}
-                        referrerPolicy="no-referrer"
-                        className="h-12 w-12 rounded-xl object-cover object-top shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-foreground truncate">{voice.name}</p>
-                        <p className="text-xs text-muted-foreground truncate">{voice.role}</p>
-                        <p className="text-xs text-muted-foreground/80 truncate mt-0.5">
-                          {voice.traits.slice(0, 2).join(' · ')}
+                {history.length === 0 ? (
+                  <div className="rounded-[22px] border border-border bg-card p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-secondary text-primary">
+                        <AudioLines className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-foreground">
+                          Start your first voice project
+                        </p>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Generated speech clips, audiobooks, and transcripts appear right here.
                         </p>
                       </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigateSection('tts')}
+                      className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+                    >
+                      <span>Open Text to Speech</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
                     </button>
-                  ))}
-                </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {history.slice(0, 5).map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-card p-3.5"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          {item.voiceAvatar && (
+                            <img
+                              src={item.voiceAvatar}
+                              alt={item.voiceName}
+                              referrerPolicy="no-referrer"
+                              className="h-10 w-10 rounded-full object-cover object-top shrink-0"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-foreground truncate">{item.text}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {item.voiceName} · {item.model} · {item.createdAt}
+                            </p>
+                          </div>
+                        </div>
+                        {item.audioUrl && (
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => new Audio(item.audioUrl).play().catch(() => {})}
+                              className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground text-background hover:opacity-90"
+                              aria-label="Play project audio"
+                            >
+                              <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
+                            </button>
+                            <a
+                              href={item.audioUrl}
+                              download={`pictura-${item.id}.${item.format}`}
+                              className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground hover:bg-secondary"
+                              aria-label="Download project audio"
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-
-              {/* Quick Voice Prompt Bar */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  if (!quickPrompt.trim()) return
-                  setPrefilledText(quickPrompt.trim())
-                  setQuickPrompt('')
-                  setSection('tts')
-                }}
-                className="rounded-2xl border border-border bg-card p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
-              >
-                <label htmlFor="workspace-quick-prompt" className="sr-only">
-                  Quick speech prompt
-                </label>
-                <input
-                  id="workspace-quick-prompt"
-                  type="text"
-                  value={quickPrompt}
-                  onChange={(e) => setQuickPrompt(e.target.value)}
-                  placeholder="Type anything to speak right now — e.g. (excited) Welcome to Pictura Voice..."
-                  className="flex-1 h-10 bg-transparent px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={!quickPrompt.trim()}
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 h-10 text-xs font-semibold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap shrink-0"
-                >
-                  Voice it
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              </form>
             </>
           )}
 
@@ -438,7 +946,7 @@ export function VoiceWorkspace() {
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search voices by name, role, or style..."
+                    placeholder="Search studio voices by name, role, or style..."
                     className="w-full h-11 rounded-full border border-border bg-card pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
                   />
                 </div>
@@ -448,7 +956,7 @@ export function VoiceWorkspace() {
                     aria-label="Filter voices by language"
                     value={languageFilter}
                     onChange={(e) => setLanguageFilter(e.target.value)}
-                    className="h-11 rounded-full border border-border bg-card pl-10 pr-5 text-sm font-medium text-foreground focus:outline-none focus:border-primary"
+                    className="h-11 appearance-none rounded-full border border-border bg-card pl-10 pr-9 text-sm font-medium text-foreground focus:outline-none focus:border-primary cursor-pointer"
                   >
                     <option value="all">All languages</option>
                     {VOICE_LANGUAGES.map((l) => (
@@ -457,90 +965,118 @@ export function VoiceWorkspace() {
                       </option>
                     ))}
                   </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 h-4 w-4 text-muted-foreground" />
                 </div>
               </div>
 
-              {filteredVoices.length === 0 ? (
-                <div className="rounded-2xl border border-border bg-card p-10 text-center space-y-2">
-                  <p className="text-sm font-medium text-foreground">No matching voices found</p>
-                  <p className="text-xs text-muted-foreground">Try clearing your search or selecting All languages.</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {filteredVoices.map((voice) => {
-                    const isSelected = voice.id === selectedVoiceId
-                    return (
-                      <div
-                        key={voice.id}
-                        className={`rounded-2xl border bg-card overflow-hidden transition-colors ${
-                          isSelected ? 'border-primary' : 'border-border'
-                        }`}
-                      >
-                        <div className="aspect-[4/3] w-full overflow-hidden bg-secondary">
-                          <img
-                            src={voice.avatar}
-                            alt={voice.name}
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover object-top"
-                          />
-                        </div>
-                        <div className="p-4 space-y-3">
-                          <div>
-                            <h3 className="text-base font-semibold text-foreground">{voice.name}</h3>
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              {voice.role} · {voice.accent}
-                            </p>
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            {voice.traits.join(' · ')}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedVoiceId(voice.id)
-                              setSection('tts')
-                            }}
-                            className="w-full h-9 rounded-full bg-foreground text-background text-xs font-medium hover:opacity-90 transition-opacity"
-                          >
-                            Use in Text to Speech
-                          </button>
-                        </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                {filteredVoices.map((voice) => {
+                  const isSelected = voice.id === selectedVoiceId
+                  const playing = playingVoiceId === voice.id
+                  return (
+                    <div
+                      key={voice.id}
+                      className={`rounded-[22px] border bg-card overflow-hidden transition-colors ${
+                        isSelected ? 'border-primary' : 'border-border'
+                      }`}
+                    >
+                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-secondary">
+                        <img
+                          src={voice.avatar}
+                          alt={voice.name}
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover object-top"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleAuditionVoice(voice)}
+                          aria-label={playing ? `Pause ${voice.name}` : `Preview ${voice.name}`}
+                          className="absolute right-3 bottom-3 flex h-10 w-10 items-center justify-center rounded-full bg-foreground text-background hover:bg-primary transition-colors"
+                        >
+                          {playing ? (
+                            <Pause className="h-4 w-4" />
+                          ) : (
+                            <Play className="h-4 w-4 fill-current ml-0.5" />
+                          )}
+                        </button>
                       </div>
-                    )
-                  })}
-                </div>
-              )}
+                      <div className="p-4 space-y-3">
+                        <div>
+                          <h3 className="text-base font-semibold text-foreground">{voice.name}</h3>
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            {voice.role} · {voice.accent}
+                          </p>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {voice.traits.join(' · ')}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedVoiceId(voice.id)
+                            setSection('tts')
+                          }}
+                          className="w-full h-9 rounded-full bg-foreground text-background text-xs font-semibold hover:opacity-90 transition-opacity"
+                        >
+                          Use in Text to Speech
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
             </div>
           )}
 
-          {/* WORKBENCH VIEWS (TTS, CLONE, STT) */}
-          {(section === 'tts' || section === 'clone' || section === 'stt') && (
-            <VoiceWorkbench
-              voices={voices}
-              selectedVoiceId={selectedVoiceId}
-              onSelectVoice={setSelectedVoiceId}
-              onVoiceCloned={(newVoice) => setVoices((prev) => [newVoice, ...prev])}
-              onAudioGenerated={(item) => setHistory((prev) => [item, ...prev])}
-              activeTab={section}
-              onTabChange={(nextTab) => setSection(nextTab)}
-              fishConfigured={fishConfigured}
-              initialText={prefilledText}
-            />
+          {/* WORKBENCH VIEWS (TTS, CLONE, STT, AUDIOBOOKS) */}
+          {(section === 'tts' || section === 'clone' || section === 'stt' || section === 'audiobooks') && (
+            <div className="space-y-5">
+              {section === 'audiobooks' && (
+                <div className="rounded-2xl border border-border bg-secondary/40 p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">Long-Form Audiobook Narration</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Paste chapter prose below and insert emotion cues like (calm) or (whisper) for expressive pacing.
+                    </p>
+                  </div>
+                  <Sliders className="h-4 w-4 text-primary shrink-0" />
+                </div>
+              )}
+
+              <VoiceWorkbench
+                voices={voices}
+                selectedVoiceId={selectedVoiceId}
+                onSelectVoice={setSelectedVoiceId}
+                onVoiceCloned={(newVoice) => setVoices((prev) => [newVoice, ...prev])}
+                onAudioGenerated={(item) => setHistory((prev) => [item, ...prev])}
+                activeTab={
+                  section === 'audiobooks' ? 'tts' : (section as VoiceWorkbenchTab)
+                }
+                onTabChange={(nextTab) => setSection(nextTab)}
+                fishConfigured={fishConfigured}
+                isAuthenticated={Boolean(developer)}
+                onRequireAuth={() =>
+                  openAuthPopup('Log in to synthesize, clone, and transcribe studio audio')
+                }
+              />
+            </div>
           )}
 
-          {/* HISTORY VIEW */}
-          {section === 'history' && (
+          {/* ASSET LIBRARY / HISTORY VIEWS */}
+          {(section === 'library' || section === 'history') && (
             <div className="space-y-4">
               {history.length === 0 ? (
-                <div className="rounded-2xl border border-border bg-card p-10 text-center space-y-4">
-                  <p className="text-base font-semibold text-foreground">No voice generations yet</p>
-                  <p className="text-sm text-muted-foreground">
-                    Clips you synthesize in Text to Speech appear here for instant replay and download.
+                <div className="rounded-[22px] border border-border bg-card p-10 text-center space-y-4">
+                  <p className="text-base font-semibold text-foreground">
+                    {section === 'library' ? 'Your asset library is empty' : 'No voice generations yet'}
+                  </p>
+                  <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                    Synthesize speech or clone a voice to save studio audio clips here for instant replay and download.
                   </p>
                   <button
                     type="button"
-                    onClick={() => setSection('tts')}
-                    className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+                    onClick={() => navigateSection('tts')}
+                    className="inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background hover:opacity-90"
                   >
                     Open Text to Speech
                   </button>
@@ -568,39 +1104,159 @@ export function VoiceWorkspace() {
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {item.audioUrl && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const audio = new Audio(item.audioUrl)
-                                audio.play().catch(() => {})
-                              }}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-secondary"
-                            >
-                              <Play className="h-3.5 w-3.5" />
-                              Play
-                            </button>
-                            <a
-                              href={item.audioUrl}
-                              download={`pictura-${item.id}.${item.format}`}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-secondary"
-                            >
-                              <Download className="h-3.5 w-3.5" />
-                              Download
-                            </a>
-                          </>
-                        )}
-                      </div>
+                      {item.audioUrl && (
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => new Audio(item.audioUrl).play().catch(() => {})}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-secondary"
+                          >
+                            <Play className="h-3.5 w-3.5" />
+                            Play
+                          </button>
+                          <a
+                            href={item.audioUrl}
+                            download={`pictura-${item.id}.${item.format}`}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3.5 py-1.5 text-xs font-medium text-foreground hover:bg-secondary"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            Download
+                          </a>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
               )}
             </div>
           )}
+
+          {/* BILLING VIEW — MATCHING SCREENSHOT 3 */}
+          {section === 'billing' && (
+            <div className="space-y-5 max-w-3xl w-full">
+              <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+                {developer?.name || 'My Workspace'}
+              </h2>
+
+              {/* Current Plan Card */}
+              <div className="rounded-[22px] border border-border bg-card p-5 sm:p-6 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-sm font-semibold text-foreground">Current Plan</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!developer) {
+                        openAuthPopup('Log in to manage your plan and credits')
+                      } else {
+                        toast.info('Contact support@picturaai.sbs or visit Developer Dashboard to top up credits.')
+                      }
+                    }}
+                    className="h-9 rounded-full bg-foreground px-4 text-xs font-semibold text-background hover:opacity-90 transition-opacity whitespace-nowrap"
+                  >
+                    Upgrade
+                  </button>
+                </div>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-3xl font-semibold text-foreground">Free</span>
+                  <span className="text-sm text-muted-foreground">Monthly</span>
+                </div>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Upgrade for higher rate limits, custom voice slots, and faster streaming priority.
+                </p>
+              </div>
+
+              {/* Balance Card */}
+              <div className="rounded-[22px] border border-border bg-card p-5 sm:p-6 space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-sm font-semibold text-foreground">Balance</p>
+                  <Link
+                    href="/developers/dashboard"
+                    prefetch={false}
+                    className="inline-flex h-9 items-center rounded-full bg-secondary border border-border px-4 text-xs font-semibold text-foreground hover:bg-secondary/80 transition-colors whitespace-nowrap"
+                  >
+                    Buy more credits
+                  </Link>
+                </div>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-3xl font-semibold font-mono tabular-nums text-foreground">
+                    9,000
+                  </span>
+                  <span className="text-sm text-muted-foreground">Credits Remaining</span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
+                  <div className="h-full w-full rounded-full bg-foreground" />
+                </div>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Monthly starter allowance refreshes automatically for active accounts.
+                </p>
+              </div>
+
+              {/* Individual / Team Switcher + Annual Toggle */}
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+                <div className="inline-flex rounded-full border border-border bg-secondary/60 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setBillingScope('individual')}
+                    className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                      billingScope === 'individual'
+                        ? 'bg-card text-foreground border border-border'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    Individual
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBillingScope('team')}
+                    className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                      billingScope === 'team'
+                        ? 'bg-card text-foreground border border-border'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    Team &amp; Enterprise
+                  </button>
+                </div>
+
+                <label className="inline-flex items-center gap-2.5 cursor-pointer text-xs font-medium text-foreground">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={billedAnnually}
+                    onClick={() => setBilledAnnually((prev) => !prev)}
+                    className={`relative h-6 w-11 rounded-full transition-colors ${
+                      billedAnnually ? 'bg-foreground' : 'bg-secondary border border-border'
+                    }`}
+                  >
+                    <span
+                      className={`block h-4 w-4 rounded-full bg-card transition-transform ${
+                        billedAnnually ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                  <span>Billed Annually</span>
+                </label>
+              </div>
+            </div>
+          )}
         </main>
       </div>
+
+      {/* Exact Auth Popup Modal (Screenshots 1 & 2) */}
+      <AuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthenticated={(dev) => setDeveloper(dev)}
+        subtitle={authModalSubtitle}
+      />
+
+      {/* Exact Logout Confirmation Popup Modal (Screenshot 5) */}
+      <LogoutModal
+        open={logoutModalOpen}
+        onCancel={() => setLogoutModalOpen(false)}
+        onConfirm={handleConfirmLogout}
+        loading={loggingOut}
+      />
     </div>
   )
 }

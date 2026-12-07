@@ -94,6 +94,20 @@ export function VideoPreviewPlayer({
     return () => observer.disconnect()
   }, [play])
 
+  // Reload and autoplay cleanly whenever the visitor switches to another reel
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    userPausedRef.current = false
+    setCurrentTime(0)
+    setDuration(0)
+    video.load()
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!reducedMotion) {
+      video.play().catch(() => {})
+    }
+  }, [src])
+
   // Metadata can land before hydration attaches the event handlers.
   useEffect(() => {
     const video = videoRef.current
@@ -133,20 +147,20 @@ export function VideoPreviewPlayer({
         onDurationChange={(e) => setDuration(e.currentTarget.duration)}
       />
 
-      {/* Cinematic vignette */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/0 to-black/15" />
+      {/* Subtle flat dark bottom edge for legibility without gradients */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-black/25" />
 
       {/* Top-left: playback status chip */}
-      <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-2.5 py-1 text-[10px] font-medium text-white sm:left-4 sm:top-4">
+      <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-2.5 py-1 text-[10px] font-medium text-white sm:left-4 sm:top-4">
         {playing ? `Playing · frame ${frame} / ${total}` : `Paused · frame ${frame} / ${total}`}
       </div>
 
       {/* Top-right: quality + seed chips */}
       <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-1.5 sm:right-4 sm:top-4">
-        <div className="rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-md">
+        <div className="rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">
           HD · 1280×720
         </div>
-        <div className="hidden rounded-full bg-black/50 px-2 py-0.5 font-mono text-[10px] text-white/80 backdrop-blur-md sm:block">
+        <div className="hidden rounded-full bg-black/60 px-2 py-0.5 font-mono text-[10px] text-white/85 sm:block">
           seed {seed}
         </div>
       </div>
@@ -156,7 +170,7 @@ export function VideoPreviewPlayer({
         type="button"
         onClick={toggle}
         aria-label={playing ? 'Pause preview' : 'Play preview'}
-        className={`absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-foreground shadow-xl backdrop-blur-md transition-all hover:scale-105 ${
+        className={`absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-white/95 text-foreground transition-all hover:scale-105 ${
           playing ? 'pointer-events-none scale-90 opacity-0' : 'scale-100 opacity-100'
         }`}
       >

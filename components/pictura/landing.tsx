@@ -14,7 +14,9 @@ import { TrustedByBar } from './partner-logos'
 import { PlatformUseCases } from './platform-use-cases'
 import { PicturaSoundShowcase } from './picturasound-showcase'
 import { SmartCaptcha } from './smart-captcha'
+import { CountryCurrencySwitcher } from './country-currency-switcher'
 import { useRepoStats } from '@/hooks/use-repo-stats'
+import { useGeoPricing } from '@/hooks/use-geo-pricing'
 import { formatCompactCount, GITHUB_ISSUES_URL, GITHUB_REPO_URL } from '@/lib/github'
 import type { SyncedLyricLine } from '@/lib/media'
 
@@ -66,57 +68,6 @@ const architecture = [
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
   visible: (i: number) => ({ opacity: 1, y: 0, transition: { duration: 0.5, delay: i * 0.1, ease: [0.25, 0.46, 0.45, 0.94] } }),
-}
-
-/* Currency map by country code */
-const CURRENCY_MAP: Record<string, { symbol: string; code: string; name: string }> = {
-  NG: { symbol: '\u20A6', code: 'NGN', name: 'Nigerian Naira' },
-  US: { symbol: '$', code: 'USD', name: 'US Dollar' },
-  GB: { symbol: '\u00A3', code: 'GBP', name: 'British Pound' },
-  EU: { symbol: '\u20AC', code: 'EUR', name: 'Euro' },
-  DE: { symbol: '\u20AC', code: 'EUR', name: 'Euro' },
-  FR: { symbol: '\u20AC', code: 'EUR', name: 'Euro' },
-  ES: { symbol: '\u20AC', code: 'EUR', name: 'Euro' },
-  IT: { symbol: '\u20AC', code: 'EUR', name: 'Euro' },
-  NL: { symbol: '\u20AC', code: 'EUR', name: 'Euro' },
-  IN: { symbol: '\u20B9', code: 'INR', name: 'Indian Rupee' },
-  JP: { symbol: '\u00A5', code: 'JPY', name: 'Japanese Yen' },
-  CN: { symbol: '\u00A5', code: 'CNY', name: 'Chinese Yuan' },
-  KR: { symbol: '\u20A9', code: 'KRW', name: 'Korean Won' },
-  BR: { symbol: 'R$', code: 'BRL', name: 'Brazilian Real' },
-  CA: { symbol: 'C$', code: 'CAD', name: 'Canadian Dollar' },
-  AU: { symbol: 'A$', code: 'AUD', name: 'Australian Dollar' },
-  ZA: { symbol: 'R', code: 'ZAR', name: 'South African Rand' },
-  KE: { symbol: 'KSh', code: 'KES', name: 'Kenyan Shilling' },
-  GH: { symbol: 'GH\u20B5', code: 'GHS', name: 'Ghanaian Cedi' },
-  EG: { symbol: 'E\u00A3', code: 'EGP', name: 'Egyptian Pound' },
-  AE: { symbol: 'AED', code: 'AED', name: 'UAE Dirham' },
-  SA: { symbol: 'SAR', code: 'SAR', name: 'Saudi Riyal' },
-  MX: { symbol: 'MX$', code: 'MXN', name: 'Mexican Peso' },
-  PH: { symbol: '\u20B1', code: 'PHP', name: 'Philippine Peso' },
-  ID: { symbol: 'Rp', code: 'IDR', name: 'Indonesian Rupiah' },
-  TH: { symbol: '\u0E3F', code: 'THB', name: 'Thai Baht' },
-  PK: { symbol: 'Rs', code: 'PKR', name: 'Pakistani Rupee' },
-  BD: { symbol: '\u09F3', code: 'BDT', name: 'Bangladeshi Taka' },
-  TR: { symbol: '\u20BA', code: 'TRY', name: 'Turkish Lira' },
-  PL: { symbol: 'z\u0142', code: 'PLN', name: 'Polish Zloty' },
-  SE: { symbol: 'kr', code: 'SEK', name: 'Swedish Krona' },
-  NO: { symbol: 'kr', code: 'NOK', name: 'Norwegian Krone' },
-  DK: { symbol: 'kr', code: 'DKK', name: 'Danish Krone' },
-  CH: { symbol: 'CHF', code: 'CHF', name: 'Swiss Franc' },
-  RU: { symbol: '\u20BD', code: 'RUB', name: 'Russian Ruble' },
-  SG: { symbol: 'S$', code: 'SGD', name: 'Singapore Dollar' },
-  MY: { symbol: 'RM', code: 'MYR', name: 'Malaysian Ringgit' },
-  TZ: { symbol: 'TSh', code: 'TZS', name: 'Tanzanian Shilling' },
-}
-
-const DEFAULT_CURRENCY = { symbol: '$', code: 'USD', name: 'US Dollar' }
-
-type GeoInfo = {
-  country: string
-  countryCode: string
-  city: string
-  currency: { symbol: string; code: string; name: string }
 }
 
 type SoundMode = 'prompt' | 'lyrics' | 'instrumental'
@@ -230,16 +181,69 @@ const SOUND_MODES: SoundModeConfig[] = [
   },
 ]
 
+const VIDEO_REELS = [
+  {
+    id: 'animated',
+    label: 'Animated',
+    title: 'Floating Sky City',
+    duration: '6s · 24fps',
+    src: '/videos/picturagen-animated.mp4',
+    poster: '/videos/picturagen-animated-poster.jpg',
+    seed: '81420',
+    prompt:
+      'Hand-painted 2D animated floating sandstone island city at golden hour, brass airship gliding slowly past cascading waterfalls',
+    suggestion: 'Try: "Stylized cel-shaded train crossing a sunlit cliffside viaduct, parallax pan"',
+  },
+  {
+    id: 'cinematic',
+    label: 'Cinematic',
+    title: 'Twilight Grand Tourer',
+    duration: '6s · 24fps',
+    src: '/videos/picturagen-cinematic.mp4',
+    poster: '/videos/picturagen-cinematic-poster.jpg',
+    seed: '60914',
+    prompt:
+      'Low-angle tracking shot of a matte obsidian electric grand tourer carving a rain-slicked amber coastal highway at twilight',
+    suggestion: 'Try: "Anamorphic night shot of neon rain droplets falling on smoked glass"',
+  },
+  {
+    id: 'editorial',
+    label: 'Editorial',
+    title: 'Sandstone Pavilion',
+    duration: '7s · 24fps',
+    src: '/videos/picturagen-editorial.mp4',
+    poster: '/videos/picturagen-editorial-poster.jpg',
+    seed: '55203',
+    prompt:
+      'Architectural dolly across a warm travertine desert pavilion dissolving into sculptural linen couture in late-afternoon sun',
+    suggestion: 'Try: "Slow macro pan across hand-blown amber glass studio still life"',
+  },
+  {
+    id: 'aerial',
+    label: 'Aerial',
+    title: 'Floating Temples',
+    duration: '12s · 24fps',
+    src: '/videos/picturagen-preview.mp4',
+    poster: '/videos/picturagen-preview-poster.jpg',
+    seed: '42891',
+    prompt: 'Cinematic drone shot sweeping over floating temples at golden hour, smooth atmospheric pan',
+    suggestion: 'Try: "Slow aerial orbit around misty emerald mountain peaks at sunrise"',
+  },
+] as const
+
 export function Landing() {
+  const { country: geoCountry, formatModelPrice, starterCreditsFormatted } = useGeoPricing()
   const [activeImage, setActiveImage] = useState(3)
+  const [activeVideoReelIdx, setActiveVideoReelIdx] = useState(0)
   const [likedShowcase, setLikedShowcase] = useState<Record<number, boolean>>({})
-  const [geo, setGeo] = useState<GeoInfo | null>(null)
   const [soundMode, setSoundMode] = useState<SoundMode>('prompt')
   const [soundPrompt, setSoundPrompt] = useState(SOUND_MODES[0].defaultPrompt)
   const [notifyOpen, setNotifyOpen] = useState(false)
   const [notifyEmail, setNotifyEmail] = useState('')
   const [notifyState, setNotifyState] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle')
   const [notifyMessage, setNotifyMessage] = useState('')
+
+  const activeVideoReel = VIDEO_REELS[activeVideoReelIdx] ?? VIDEO_REELS[0]
 
   const activeSoundConfig = useMemo(
     () => SOUND_MODES.find((m) => m.id === soundMode) ?? SOUND_MODES[0],
@@ -323,41 +327,6 @@ export function Landing() {
   useEffect(() => {
     const interval = setInterval(() => setActiveImage((prev) => (prev + 1) % 5), 6000)
     return () => clearInterval(interval)
-  }, [])
-
-  // Auto-detect location with a tight timeout so it never stalls rendering
-  useEffect(() => {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 1800)
-
-    const detect = async () => {
-      try {
-        const res = await fetch('https://ipapi.co/json/', { cache: 'force-cache', signal: controller.signal })
-        if (!res.ok) throw new Error('Geo lookup failed')
-        const data = await res.json()
-        const cc = (data.country_code || '').toUpperCase()
-        setGeo({
-          country: data.country_name || 'Unknown',
-          countryCode: cc,
-          city: data.city || '',
-          currency: CURRENCY_MAP[cc] || DEFAULT_CURRENCY,
-        })
-      } catch {
-        setGeo({
-          country: 'your country',
-          countryCode: '',
-          city: '',
-          currency: DEFAULT_CURRENCY,
-        })
-      } finally {
-        clearTimeout(timer)
-      }
-    }
-    detect()
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
   }, [])
 
   return (
@@ -449,10 +418,10 @@ export function Landing() {
               Now in Studio
             </span>
             <h2 className="mt-5 text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
-              Cinematic video, from a single sentence
+              Animated &amp; cinematic <span className="text-primary">video</span>, from a single sentence
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground text-pretty">
-              Describe a scene and PicturaGen renders a smooth, stylized video — directly inside the same Studio you already use for images.
+              Describe a hand-painted animated world or a live-action tracking shot and PicturaGen renders smooth 1280×720 HD video directly inside Studio.
             </p>
           </motion.div>
 
@@ -485,69 +454,124 @@ export function Landing() {
 
                 {/* Center: URL bar */}
                 <div className="hidden items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1 md:flex">
-                  <svg className="h-3 w-3 text-muted-foreground/60" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                  <Lock className="h-3 w-3 text-muted-foreground/60" />
                   <span className="text-[11px] text-muted-foreground">picturaai.sbs/studio</span>
                 </div>
 
-                {/* Right: credits indicator */}
+                {/* Right: active reel badge */}
                 <div className="flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[10px] font-medium text-foreground sm:text-[11px]">
-                  <span>2 left</span>
-                  <span className="hidden text-muted-foreground sm:inline">today</span>
+                  <span className="text-primary font-semibold">{activeVideoReel.label}</span>
+                  <span className="hidden text-muted-foreground sm:inline">· {activeVideoReel.duration}</span>
                 </div>
               </div>
 
               {/* Mode tabs — exactly mirrors the Studio mode switcher */}
               <div className="flex items-center justify-between gap-2 border-b border-border/50 px-3 py-2.5 sm:px-4">
-                <div className="flex items-center gap-1 rounded-lg bg-secondary/60 p-0.5">
-                  <span className="rounded-md px-2.5 py-1 text-[11px] font-medium text-muted-foreground sm:px-3">Text to Image</span>
-                  <span className="rounded-md px-2.5 py-1 text-[11px] font-medium text-muted-foreground sm:px-3">Image to Image</span>
-                  <span className="rounded-md border border-border bg-background px-2.5 py-1 text-[11px] font-semibold text-foreground sm:px-3">Text to Video</span>
+                <div className="flex items-center gap-1 rounded-lg bg-secondary/60 p-0.5 overflow-x-auto">
+                  <span className="rounded-md px-2.5 py-1 text-[11px] font-medium text-muted-foreground sm:px-3 whitespace-nowrap">Text to Image</span>
+                  <span className="rounded-md px-2.5 py-1 text-[11px] font-medium text-muted-foreground sm:px-3 whitespace-nowrap">Image to Image</span>
+                  <span className="rounded-md border border-border bg-background px-2.5 py-1 text-[11px] font-semibold text-foreground sm:px-3 whitespace-nowrap">Text to Video</span>
                 </div>
-                <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">picturagen · video</span>
+                <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">picturagen-v2.5</span>
               </div>
 
-              {/* Output area — real, playable cinematic preview */}
+              {/* Output area — real, playable animated & cinematic HD video preview */}
               <VideoPreviewPlayer
-                src="/videos/picturagen-preview.mp4"
-                poster="/videos/picturagen-preview-poster.jpg"
-                seed="42891"
+                src={activeVideoReel.src}
+                poster={activeVideoReel.poster}
+                seed={activeVideoReel.seed}
               />
 
-              {/* Prompt input — matches Studio bottom dock */}
+              {/* Prompt input — synced with active reel */}
               <div className="border-t border-border/60 bg-card p-3 sm:p-4">
                 <div className="flex items-center gap-2 rounded-2xl border border-border bg-background px-3 py-2.5">
                   <Clapperboard className="h-4 w-4 flex-shrink-0 text-primary" />
                   <span className="flex-1 truncate text-xs text-foreground sm:text-sm">
-                    Cinematic drone shot over floating temples at golden hour, smooth pan
+                    {activeVideoReel.prompt}
                   </span>
-                  <button
-                    type="button"
-                    aria-label="Generate"
-                    className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"
+                  <Link
+                    href={`/studio?mode=video&prompt=${encodeURIComponent(activeVideoReel.prompt)}`}
+                    prefetch={false}
+                    aria-label="Try this video prompt in Studio"
+                    className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
                   >
                     <ArrowRight className="h-4 w-4" />
-                  </button>
+                  </Link>
                 </div>
 
-                {/* Sub-row: rotating suggestion + improve, like Studio */}
+                {/* Sub-row: rotating suggestion + open in studio */}
                 <div className="mt-2 flex items-center gap-2">
-                  <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-dashed border-border/50 px-3 py-1.5">
-                    <Lightbulb className="h-3 w-3 flex-shrink-0 text-muted-foreground/60" />
-                    <span className="truncate text-[11px] text-muted-foreground/70">
-                      Try: &quot;Time-lapse of a neon Tokyo street, slow handheld&quot;
+                  <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-dashed border-border/60 px-3 py-1.5">
+                    <Lightbulb className="h-3 w-3 flex-shrink-0 text-muted-foreground/70" />
+                    <span className="truncate text-[11px] text-muted-foreground">
+                      {activeVideoReel.suggestion}
                     </span>
                   </div>
-                  <span className="hidden flex-shrink-0 items-center gap-1.5 rounded-lg border border-border/50 bg-card px-3 py-1.5 text-[11px] font-medium text-muted-foreground sm:flex">
-                    <Wand2 className="h-3 w-3" />
-                    Improve
-                  </span>
+                  <Link
+                    href="/studio"
+                    prefetch={false}
+                    className="hidden flex-shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-[11px] font-medium text-foreground hover:bg-secondary transition-colors sm:flex"
+                  >
+                    <Wand2 className="h-3 w-3 text-primary" />
+                    <span>Open Studio</span>
+                  </Link>
                 </div>
               </div>
             </div>
 
+            {/* Interactive 4-Reel Selector — spacious 2-col on mobile, 4-col on desktop */}
+            <div
+              role="tablist"
+              aria-label="PicturaGen showcase reels"
+              className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3"
+            >
+              {VIDEO_REELS.map((reel, idx) => {
+                const isSelected = idx === activeVideoReelIdx
+                return (
+                  <button
+                    key={reel.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setActiveVideoReelIdx(idx)}
+                    className={`group overflow-hidden rounded-2xl border p-2 text-left transition-colors ${
+                      isSelected
+                        ? 'border-primary bg-primary/5'
+                        : 'border-border bg-card hover:border-primary/40'
+                    }`}
+                  >
+                    <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-secondary/40">
+                      <img
+                        src={reel.poster}
+                        alt={`${reel.title} — ${reel.label} preview`}
+                        className="h-full w-full object-cover"
+                      />
+                      <span
+                        className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          isSelected
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-black/65 text-white'
+                        }`}
+                      >
+                        {reel.label}
+                      </span>
+                    </div>
+                    <div className="mt-2 px-1 space-y-0.5">
+                      <p className="truncate text-xs font-semibold text-foreground">
+                        {reel.title}
+                      </p>
+                      <p className="font-mono text-[10px] text-muted-foreground">
+                        {reel.duration}
+                      </p>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+
             {/* Caption */}
             <p className="mt-4 text-center text-xs text-muted-foreground">
-              Playable demo clip · PicturaGen v2.5 Text to Video
+              Interactive HD showcase · Click any reel above to switch between Animated, Cinematic, Editorial, and Aerial renders
             </p>
           </motion.div>
 
@@ -635,7 +659,7 @@ export function Landing() {
               Gallery
             </span>
             <h2 className="mt-5 text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
-              Created with Pictura
+              Created with <span className="text-primary">Pictura</span>
             </h2>
             <p className="mt-4 text-base text-muted-foreground">
               See what's possible with AI-powered image generation
@@ -711,7 +735,7 @@ export function Landing() {
               Model Family
             </span>
             <h2 className="mt-5 text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
-              The Pictura Model Series
+              The <span className="text-primary">Pictura</span> Model Series
             </h2>
             <p className="mt-4 text-base text-muted-foreground">
               A family of image generation models built progressively with enhanced capabilities.
@@ -725,6 +749,8 @@ export function Landing() {
                 label: 'Pictura pi-1.0',
                 status: 'Active',
                 statusColor: 'bg-primary/10 text-primary',
+                price: `${formatModelPrice('pi-1.0')} / img`,
+                usdNote: '$0.10 USD base',
                 desc: 'Our foundational model. Handles text-to-image and image-to-image generation with 1024px output. Optimized for diverse artistic styles and photorealism.',
                 specs: ['1024 x 1024', 'Text & Image Input', 'General Purpose'],
               },
@@ -733,16 +759,20 @@ export function Landing() {
                 label: 'Pictura pi-1.5 Turbo',
                 status: 'Active',
                 statusColor: 'bg-primary/10 text-primary',
+                price: `${formatModelPrice('pi-1.5-turbo')} / img`,
+                usdNote: '$0.30 USD base',
                 desc: 'Our latest model with 2x faster inference, higher fidelity details, and improved prompt adherence. Powered by state-of-the-art diffusion technology.',
                 specs: ['Up to 2048px', '2x Faster', 'Enhanced Detail'],
               },
               {
-                name: 'pi-2.0',
-                label: 'Pictura pi-2.0',
-                status: 'In Research',
-                statusColor: 'bg-muted text-muted-foreground',
-                desc: 'Next-generation architecture with multi-modal understanding, style memory, and composable scene generation. A fundamentally new approach to visual synthesis.',
-                specs: ['Multi-Modal', 'Style Memory', 'Scene Composition'],
+                name: 'pi-2.0-pro',
+                label: 'Pictura pi-2.0 Pro',
+                status: 'Active',
+                statusColor: 'bg-primary/10 text-primary',
+                price: `${formatModelPrice('pi-2.0-pro')} / img`,
+                usdNote: '$0.40 USD base',
+                desc: 'High-precision architecture with crisp in-image typography, studio packaging fidelity, and composable architectural scene generation.',
+                specs: ['Up to 2048px', 'Precision Type', 'Scene Composition'],
               },
             ].map((model, i) => (
               <motion.div
@@ -766,8 +796,16 @@ export function Landing() {
                 </div>
 
                 <div className="p-5">
-                  <h3 className="text-base font-semibold text-foreground">{model.label}</h3>
-                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{model.desc}</p>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h3 className="text-base font-semibold text-foreground">{model.label}</h3>
+                    <span className="font-mono text-xs font-semibold text-primary whitespace-nowrap tabular-nums">
+                      {model.price}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] font-mono text-muted-foreground">
+                    API rate ({geoCountry.currency}) · {model.usdNote}
+                  </p>
+                  <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">{model.desc}</p>
 
                   {/* Spec badges */}
                   <div className="mt-4 flex flex-wrap gap-1.5">
@@ -800,7 +838,7 @@ export function Landing() {
               Comparison
             </span>
             <h2 className="mt-5 text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
-              How Pictura compares
+              How <span className="text-primary">Pictura</span> compares
             </h2>
             <p className="mt-4 text-base text-muted-foreground">
               See how we stack up against other popular image generation platforms.
@@ -838,8 +876,8 @@ export function Landing() {
 
                   {/* Table rows */}
                   {[
-                    { feature: 'Pricing', pictura: geo ? `${geo.currency.symbol}0 Free` : 'Free', dalle: '$0.04/img', midjourney: '$10/mo', stable: 'Free*', nano: 'Freemium' },
-                    { feature: 'Max Resolution', pictura: '1024px', dalle: '1024px', midjourney: '1024px', stable: '1024px', nano: '1024px' },
+                    { feature: `Studio / API (${geoCountry.currency})`, pictura: `${geoCountry.symbol}0 Studio · ${starterCreditsFormatted} API`, dalle: '$0.04/img', midjourney: '$10/mo', stable: 'Free*', nano: 'Freemium' },
+                    { feature: 'Max Resolution', pictura: '2048px', dalle: '1024px', midjourney: '1024px', stable: '1024px', nano: '1024px' },
                     { feature: 'Image-to-Image', pictura: true, dalle: false, midjourney: true, stable: true, nano: true },
                     { feature: 'No Sign-Up', pictura: true, dalle: false, midjourney: false, stable: true, nano: false },
                     { feature: 'API Access', pictura: true, dalle: true, midjourney: false, stable: true, nano: true },
@@ -969,9 +1007,12 @@ export function Landing() {
               viewport={{ once: true }}
               custom={2}
               variants={fadeUp}
-              className="flex items-center justify-center"
+              className="flex flex-col items-center justify-center rounded-2xl border border-border bg-secondary/35 p-6 sm:p-8"
             >
               <SmartCaptcha siteKey="demo" />
+              <p className="mt-4 text-center text-xs text-muted-foreground">
+                Click the checkbox above to test PicturaCAPTCHA live
+              </p>
             </motion.div>
           </motion.div>
 
@@ -1011,7 +1052,7 @@ export function Landing() {
               <span>Research &amp; Architecture</span>
             </p>
             <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
-              How Pictura Works
+              How <span className="text-primary">Pictura</span> Works
             </h2>
             <p className="mt-3.5 text-base leading-relaxed text-muted-foreground">
               A technical overview of the cascaded diffusion pipeline and adaptive routing architecture behind Pictura.
@@ -1163,7 +1204,7 @@ export function Landing() {
                 Under the Hood
               </span>
               <h2 className="mt-5 text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
-                Our Architecture
+                Our <span className="text-primary">Architecture</span>
               </h2>
               <p className="mt-4 text-base text-muted-foreground">
                 Pictura is built on a multi-stage generation pipeline optimized for quality and speed.
@@ -1269,7 +1310,7 @@ export function Landing() {
               variants={fadeUp}
             >
               <h2 className="text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
-                Built in Nigeria,
+                Built in <span className="text-primary">Nigeria</span>,
                 <br />for the world
               </h2>
               <p className="mt-4 text-base leading-relaxed text-muted-foreground">
@@ -1292,13 +1333,13 @@ export function Landing() {
                   },
                   {
                     icon: CircleDollarSign,
-                    value: geo ? `${geo.currency.symbol}0` : 'Free',
-                    label: 'Price',
-                    sub: geo ? `${geo.currency.code} \u2014 free forever` : 'Always free',
+                    value: starterCreditsFormatted,
+                    label: 'Free API Credits',
+                    sub: `${geoCountry.currency} ($15 USD eq.)`,
                   },
                   {
                     icon: Maximize2,
-                    value: '1024',
+                    value: '2048',
                     label: 'Max Resolution',
                     sub: 'px output size',
                   },
@@ -1316,7 +1357,7 @@ export function Landing() {
                     <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/8 transition-colors group-hover:bg-primary/15">
                       <stat.icon className="h-4 w-4 text-primary" />
                     </div>
-                    <div className="mt-3 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                    <div className="mt-3 text-xl font-bold tracking-tight text-foreground sm:text-2xl tabular-nums">
                       {stat.value}
                     </div>
                     <div className="mt-0.5 text-xs font-medium text-foreground/70">{stat.label}</div>
@@ -1325,21 +1366,18 @@ export function Landing() {
                 ))}
               </div>
 
-              {/* Location badge */}
-              {geo && geo.countryCode && (
-                <motion.div
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3, duration: 0.4 }}
-                  className="mt-4 inline-flex items-center gap-2 rounded-full border border-border/40 bg-secondary/40 px-3.5 py-1.5"
-                >
-                  <MapPin className="h-3 w-3 text-primary" />
+              {/* Localized country & currency bar */}
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-secondary/40 px-3.5 py-1.5">
+                  <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
                   <span className="text-[11px] text-muted-foreground">
-                    Detected: <span className="font-medium text-foreground">{geo.city ? `${geo.city}, ` : ''}{geo.country}</span>
-                    {' '}&middot; Currency: <span className="font-medium text-foreground">{geo.currency.symbol} {geo.currency.code}</span>
+                    Region: <span className="font-medium text-foreground">{geoCountry.flag} {geoCountry.name}</span>
+                    {' '}&middot; pi-1.0 <span className="font-mono font-medium text-foreground">{formatModelPrice('pi-1.0')}</span>
+                    {' '}&middot; pi-1.5 <span className="font-mono font-medium text-foreground">{formatModelPrice('pi-1.5-turbo')}</span>
                   </span>
-                </motion.div>
-              )}
+                </div>
+                <CountryCurrencySwitcher variant="compact" />
+              </div>
             </motion.div>
 
             <motion.div
@@ -1394,7 +1432,7 @@ export function Landing() {
             <PicturaIcon size={48} className="mx-auto" />
           </div>
           <h2 className="mx-auto mt-6 max-w-lg text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
-            Ready to create amazing visuals?
+            Ready to create <span className="text-primary">amazing visuals</span>?
           </h2>
           <p className="mx-auto mt-4 max-w-md text-base text-muted-foreground">
             No sign-up required. Open the studio and start generating for free.
@@ -1428,7 +1466,7 @@ export function Landing() {
               Open Source
             </div>
             <h2 className="mt-5 text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
-              Pictura is open source
+              <span className="text-primary">Pictura</span> is open source
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground text-pretty">
               Free and open to everyone. Contribute, fork, or run it yourself.

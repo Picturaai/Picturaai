@@ -5,11 +5,11 @@ import {
   recordApiUsage,
 } from '@/lib/api-key-auth'
 import {
-  COST_PER_IMAGE_USD,
   apiV1Error,
   apiV1Json,
   apiV1OptionsResponse,
-  getCreditCost,
+  getUtilityCreditCost,
+  getUtilityUsdCost,
   parseJsonBody,
   validateSafeImageUrl,
   validateScaleFactor,
@@ -136,7 +136,7 @@ export async function POST(request: NextRequest) {
       return apiV1Error(validatedScale.error, 400, 'invalid_scale')
     }
 
-    const creditCost = getCreditCost(auth.context.currency, 0.5)
+    const creditCost = getUtilityCreditCost('upscale', auth.context.currency, 1)
     const noCredits = insufficientCredits(auth.context, creditCost, true)
     if (noCredits) return noCredits
 
@@ -177,7 +177,7 @@ export async function POST(request: NextRequest) {
       endpoint: '/v1/upscale',
       model: `upscale-${validatedScale.scale}x`,
       creditsUsed: creditCost,
-      usdEquivalent: Number((COST_PER_IMAGE_USD * 0.5).toFixed(4)),
+      usdEquivalent: getUtilityUsdCost('upscale', 1),
       generationTimeMs,
       description: `API upscale (${validatedScale.scale}x)`,
     })

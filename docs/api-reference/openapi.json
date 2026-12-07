@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Pictura API",
-    "version": "1.0.0",
-    "description": "REST API for Pictura image generation, batch jobs, prompt enhancement, upscaling, background removal, and real-time voice synthesis, voice cloning, and transcription."
+    "version": "2.5.0",
+    "description": "REST API for Pictura image generation (pi-1.5-turbo, pi-2.0-pro, pi-atelier, pi-1.0), PicturaGen HD video synthesis, batch jobs, and real-time Pictura Voice S3 Pro synthesis, voice cloning, and transcription."
   },
   "servers": [
     {
@@ -29,7 +29,7 @@
     "/api/v1/generate": {
       "post": {
         "summary": "Generate Image",
-        "description": "Generate a high-resolution image from a natural-language prompt using pi-1.5-turbo, pi-1.0, qwen-image-2.0-pro, or alibaba.",
+        "description": "Generate a high-resolution image from a natural-language prompt using pi-1.5-turbo, pi-2.0-pro, pi-atelier, or pi-1.0.",
         "requestBody": {
           "required": true,
           "content": {
@@ -39,7 +39,7 @@
                 "required": ["prompt"],
                 "properties": {
                   "prompt": { "type": "string", "maxLength": 2000, "example": "Warm travertine courtyard pavilion at golden hour, architectural photography" },
-                  "model": { "type": "string", "enum": ["pi-1.5-turbo", "pi-1.0", "qwen-image-2.0-pro", "alibaba"], "default": "pi-1.5-turbo" },
+                  "model": { "type": "string", "enum": ["pi-1.5-turbo", "pi-2.0-pro", "pi-atelier", "pi-1.0"], "default": "pi-1.5-turbo" },
                   "size": { "type": "string", "example": "1024x1024" },
                   "width": { "type": "integer", "minimum": 256, "maximum": 2048, "default": 1024 },
                   "height": { "type": "integer", "minimum": 256, "maximum": 2048, "default": 1024 },
@@ -87,7 +87,7 @@
                 "required": ["prompts"],
                 "properties": {
                   "prompts": { "type": "array", "items": { "type": "string" } },
-                  "model": { "type": "string", "default": "pi-1.5-turbo" },
+                  "model": { "type": "string", "enum": ["pi-1.5-turbo", "pi-2.0-pro", "pi-atelier", "pi-1.0"], "default": "pi-1.5-turbo" },
                   "size": { "type": "string", "default": "1024x1024" },
                   "style": { "type": "string" }
                 }
@@ -115,6 +115,49 @@
         }
       }
     },
+    "/api/generate/video": {
+      "post": {
+        "summary": "Generate HD Video (PicturaGen v2.5)",
+        "description": "Render smooth 1280x720 24fps animated or cinematic video clips from a single prompt using PicturaGen v2.5.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["prompt"],
+                "properties": {
+                  "prompt": { "type": "string", "maxLength": 1500, "example": "Hand-painted animated floating sandstone island city drifting above apricot sunset clouds with a brass airship gliding past" },
+                  "style": { "type": "string", "enum": ["animated", "cinematic", "editorial"], "default": "cinematic" },
+                  "duration": { "type": "integer", "minimum": 4, "maximum": 15, "default": 6 },
+                  "aspect_ratio": { "type": "string", "enum": ["16:9", "9:16", "1:1"], "default": "16:9" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Generated HD MP4 clip metadata and stream URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "id": { "type": "string" },
+                    "url": { "type": "string", "format": "uri" },
+                    "model": { "type": "string" },
+                    "resolution": { "type": "string" },
+                    "fps": { "type": "integer" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/voice/tts": {
       "post": {
         "summary": "Text to Speech (S3 Pro)",
@@ -129,7 +172,7 @@
                 "properties": {
                   "text": { "type": "string", "maxLength": 4000, "example": "Welcome to Pictura Voice. (excited) Every pause and breath comes through naturally." },
                   "referenceId": { "type": "string", "description": "Optional studio voice model ID or cloned voice reference." },
-                  "model": { "type": "string", "enum": ["s3-pro", "s2.1-pro", "s1"], "default": "s3-pro" },
+                  "model": { "type": "string", "enum": ["s3-pro", "s3-pro-free", "s2.1-pro", "s1"], "default": "s3-pro" },
                   "format": { "type": "string", "enum": ["mp3", "wav", "opus"], "default": "mp3" },
                   "speed": { "type": "number", "minimum": 0.5, "maximum": 2.0, "default": 1.0 }
                 }

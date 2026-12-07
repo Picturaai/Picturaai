@@ -10,9 +10,12 @@ import { OpenSourceBanner } from '@/components/pictura/open-source-banner'
 import { PicturaIcon } from '@/components/pictura/pictura-logo'
 import { TrustedByBar } from '@/components/pictura/partner-logos'
 import { QuickstartCodeBlock } from '@/components/pictura/quickstart-code-block'
+import { CountryCurrencySwitcher } from '@/components/pictura/country-currency-switcher'
 import { API_ENDPOINTS, buildEndpointSnippet } from '@/lib/api-docs-data'
+import { useGeoPricing } from '@/hooks/use-geo-pricing'
 
 export default function ApiDocsPage() {
+  const { country, formatModelPrice, starterCreditsFormatted, formatUsd } = useGeoPricing()
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [expandedEndpoint, setExpandedEndpoint] = useState<string | null>('/api/v1/generate')
@@ -44,13 +47,15 @@ export default function ApiDocsPage() {
       <main className="min-h-screen bg-background pt-24 pb-16">
         {/* Hero */}
         <section className="mx-auto max-w-4xl px-5 sm:px-6 text-center space-y-5">
-          <p className="text-xs font-medium text-primary">Pictura Developers · REST v1</p>
+          <p className="text-xs font-medium text-primary">Pictura Developers · REST v1 · {country.flag} {country.name}</p>
           <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-foreground">
-            Simple API for image &amp; audio generation
+            Simple API for <span className="text-primary">image &amp; audio</span> generation
           </h1>
           <p className="mx-auto max-w-2xl text-base text-muted-foreground leading-relaxed">
             Generate high-resolution images, enhance prompts, upscale assets, and synthesize audio
-            with a single Bearer API key. Start with $2 (₦1,000) in free credits.
+            with a single Bearer API key. Start with{' '}
+            <span className="font-semibold text-foreground">{starterCreditsFormatted}</span>
+            {country.currency !== 'USD' ? ' ($15)' : ''} in free credits in {country.name}.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <Link
@@ -233,33 +238,48 @@ export default function ApiDocsPage() {
 
         {/* Simple Pricing */}
         <section id="pricing" className="mx-auto max-w-4xl px-5 sm:px-6 mt-16 space-y-6">
-          <div className="text-center space-y-1.5">
-            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-              Transparent pay-as-you-go pricing
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Pay only for successful generations. Credits never expire.
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1.5">
+              <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+                Transparent <span className="text-primary">pay-as-you-go</span> pricing
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Localized for {country.flag} {country.name} ({country.currency}). Pay only for successful generations. Credits never expire.
+              </p>
+            </div>
+            <CountryCurrencySwitcher variant="full" />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="rounded-2xl border border-border bg-card p-6">
-              <p className="text-xs font-medium text-muted-foreground">Starter</p>
+              <p className="text-xs font-medium text-muted-foreground">Starter · {country.name}</p>
               <p className="mt-1 text-3xl font-semibold tracking-tight text-foreground tabular-nums">
-                $0 <span className="text-sm font-normal text-muted-foreground">/month</span>
+                {starterCreditsFormatted}{' '}
+                <span className="text-sm font-normal text-muted-foreground">
+                  {country.currency === 'USD' ? 'free USD credits' : 'free ($15 USD)'}
+                </span>
               </p>
               <ul className="mt-4 space-y-2 text-xs text-muted-foreground">
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 text-primary shrink-0" />
-                  <span>$2 (₦1,000) free starter credits</span>
+                  <span>
+                    {starterCreditsFormatted}
+                    {country.currency !== 'USD' ? ' ($15)' : ''} free starter credits on signup
+                  </span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 text-primary shrink-0" />
-                  <span>All image &amp; audio models included</span>
+                  <span>
+                    Pictura pi-1.0: {formatModelPrice('pi-1.0')}
+                    {country.currency !== 'USD' ? ' ($0.10)' : ''} per image
+                  </span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 text-primary shrink-0" />
-                  <span>$0.01 (₦5) per generated image</span>
+                  <span>
+                    Pictura pi-1.5 Turbo: {formatModelPrice('pi-1.5-turbo')}
+                    {country.currency !== 'USD' ? ' ($0.30)' : ''} per image
+                  </span>
                 </li>
               </ul>
               <Link
@@ -272,18 +292,19 @@ export default function ApiDocsPage() {
             </div>
 
             <div className="rounded-2xl border border-primary/50 bg-card p-6">
-              <p className="text-xs font-medium text-primary">Pro Credits</p>
+              <p className="text-xs font-medium text-primary">Production Scale</p>
               <p className="mt-1 text-3xl font-semibold tracking-tight text-foreground tabular-nums">
-                $10 <span className="text-sm font-normal text-muted-foreground">/1,000 images</span>
+                {formatUsd(30)}{' '}
+                <span className="text-sm font-normal text-muted-foreground">/ 100 pi-1.5 images</span>
               </p>
               <ul className="mt-4 space-y-2 text-xs text-muted-foreground">
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 text-primary shrink-0" />
-                  <span>Prepaid balance never expires</span>
+                  <span>Prepaid balance in {country.currency} never expires</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 text-primary shrink-0" />
-                  <span>Batch jobs up to 50 prompts</span>
+                  <span>Batch jobs up to 50 prompts &amp; pi-2.0-pro ({formatModelPrice('pi-2.0-pro')})</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 text-primary shrink-0" />

@@ -37,6 +37,7 @@ import { Footer } from '@/components/pictura/footer'
 import { OpenSourceBanner } from '@/components/pictura/open-source-banner'
 import { PicturaIcon } from '@/components/pictura/pictura-logo'
 import { SOUND_TRACKS, type SoundTrack } from '@/components/pictura/picturasound-showcase'
+import { useGeoPricing } from '@/hooks/use-geo-pricing'
 
 const fadeIn = {
   hidden: { opacity: 0, y: 16 },
@@ -46,6 +47,7 @@ const fadeIn = {
 type ModelTab = 'pi-1.5-turbo' | 'picturasound-v1' | 'pi-1.0'
 
 export default function ModelsPage() {
+  const { country, formatModelPrice, starterCreditsFormatted } = useGeoPricing()
   const [activeModel, setActiveModel] = useState<ModelTab>('pi-1.5-turbo')
   const [tracks, setTracks] = useState<SoundTrack[]>(SOUND_TRACKS)
   const [activeTrackIndex, setActiveTrackIndex] = useState(0)
@@ -101,10 +103,10 @@ export default function ModelsPage() {
             </div>
 
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground mb-5 text-balance leading-tight">
-              Image &amp; Audio Generation Models
+              Image &amp; <span className="text-primary">Audio</span> Generation Models
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto mb-9 text-balance">
-              Purpose-built visual and music synthesis models for creative teams and developers — from photorealistic imagery to full-arrangement vocals and instrumentals.
+              Purpose-built visual and music synthesis models for creative teams and developers in {country.name} — starting at {formatModelPrice('pi-1.0')}/image for pi-1.0 and {formatModelPrice('pi-1.5-turbo')}/image for pi-1.5 Turbo.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -186,8 +188,13 @@ export default function ModelsPage() {
                       <PicturaIcon size={20} className="text-primary" />
                     </div>
                     <div>
-                      <h2 className="text-lg font-bold text-foreground">Pictura pi-1.5-turbo</h2>
-                      <p className="text-xs text-muted-foreground">Our fastest and most capable image model</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-lg font-bold text-foreground">Pictura pi-1.5-turbo</h2>
+                        <span className="rounded-md bg-primary/12 px-2 py-0.5 font-mono text-[11px] font-semibold text-primary">
+                          {formatModelPrice('pi-1.5-turbo')} / image
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">Our fastest and most capable image model · $0.30 USD base</p>
                     </div>
                   </div>
 
@@ -605,8 +612,13 @@ export default function ModelsPage() {
                       <PicturaIcon size={20} className="text-muted-foreground" />
                     </div>
                     <div>
-                      <h2 className="text-lg font-bold text-foreground">Pictura pi-1.0</h2>
-                      <p className="text-xs text-muted-foreground">Our foundational image model</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-lg font-bold text-foreground">Pictura pi-1.0</h2>
+                        <span className="rounded-md bg-primary/12 px-2 py-0.5 font-mono text-[11px] font-semibold text-primary">
+                          {formatModelPrice('pi-1.0')} / image
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">Our foundational image model · $0.10 USD base</p>
                     </div>
                   </div>
 
@@ -706,6 +718,7 @@ export default function ModelsPage() {
               <tbody>
                 {[
                   { feature: 'Modality', pi10: 'Text to Image', pi15: 'Text to Image', sound: 'Text to Audio' },
+                  { feature: `API Price (${country.currency})`, pi10: `${formatModelPrice('pi-1.0')} / img`, pi15: `${formatModelPrice('pi-1.5-turbo')} / img`, sound: `${formatModelPrice('picturasound-v1')} / track` },
                   { feature: 'Output Quality', pi10: '1024px', pi15: '2048px', sound: '44.1 kHz Stereo' },
                   { feature: 'Generation Speed', pi10: '5-8 seconds', pi15: '3-5 seconds', sound: '6-12 seconds' },
                   { feature: 'Vocals & Music', pi10: '—', pi15: '—', sound: 'Full Vocals & Stems' },
@@ -754,10 +767,10 @@ export default function ModelsPage() {
                 <h3 className="font-semibold text-foreground">Developer API</h3>
               </div>
               <p className="text-xs text-muted-foreground mb-4">
-                Integrate pi-1.5-turbo and PicturaSound v1 (Beta) with one API key.
+                Integrate pi-1.0 ({formatModelPrice('pi-1.0')}), pi-1.5-turbo ({formatModelPrice('pi-1.5-turbo')}), and PicturaSound v1 with one API key.
               </p>
-              <p className="text-2xl font-bold text-foreground mb-1">Pay as you go</p>
-              <p className="text-xs text-muted-foreground mb-4">Prepaid credits that never expire</p>
+              <p className="text-2xl font-bold text-foreground mb-1">{starterCreditsFormatted} free</p>
+              <p className="text-xs text-muted-foreground mb-4">Starter credits for {country.name} ($15 USD eq.) · Never expire</p>
               <Link
                 href="/developers/dashboard"
                 prefetch={false}

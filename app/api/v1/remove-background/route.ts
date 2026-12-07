@@ -5,11 +5,11 @@ import {
   recordApiUsage,
 } from '@/lib/api-key-auth'
 import {
-  COST_PER_IMAGE_USD,
   apiV1Error,
   apiV1Json,
   apiV1OptionsResponse,
-  getCreditCost,
+  getUtilityCreditCost,
+  getUtilityUsdCost,
   parseJsonBody,
   validateSafeImageUrl,
 } from '@/lib/api-v1-utils'
@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
       return apiV1Error(validatedImage.error, 400, 'invalid_image_url')
     }
 
-    const creditCost = getCreditCost(auth.context.currency, 0.5)
+    const creditCost = getUtilityCreditCost('remove-background', auth.context.currency, 1)
     const noCredits = insufficientCredits(auth.context, creditCost, true)
     if (noCredits) return noCredits
 
@@ -133,7 +133,7 @@ export async function POST(request: NextRequest) {
       endpoint: '/v1/remove-background',
       model: 'bg-removal',
       creditsUsed: creditCost,
-      usdEquivalent: Number((COST_PER_IMAGE_USD * 0.5).toFixed(4)),
+      usdEquivalent: getUtilityUsdCost('remove-background', 1),
       generationTimeMs,
       description: 'API background removal',
     })

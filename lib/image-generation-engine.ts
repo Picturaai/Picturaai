@@ -535,7 +535,7 @@ const ALL_PROVIDERS: Record<string, ProviderEntry> = {
 
 function getProviderOrder(model?: string): ProviderEntry[] {
   const orderKeys =
-    model === 'qwen-image-2.0-pro' || model === 'alibaba' || model === 'pi-1.5-turbo'
+    model === 'pi-2.0-pro' || model === 'pi-atelier' || model === 'pi-1.5-turbo'
       ? [
           'alibaba',
           'stability',

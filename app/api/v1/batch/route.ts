@@ -5,12 +5,12 @@ import {
   recordApiUsage,
 } from '@/lib/api-key-auth'
 import {
-  COST_PER_IMAGE_USD,
   apiV1Error,
   apiV1Json,
   apiV1OptionsResponse,
   applyStyleToPrompt,
-  getCreditCost,
+  getModelCreditCost,
+  getModelUsdCost,
   parseImageDimensions,
   parseJsonBody,
   validateBatchPrompts,
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
           ? style_preset
           : null
 
-    const estimatedCost = getCreditCost(currency, validatedPrompts.prompts.length)
+    const estimatedCost = getModelCreditCost(resolvedModel, currency, validatedPrompts.prompts.length)
     const noCredits = insufficientCredits(auth.context, estimatedCost, true)
     if (noCredits) return noCredits
 
@@ -159,17 +159,17 @@ async function processBatchJob(
       `
     }
 
-    const totalCost = completedCount > 0 ? getCreditCost(currency, completedCount) : 0
+    const totalCost = completedCount > 0 ? getModelCreditCost(model, currency, completedCount) : 0
     if (totalCost > 0) {
       await recordApiUsage({
         developerId,
         endpoint: '/v1/batch',
         model,
         creditsUsed: totalCost,
-        usdEquivalent: Number((COST_PER_IMAGE_USD * completedCount).toFixed(4)),
+        usdEquivalent: getModelUsdCost(model, completedCount),
         generationTimeMs: Date.now() - startTime,
         requestData: { batchId, completedCount, failedCount, model },
-        description: `Batch generation (${completedCount} images)`,
+        description: `Batch generation (${model}, ${completedCount} images)`,
       })
     }
 

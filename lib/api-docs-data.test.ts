@@ -46,9 +46,12 @@ test('buildModelSnippet targets the right endpoint per modality across languages
   assert.match(audioCurl, /"picturasound-v1"/)
   assert.match(audioCurl, /"bpm": 108/)
 
-  const qwenPy = buildModelSnippet('qwen-image-2.0-pro', 'python')
-  assert.match(qwenPy, /requests\.post/)
-  assert.match(qwenPy, /"qwen-image-2\.0-pro"/)
+  const proPy = buildModelSnippet('pi-2.0-pro', 'python')
+  assert.match(proPy, /requests\.post/)
+  assert.match(proPy, /"pi-2\.0-pro"/)
+
+  const serializedDocs = JSON.stringify(MODEL_DOCS).toLowerCase()
+  assert.doesNotMatch(serializedDocs, /alibaba|qwen|dashscope/)
 })
 
 test('buildPlaygroundSnippet includes optional style & negative_prompt cleanly and never leaks raw API keys', () => {
