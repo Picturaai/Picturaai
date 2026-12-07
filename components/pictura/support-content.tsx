@@ -5,7 +5,7 @@ import { Footer } from '@/components/pictura/footer'
 import { OpenSourceBanner } from '@/components/pictura/open-source-banner'
 import { SmartCaptcha } from '@/components/pictura/smart-captcha'
 import { motion } from 'framer-motion'
-import { Heart, Coffee, Rocket, Star, Shield } from 'lucide-react'
+import { Heart, Coffee, Rocket, Star, Lock } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 
@@ -336,7 +336,7 @@ export function SupportContent() {
                 'Redirecting to payment...'
               ) : (
                 <>
-                  <Shield className="w-4 h-4" />
+                  <Lock className="w-4 h-4" />
                   Proceed to Payment
                 </>
               )}

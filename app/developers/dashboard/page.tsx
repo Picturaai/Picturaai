@@ -33,7 +33,7 @@ import {
   X,
   Activity,
   ArrowUpRight,
-  Shield,
+  Fingerprint,
   Lock,
   CircleDollarSign,
   Blocks,
@@ -158,7 +158,7 @@ const PLATFORM_UPDATES = [
     title: 'PicturaCAPTCHA v5',
     description:
       'Protect forms and developer endpoints with zero tracking cookies and instant site keys.',
-    icon: Shield,
+    icon: Fingerprint,
   },
 ]
 
@@ -1777,22 +1777,6 @@ export default function DeveloperDashboard() {
                     ))}
                   </div>
                 )}
-
-                <div className="rounded-2xl border border-border bg-card p-5">
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                      <Shield className="h-4 w-4" />
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-semibold text-foreground">
-                        Keep your secret keys private
-                      </h3>
-                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                        Store keys in environment variables on your server. Never commit secret keys to public Git repositories or expose them in browser bundles.
-                      </p>
-                    </div>
-                  </div>
-                </div>
               </div>
             )}
 

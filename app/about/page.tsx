@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import {
-  ArrowRight, Check, Circle, Users, Lightbulb, Globe, Cpu, Shield, Zap, Eye,
+  ArrowRight, Check, Circle, Users, Lightbulb, Globe, Cpu, BadgeCheck, Terminal, Eye,
 } from 'lucide-react'
 import { Navbar } from '@/components/pictura/navbar'
 import { Footer } from '@/components/pictura/footer'
@@ -38,10 +38,10 @@ const values = [
 ]
 
 const archNodes = [
-  { icon: Zap, label: 'Prompt Analysis', angle: 0 },
+  { icon: Terminal, label: 'Prompt Analysis', angle: 0 },
   { icon: Cpu, label: 'Model Router', angle: 60 },
   { icon: Eye, label: 'Diffusion Engine', angle: 120 },
-  { icon: Shield, label: 'Safety Filter', angle: 180 },
+  { icon: BadgeCheck, label: 'Safety Filter', angle: 180 },
   { icon: Lightbulb, label: 'Enhancement', angle: 240 },
   { icon: Globe, label: 'CDN Delivery', angle: 300 },
 ]
@@ -186,7 +186,7 @@ export default function AboutPage() {
             <div className="mt-8 grid gap-3 sm:grid-cols-2">
               {[
                 { icon: Cpu, title: 'Multi-Model Pipeline', description: 'Chains specialized models together, routing prompts to style-optimized pathways for the best visual quality.' },
-                { icon: Shield, title: 'Safety Layer', description: 'Every generation passes through content moderation and safety filtering before delivery to users.' },
+                { icon: BadgeCheck, title: 'Safety Layer', description: 'Every generation passes through content moderation and safety filtering before delivery to users.' },
                 { icon: Globe, title: 'Edge Delivery', description: 'Generated images are served via a global CDN for instant access anywhere in the world.' },
                 { icon: Lightbulb, title: 'Prompt Intelligence', description: 'NLP-powered prompt analysis enhances your descriptions for significantly better visual output.' },
               ].map((item) => (

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { Copy, Check, ArrowLeft, Book, Code2, Server, Shield, Settings, Terminal, Fingerprint, Eye, Brain, Zap } from 'lucide-react'
+import { Copy, Check, ArrowLeft, Book, Code2, Server, Lock, Settings, Terminal, Fingerprint, Eye, Brain, Activity } from 'lucide-react'
 import { Navbar } from '@/components/pictura/navbar'
 import { Footer } from '@/components/pictura/footer'
 
@@ -19,7 +19,7 @@ const sections = [
   { id: 'configuration', label: 'Configuration', icon: Settings },
   { id: 'server-verification', label: 'Server Verification', icon: Server },
   { id: 'frameworks', label: 'Framework Guides', icon: Code2 },
-  { id: 'security', label: 'Security', icon: Shield },
+  { id: 'security', label: 'Security', icon: Lock },
 ]
 
 function CodeBlock({ code, filename }: { code: string; filename?: string }) {
@@ -191,7 +191,7 @@ export default function CaptchaDocsPage() {
                   <div className="bg-card border border-border rounded-xl p-4">
                     <div className="flex items-center gap-3 mb-3">
                       <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center">
-                        <Zap className="h-4 w-4 text-primary" />
+                        <Activity className="h-4 w-4 text-primary" />
                       </div>
                       <h3 className="font-semibold text-foreground text-sm">Smart Challenges</h3>
                     </div>
@@ -521,7 +521,7 @@ $verify = json_decode(file_get_contents('${BASE_URL}/api/captcha/verify', false,
                   ].map((item) => (
                     <div key={item.title} className="bg-card border border-border rounded-xl p-4">
                       <h3 className="font-semibold text-foreground text-sm mb-1 flex items-center gap-2">
-                        <Shield className="h-4 w-4 text-primary" />
+                        <Lock className="h-4 w-4 text-primary" />
                         {item.title}
                       </h3>
                       <p className="text-xs text-muted-foreground">{item.desc}</p>

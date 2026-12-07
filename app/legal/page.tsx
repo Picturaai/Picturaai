@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Navbar } from '@/components/pictura/navbar'
 import { Footer } from '@/components/pictura/footer'
 import { PicturaIcon } from '@/components/pictura/pictura-logo'
-import { ArrowRight, Shield, Copyright, FileText } from 'lucide-react'
+import { ArrowRight, Scale, Copyright, FileText } from 'lucide-react'
 
 const fadeUp = {
   hidden: { opacity: 0, y: 16 },
@@ -40,7 +40,7 @@ const sections = [
   {
     id: 'rights-usage',
     title: 'Your Rights & Usage',
-    icon: Shield,
+    icon: Scale,
     content: [
       'You retain complete ownership of all generated images and can use them without any restrictions.',
       'Commercial use is permitted - you can sell, license, or monetize content created with Pictura.',

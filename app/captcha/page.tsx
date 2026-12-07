@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { Check, Shield, Globe, Code2, ArrowRight, Copy, CheckCircle2, X, Lock, Eye, Fingerprint } from 'lucide-react'
+import { Check, EyeOff, Activity, BadgeCheck, Layers, Globe, Code2, ArrowRight, Copy, CheckCircle2, X, Lock, Eye, Fingerprint } from 'lucide-react'
 import { Navbar } from '@/components/pictura/navbar'
 import { Footer } from '@/components/pictura/footer'
 import { OpenSourceBanner } from '@/components/pictura/open-source-banner'
@@ -159,7 +159,7 @@ export default function CaptchaPage() {
           
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
             {[
-              { icon: Shield, title: 'Privacy First', desc: 'No tracking cookies, no data selling.' },
+              { icon: EyeOff, title: 'Privacy First', desc: 'No tracking cookies, no data selling.' },
               { icon: Lock, title: 'Secure', desc: 'Strong bot detection algorithms.' },
               { icon: Globe, title: 'Global CDN', desc: 'Served from edge locations.' },
               { icon: Code2, title: 'Easy Integration', desc: '3 lines of code to integrate.' },
@@ -204,7 +204,7 @@ export default function CaptchaPage() {
           {/* Flow Diagram */}
           <div className="relative">
             {/* Connection lines - Desktop */}
-            <div className="hidden md:block absolute top-1/2 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-border to-transparent -translate-y-1/2 z-0" />
+            <div className="hidden md:block absolute top-1/2 left-0 right-0 h-px bg-border -translate-y-1/2 z-0" />
             
             <div className="grid md:grid-cols-3 gap-6 sm:gap-8 relative z-10">
               {[
@@ -232,14 +232,14 @@ export default function CaptchaPage() {
                   step: '2', 
                   title: 'Risk Score',
                   desc: 'AI calculates threat level based on 50+ behavioral signals. Humans pass silently, bots get challenged.',
-                  icon: Shield,
+                  icon: Activity,
                   wireframe: (
                     <div className="mt-4 p-3 bg-muted/50 rounded-lg">
                       <div className="aspect-video bg-background rounded border border-border/50 p-3 flex flex-col justify-center">
                         <div className="flex items-center gap-2 mb-2">
                           <div className="text-[10px] text-muted-foreground">Risk:</div>
                           <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-                            <div className="h-full w-1/4 bg-gradient-to-r from-primary to-primary/80 rounded-full" />
+                            <div className="h-full w-1/4 bg-primary rounded-full" />
                           </div>
                           <div className="text-[10px] font-medium text-primary">Low</div>
                         </div>
@@ -321,7 +321,7 @@ export default function CaptchaPage() {
           >
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
               <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <Shield className="h-6 w-6 text-primary" />
+                <BadgeCheck className="h-6 w-6 text-primary" />
               </div>
               <div>
                 <h3 className="font-semibold text-foreground text-lg">Security Features</h3>
@@ -439,7 +439,7 @@ export default function CaptchaPage() {
             >
               <div className="flex items-center gap-3 mb-4">
                 <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <Shield className="h-5 w-5 text-primary" />
+                  <Layers className="h-5 w-5 text-primary" />
                 </div>
                 <h3 className="font-semibold text-foreground text-lg">9 Challenge Types</h3>
               </div>

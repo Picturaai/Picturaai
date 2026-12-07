@@ -12,7 +12,7 @@ import {
   FileCode2,
   Image as ImageIcon,
   Layers,
-  ShieldCheck,
+  Lock,
   TerminalSquare,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -488,7 +488,7 @@ export default function ApiDocsPage() {
             <div className="mt-6 rounded-2xl border border-border bg-card p-5">
               <div className="flex items-start gap-3.5">
                 <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-border bg-background text-primary">
-                  <ShieldCheck className="h-4 w-4" strokeWidth={1.75} />
+                  <Lock className="h-4 w-4" strokeWidth={1.75} />
                 </span>
                 <div>
                   <h3 className="text-sm font-semibold text-foreground">Authentication</h3>

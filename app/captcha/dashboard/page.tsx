@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { 
   Plus, Copy, Check, Trash2, Globe, Key, BarChart3, Settings,
-  Shield, ExternalLink, RefreshCw, AlertCircle, CheckCircle2,
+  Lock, ExternalLink, RefreshCw, AlertCircle, CheckCircle2,
   Eye, EyeOff
 } from 'lucide-react'
 import { Navbar } from '@/components/pictura/navbar'
@@ -350,7 +350,7 @@ export default function CaptchaDashboard() {
                       <div className="p-3 rounded-lg bg-muted/50 border border-border">
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                            <Shield className="h-3 w-3" />
+                            <Lock className="h-3 w-3" />
                             Secret Key
                           </span>
                           <div className="flex items-center gap-2">

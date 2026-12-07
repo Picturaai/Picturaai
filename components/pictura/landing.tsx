@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
-import { ArrowRight, Layers, Globe, FlaskConical, Cpu, Shield, BarChart3, BookOpen, Microscope, GitBranch, Check, X, MapPin, CircleDollarSign, Image as ImageIcon, Clock, Clapperboard, Music, ChevronDown, Wand2, Lightbulb, Maximize2, Aperture, Type, Bell, Mic2, SlidersHorizontal, Download, Star, CircleDot, Users, Heart, Lock, Pencil } from 'lucide-react'
+import { ArrowRight, Layers, Globe, FlaskConical, Cpu, BadgeCheck, Fingerprint, BarChart3, BookOpen, Microscope, GitBranch, Check, X, MapPin, CircleDollarSign, Image as ImageIcon, Clock, Clapperboard, Music, ChevronDown, Wand2, Lightbulb, Maximize2, Aperture, Type, Bell, Mic2, SlidersHorizontal, Download, Star, CircleDot, Users, Heart, Lock, Pencil } from 'lucide-react'
 import { PicturaIcon } from './pictura-logo'
 import { AudioPreviewPlayer, type InstrumentalInfo } from './audio-preview-player'
 import { VideoPreviewPlayer } from './video-preview-player'
@@ -13,7 +13,6 @@ import { SwipePreviewDeck } from './swipe-preview-deck'
 import { TrustedByBar } from './partner-logos'
 import { PlatformUseCases } from './platform-use-cases'
 import { PicturaSoundShowcase } from './picturasound-showcase'
-import { CelebrationShowcase } from './celebration-showcase'
 import { SmartCaptcha } from './smart-captcha'
 import { useRepoStats } from '@/hooks/use-repo-stats'
 import { formatCompactCount, GITHUB_ISSUES_URL, GITHUB_REPO_URL } from '@/lib/github'
@@ -53,7 +52,7 @@ const architecture = [
     description: 'Pictura chains multiple specialized models in a pipeline for optimal quality across different visual styles.',
   },
   {
-    icon: Shield,
+    icon: BadgeCheck,
     title: 'Safety & Moderation',
     description: 'Built-in content filtering and safety layers ensure responsible generation with every request.',
   },
@@ -617,9 +616,6 @@ export function Landing() {
         </div>
       </section>
 
-      {/* Seasonal Celebration Flyers, Greeting Cards & Logos */}
-      <CelebrationShowcase />
-
       {/* PicturaSound — Compact Stability.ai-inspired Nigerian Vibes Showcase */}
       <PicturaSoundShowcase />
 
@@ -822,7 +818,7 @@ export function Landing() {
             {/* Scrollable wrapper for mobile */}
             <div className="-mx-6 overflow-x-auto px-6 pb-2 scrollbar-thin">
               <div className="min-w-[800px]">
-                <div className="overflow-hidden rounded-2xl border border-border/50 shadow-lg shadow-primary/5">
+                <div className="overflow-hidden rounded-2xl border border-border bg-card">
                   {/* Frosted glass header */}
                   <div className="grid grid-cols-[1.4fr_1fr_1fr_1fr_1fr_1fr] border-b border-border/30 bg-card/80 backdrop-blur-sm">
                     <div className="px-5 py-4 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">Feature</div>
@@ -918,7 +914,7 @@ export function Landing() {
             className="mx-auto max-w-3xl text-center"
           >
             <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-medium text-primary">
-              <Shield className="h-3 w-3" />
+              <Fingerprint className="h-3 w-3" />
               New Product
             </span>
             <h2 className="mt-5 text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
@@ -1208,7 +1204,7 @@ export function Landing() {
                   { icon: Cpu, label: 'Prompt Analysis', desc: 'NLP parsing & intent detection' },
                   { icon: Layers, label: 'Model Router', desc: 'Style-optimized model selection' },
                   { icon: Aperture, label: 'Diffusion Engine', desc: 'Multi-pass image generation' },
-                  { icon: Shield, label: 'Safety & Enhance', desc: 'Content filter & upscaling' },
+                  { icon: BadgeCheck, label: 'Safety & Enhance', desc: 'Content filter & upscaling' },
                   { icon: Globe, label: 'Edge Delivery', desc: 'CDN-backed global output' },
                 ].map((s, i, arr) => (
                   <div key={s.label} className="flex flex-col items-center">
@@ -1234,18 +1230,18 @@ export function Landing() {
               <div className="hidden md:block">
                 <div className="relative flex items-start justify-between">
                   <div className="absolute top-[18px] left-[36px] right-[36px] h-px bg-primary/20" aria-hidden="true" />
-                  <div className="absolute top-[17px] left-[36px] right-[36px] h-[3px] overflow-hidden" aria-hidden="true">
-                    <div className="h-full w-24 rounded-full bg-gradient-to-r from-transparent via-primary/40 to-transparent animate-[slideWire_3s_ease-in-out_infinite]" />
+                  <div className="absolute top-[17px] left-[36px] right-[36px] h-[2px] overflow-hidden" aria-hidden="true">
+                    <div className="h-full w-24 rounded-full bg-primary/35 animate-[slideWire_3s_ease-in-out_infinite]" />
                   </div>
                   {[
                     { icon: Cpu, label: 'Prompt Analysis', desc: 'NLP parsing' },
                     { icon: Layers, label: 'Model Router', desc: 'Style routing' },
                     { icon: Aperture, label: 'Diffusion', desc: 'Generation' },
-                    { icon: Shield, label: 'Safety', desc: 'Filter & enhance' },
+                    { icon: BadgeCheck, label: 'Safety', desc: 'Filter & enhance' },
                     { icon: Globe, label: 'Delivery', desc: 'CDN output' },
                   ].map((s) => (
                     <div key={s.label} className="relative z-10 flex flex-col items-center gap-2.5 text-center" style={{ width: '18%' }}>
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-border/50 bg-card shadow-sm">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card">
                         <s.icon className="h-4 w-4 text-primary" />
                       </div>
                       <div>

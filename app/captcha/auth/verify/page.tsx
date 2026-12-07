@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Loader2, CheckCircle2, XCircle, UserPlus, LogIn, Shield, Mail, User } from 'lucide-react'
+import { Loader2, CheckCircle2, XCircle, UserPlus, LogIn, Lock, BadgeCheck, Mail, User } from 'lucide-react'
 import { Navbar } from '@/components/pictura/navbar'
 import { PicturaIcon } from '@/components/pictura/pictura-logo'
 
@@ -127,7 +127,7 @@ function VerifyContent() {
         }
       case 'syncing':
         return {
-          icon: <Shield className="h-6 w-6 sm:h-7 sm:w-7 text-primary animate-pulse" />,
+          icon: <BadgeCheck className="h-6 w-6 sm:h-7 sm:w-7 text-primary animate-pulse" />,
           title: 'Linking Account',
           subtitle: 'Setting up your CAPTCHA dashboard...'
         }
@@ -166,7 +166,7 @@ function VerifyContent() {
           animate={{ opacity: 1, y: 0 }}
           className="w-full max-w-[340px] sm:max-w-sm"
         >
-          <div className="bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-sm">
+          <div className="bg-card border border-border rounded-2xl p-6 sm:p-8">
             <AnimatePresence mode="wait">
               <motion.div
                 key={status}
@@ -193,7 +193,7 @@ function VerifyContent() {
                 {status === 'approval' && userEmail && (
                   <div className="space-y-4">
                     {/* User Card */}
-                    <div className="p-4 rounded-xl bg-gradient-to-br from-[#C87941]/10 to-[#C87941]/5 border border-[#C87941]/20">
+                    <div className="p-4 rounded-xl bg-[#C87941]/8 border border-[#C87941]/20">
                       <div className="flex items-center gap-3 mb-3">
                         <div className="w-10 h-10 rounded-full bg-[#C87941] text-white flex items-center justify-center text-sm font-semibold">
                           {userName?.charAt(0).toUpperCase() || 'D'}
@@ -205,7 +205,7 @@ function VerifyContent() {
                       </div>
                       <div className="pt-3 border-t border-[#C87941]/10 space-y-2">
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <Shield className="h-3.5 w-3.5 text-[#C87941]" />
+                          <Lock className="h-3.5 w-3.5 text-[#C87941]" />
                           <span>Access to PicturaCAPTCHA dashboard</span>
                         </div>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
