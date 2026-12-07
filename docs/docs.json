@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "almond",
   "name": "Pictura Docs",
-  "description": "Developer documentation for Pictura Image Generation, Voice (Fish Audio S3 Pro), Audio, and PicturaCAPTCHA APIs.",
+  "description": "Developer documentation for Pictura Image Generation, Voice S3 Pro, Audio, and PicturaCAPTCHA APIs.",
   "colors": {
     "primary": "#C87941",
     "light": "#D8915C",
@@ -73,7 +73,7 @@
             ]
           },
           {
-            "group": "Voice (Fish Audio)",
+            "group": "Voice",
             "pages": [
               "api-reference/endpoint/voice-tts",
               "api-reference/endpoint/voice-clone",

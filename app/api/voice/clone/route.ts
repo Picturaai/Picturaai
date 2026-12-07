@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { FISH_AUDIO_BASE_URL, validateAudioUpload } from '@/lib/fish-audio'
+import { FISH_AUDIO_BASE_URL, getVoiceApiKey, validateAudioUpload } from '@/lib/fish-audio'
 import { checkRateLimit, getClientIp } from '@/lib/security-utils'
 
 export async function POST(req: NextRequest) {
@@ -43,12 +43,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: checked.error }, { status: 400 })
     }
 
-    const apiKey = process.env.FISH_AUDIO_API_KEY?.trim()
+    const apiKey = getVoiceApiKey()
     if (!apiKey) {
       return NextResponse.json(
         {
-          error: 'FISH_AUDIO_API_KEY is not configured on the server.',
-          code: 'FISH_AUDIO_NOT_CONFIGURED',
+          error: 'Voice cloning service is not configured on the server.',
+          code: 'VOICE_ENGINE_NOT_CONFIGURED',
         },
         { status: 503 }
       )
@@ -76,8 +76,8 @@ export async function POST(req: NextRequest) {
         {
           error:
             upstream.status === 401
-              ? 'Fish Audio API key was rejected. Check FISH_AUDIO_API_KEY.'
-              : `Fish Audio voice cloning failed (${upstream.status}).`,
+              ? 'Voice API key was rejected. Check your server environment configuration.'
+              : `Voice cloning failed (${upstream.status}).`,
           detail: errText.slice(0, 240),
         },
         { status: upstream.status >= 400 && upstream.status < 500 ? upstream.status : 502 }
@@ -92,10 +92,10 @@ export async function POST(req: NextRequest) {
       referenceId,
       title: String(created?.title || titleRaw),
       state: String(created?.state || 'trained'),
-      provider: 'fish-audio',
+      provider: 'pictura-voice',
     })
   } catch (error) {
-    console.error('Fish Audio voice clone error:', error)
+    console.error('Voice clone error:', error)
     return NextResponse.json(
       { error: 'Unable to clone voice right now. Please try again.' },
       { status: 500 }

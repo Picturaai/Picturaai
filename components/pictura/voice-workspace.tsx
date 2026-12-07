@@ -17,6 +17,7 @@ import {
   Download,
   ArrowRight,
   ChevronLeft,
+  Languages,
 } from 'lucide-react'
 import { PicturaLogo } from './pictura-logo'
 import {
@@ -272,7 +273,7 @@ export function VoiceWorkspace() {
         </header>
 
         <main className="flex-1 px-4 sm:px-8 py-6 sm:py-8 max-w-5xl w-full mx-auto space-y-8">
-          {/* HOME VIEW — Inspired by Fish Audio Workspace Home */}
+          {/* HOME VIEW */}
           {section === 'home' && (
             <>
               <div className="space-y-2">
@@ -280,7 +281,7 @@ export function VoiceWorkspace() {
                   What would you like to voice today?
                 </h2>
                 <p className="text-sm sm:text-base text-muted-foreground">
-                  Synthesize expressive speech, clone custom voices in 15 seconds, or transcribe audio with Fish Audio.
+                  Synthesize expressive speech, clone custom voices in 15 seconds, or transcribe audio with Pictura Voice.
                 </p>
               </div>
 
@@ -297,7 +298,7 @@ export function VoiceWorkspace() {
                   <div>
                     <p className="text-base font-semibold text-foreground">Text to Speech</p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      Generate natural narration with emotion tags and Fish Audio S3 Pro.
+                      Generate natural narration with inline emotion tags and S3 Pro.
                     </p>
                   </div>
                 </button>
@@ -441,19 +442,22 @@ export function VoiceWorkspace() {
                     className="w-full h-11 rounded-full border border-border bg-card pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
                   />
                 </div>
-                <select
-                  aria-label="Filter voices by language"
-                  value={languageFilter}
-                  onChange={(e) => setLanguageFilter(e.target.value)}
-                  className="h-11 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground focus:outline-none focus:border-primary"
-                >
-                  <option value="all">All languages</option>
-                  {VOICE_LANGUAGES.map((l) => (
-                    <option key={l.code} value={l.code}>
-                      {l.label}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative flex items-center">
+                  <Languages className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted-foreground" />
+                  <select
+                    aria-label="Filter voices by language"
+                    value={languageFilter}
+                    onChange={(e) => setLanguageFilter(e.target.value)}
+                    className="h-11 rounded-full border border-border bg-card pl-10 pr-5 text-sm font-medium text-foreground focus:outline-none focus:border-primary"
+                  >
+                    <option value="all">All languages</option>
+                    {VOICE_LANGUAGES.map((l) => (
+                      <option key={l.code} value={l.code}>
+                        {l.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               {filteredVoices.length === 0 ? (

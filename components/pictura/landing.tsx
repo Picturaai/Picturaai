@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
-import { ArrowRight, Layers, Globe, FlaskConical, Cpu, BadgeCheck, Fingerprint, BarChart3, BookOpen, Microscope, GitBranch, Check, X, MapPin, CircleDollarSign, Image as ImageIcon, Clock, Clapperboard, Music, ChevronDown, Wand2, Lightbulb, Maximize2, Aperture, Type, Bell, Mic2, SlidersHorizontal, Download, Star, CircleDot, Users, Heart, Lock, Pencil } from 'lucide-react'
+import { ArrowRight, Layers, Server, FlaskConical, Cpu, BadgeCheck, Fingerprint, BarChart3, BookOpen, Microscope, GitBranch, Check, X, MapPin, CircleDollarSign, Image as ImageIcon, Clock, Clapperboard, Music, ChevronDown, Wand2, Lightbulb, Maximize2, Aperture, Type, Bell, Mic2, SlidersHorizontal, Download, Star, CircleDot, Users, Heart, Lock, Pencil } from 'lucide-react'
 import { PicturaIcon } from './pictura-logo'
 import { AudioPreviewPlayer, type InstrumentalInfo } from './audio-preview-player'
 import { VideoPreviewPlayer } from './video-preview-player'
@@ -39,7 +39,7 @@ const features = [
     description: 'Upload a reference and describe transformations to reimagine existing visuals.',
   },
   {
-    icon: Globe,
+    icon: Heart,
     title: 'Free During Beta',
     description: 'Completely free to use. AI creativity should be accessible to everyone.',
   },
@@ -1205,7 +1205,7 @@ export function Landing() {
                   { icon: Layers, label: 'Model Router', desc: 'Style-optimized model selection' },
                   { icon: Aperture, label: 'Diffusion Engine', desc: 'Multi-pass image generation' },
                   { icon: BadgeCheck, label: 'Safety & Enhance', desc: 'Content filter & upscaling' },
-                  { icon: Globe, label: 'Edge Delivery', desc: 'CDN-backed global output' },
+                  { icon: Server, label: 'Edge Delivery', desc: 'CDN-backed global output' },
                 ].map((s, i, arr) => (
                   <div key={s.label} className="flex flex-col items-center">
                     <div className="flex w-full items-center gap-4 rounded-xl border border-border/40 bg-background px-4 py-3">
@@ -1238,7 +1238,7 @@ export function Landing() {
                     { icon: Layers, label: 'Model Router', desc: 'Style routing' },
                     { icon: Aperture, label: 'Diffusion', desc: 'Generation' },
                     { icon: BadgeCheck, label: 'Safety', desc: 'Filter & enhance' },
-                    { icon: Globe, label: 'Delivery', desc: 'CDN output' },
+                    { icon: Server, label: 'Delivery', desc: 'CDN output' },
                   ].map((s) => (
                     <div key={s.label} className="relative z-10 flex flex-col items-center gap-2.5 text-center" style={{ width: '18%' }}>
                       <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card">

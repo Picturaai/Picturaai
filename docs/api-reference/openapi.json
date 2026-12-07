@@ -3,7 +3,7 @@
   "info": {
     "title": "Pictura API",
     "version": "1.0.0",
-    "description": "REST API for Pictura image generation, batch jobs, prompt enhancement, upscaling, background removal, and Fish Audio-powered voice synthesis, voice cloning, and transcription."
+    "description": "REST API for Pictura image generation, batch jobs, prompt enhancement, upscaling, background removal, and real-time voice synthesis, voice cloning, and transcription."
   },
   "servers": [
     {
@@ -117,8 +117,8 @@
     },
     "/api/voice/tts": {
       "post": {
-        "summary": "Text to Speech (Fish Audio S3 Pro)",
-        "description": "Synthesize expressive, emotionally controllable speech using Fish Audio S3 Pro, S2.1 Pro, or S1. Supports inline tags such as (happy), (calm), (excited), and (whisper).",
+        "summary": "Text to Speech (S3 Pro)",
+        "description": "Synthesize expressive, emotionally controllable speech using Pictura Voice S3 Pro, S2.1 Pro, or S1. Supports inline tags such as (happy), (calm), (excited), and (whisper).",
         "requestBody": {
           "required": true,
           "content": {
@@ -128,7 +128,7 @@
                 "required": ["text"],
                 "properties": {
                   "text": { "type": "string", "maxLength": 4000, "example": "Welcome to Pictura Voice. (excited) Every pause and breath comes through naturally." },
-                  "referenceId": { "type": "string", "description": "Optional Fish Audio voice model ID or cloned voice reference." },
+                  "referenceId": { "type": "string", "description": "Optional studio voice model ID or cloned voice reference." },
                   "model": { "type": "string", "enum": ["s3-pro", "s2.1-pro", "s1"], "default": "s3-pro" },
                   "format": { "type": "string", "enum": ["mp3", "wav", "opus"], "default": "mp3" },
                   "speed": { "type": "number", "minimum": 0.5, "maximum": 2.0, "default": 1.0 }
@@ -147,7 +147,7 @@
     "/api/voice/clone": {
       "post": {
         "summary": "Instant Voice Cloning",
-        "description": "Upload a clean 15–30 second audio sample to create a reusable private Fish Audio voice reference ID.",
+        "description": "Upload a clean 15–30 second audio sample to create a reusable private voice reference ID.",
         "requestBody": {
           "required": true,
           "content": {
@@ -174,7 +174,7 @@
     "/api/voice/stt": {
       "post": {
         "summary": "Speech to Text (Transcribe 2 Pro)",
-        "description": "Transcribe audio recordings up to 15 MB with accurate punctuation and timestamps via Fish Audio Transcribe 2 Pro.",
+        "description": "Transcribe audio recordings up to 15 MB with accurate punctuation and timestamps via Pictura Transcribe 2 Pro.",
         "requestBody": {
           "required": true,
           "content": {

@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import {
   CURATED_VOICE_PERSONAS,
   FISH_AUDIO_BASE_URL,
+  getVoiceApiKey,
   normalizeFishModelsResponse,
 } from '@/lib/fish-audio'
 
 export async function GET(req: NextRequest) {
-  const apiKey = process.env.FISH_AUDIO_API_KEY?.trim()
+  const apiKey = getVoiceApiKey()
   const search = req.nextUrl.searchParams.get('q')?.trim().slice(0, 64) || ''
   const language = req.nextUrl.searchParams.get('language')?.trim().slice(0, 10) || ''
 
@@ -43,12 +44,12 @@ export async function GET(req: NextRequest) {
     }
 
     const payload = await upstream.json()
-    const fishVoices = normalizeFishModelsResponse(payload)
+    const liveVoices = normalizeFishModelsResponse(payload)
 
     return NextResponse.json({
       configured: true,
-      voices: [...CURATED_VOICE_PERSONAS, ...fishVoices],
-      provider: 'fish-audio',
+      voices: [...CURATED_VOICE_PERSONAS, ...liveVoices],
+      provider: 'pictura-voice',
     })
   } catch {
     return NextResponse.json({

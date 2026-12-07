@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { Check, EyeOff, Activity, BadgeCheck, Layers, Globe, Code2, ArrowRight, Copy, CheckCircle2, X, Lock, Eye, Fingerprint } from 'lucide-react'
+import { Check, EyeOff, Activity, BadgeCheck, Layers, Server, Code2, ArrowRight, Copy, CheckCircle2, X, Lock, Eye, Fingerprint } from 'lucide-react'
 import { Navbar } from '@/components/pictura/navbar'
 import { Footer } from '@/components/pictura/footer'
 import { OpenSourceBanner } from '@/components/pictura/open-source-banner'
@@ -161,7 +161,7 @@ export default function CaptchaPage() {
             {[
               { icon: EyeOff, title: 'Privacy First', desc: 'No tracking cookies, no data selling.' },
               { icon: Lock, title: 'Secure', desc: 'Strong bot detection algorithms.' },
-              { icon: Globe, title: 'Global CDN', desc: 'Served from edge locations.' },
+              { icon: Server, title: 'Global CDN', desc: 'Served from edge locations.' },
               { icon: Code2, title: 'Easy Integration', desc: '3 lines of code to integrate.' },
             ].map((feature, i) => (
               <motion.div

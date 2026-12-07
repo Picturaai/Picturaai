@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion'
 import Link from 'next/link'
-import { ArrowRight, Check, Type, Layers, Download, Globe, BadgeCheck, Clock } from 'lucide-react'
+import { ArrowRight, Check, Type, Layers, Download, Unlock, BadgeCheck, Clock } from 'lucide-react'
 import { Navbar } from '@/components/pictura/navbar'
 import { Footer } from '@/components/pictura/footer'
 import { OpenSourceBanner } from '@/components/pictura/open-source-banner'
@@ -19,7 +19,7 @@ const included = [
   { icon: Type, label: 'Text to Image generation' },
   { icon: Layers, label: 'Image to Image transformation' },
   { icon: Download, label: 'Full resolution downloads' },
-  { icon: Globe, label: 'No sign-up required' },
+  { icon: Unlock, label: 'No sign-up required' },
   { icon: BadgeCheck, label: 'Safe and moderated content' },
   { icon: Clock, label: 'Unlimited image generations' },
 ]

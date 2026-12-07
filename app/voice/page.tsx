@@ -6,7 +6,7 @@ import { VoiceLanding } from '@/components/pictura/voice-landing'
 export const metadata: Metadata = {
   title: 'Pictura Voice — Expressive AI Speech, Cloning & Transcription',
   description:
-    'Generate expressive speech, clone custom voices in 15 seconds, and transcribe audio with Fish Audio S3 Pro inside Pictura.',
+    'Generate expressive speech, clone custom voices in 15 seconds, and transcribe audio with Pictura Voice S3 Pro.',
 }
 
 export default function VoicePage() {

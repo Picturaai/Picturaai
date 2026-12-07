@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
   Info,
   ChevronDown,
+  Languages,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -167,7 +168,7 @@ export function VoiceWorkbench({
   const playBrowserSpeechPreview = useCallback(
     (scriptText: string, voice: VoicePersona) => {
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-        setTtsError('Browser speech preview is unavailable. Set FISH_AUDIO_API_KEY for Fish Audio S3 Pro synthesis.')
+        setTtsError('Browser speech preview is unavailable right now. Configure the server voice API key for S3 Pro synthesis.')
         return
       }
       window.speechSynthesis.cancel()
@@ -226,7 +227,7 @@ export function VoiceWorkbench({
           createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         })
 
-        toast.success('Audio generated with Fish Audio')
+        toast.success('Audio generated with Pictura Voice S3 Pro')
         setTimeout(() => {
           audioRef.current?.play().catch(() => {})
         }, 60)
@@ -234,7 +235,7 @@ export function VoiceWorkbench({
       }
 
       const errData = await res.json().catch(() => ({}))
-      if (errData?.code === 'FISH_AUDIO_NOT_CONFIGURED') {
+      if (errData?.code === 'VOICE_ENGINE_NOT_CONFIGURED' || errData?.code === 'FISH_AUDIO_NOT_CONFIGURED') {
         setUsingFallbackNotice(true)
         playBrowserSpeechPreview(trimmed, selectedVoice)
         onAudioGenerated?.({
@@ -247,7 +248,7 @@ export function VoiceWorkbench({
           provider: 'browser-preview',
           createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         })
-        toast.info('Playing instant browser preview — set FISH_AUDIO_API_KEY for Fish Audio S3 Pro audio')
+        toast.info('Playing instant local voice preview')
         return
       }
 
@@ -385,11 +386,11 @@ export function VoiceWorkbench({
         return
       }
 
-      if (data?.code === 'FISH_AUDIO_NOT_CONFIGURED') {
+      if (data?.code === 'VOICE_ENGINE_NOT_CONFIGURED' || data?.code === 'FISH_AUDIO_NOT_CONFIGURED') {
         setCloneNotice(
-          'Add FISH_AUDIO_API_KEY in your environment variables to create persistent Fish Audio voice clones.'
+          'Connect your server voice API key to create persistent private voice clones.'
         )
-        toast.info('FISH_AUDIO_API_KEY required for Fish Audio voice cloning')
+        toast.info('Server voice API key required for instant cloning')
         return
       }
 
@@ -433,11 +434,11 @@ export function VoiceWorkbench({
         return
       }
 
-      if (data?.code === 'FISH_AUDIO_NOT_CONFIGURED') {
+      if (data?.code === 'VOICE_ENGINE_NOT_CONFIGURED' || data?.code === 'FISH_AUDIO_NOT_CONFIGURED') {
         setSttNotice(
-          'Add FISH_AUDIO_API_KEY in your environment variables to run Fish Audio Transcribe 2 Pro speech-to-text.'
+          'Connect your server voice API key to run Pictura Transcribe 2 Pro speech-to-text.'
         )
-        toast.info('FISH_AUDIO_API_KEY required for Fish Audio transcription')
+        toast.info('Server voice API key required for transcription')
         return
       }
 
@@ -496,7 +497,7 @@ export function VoiceWorkbench({
         </div>
 
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <span>Powered by Fish Audio API</span>
+          <span>Pictura Voice S3 Pro</span>
           {fishConfigured === false && (
             <>
               <span aria-hidden="true">·</span>
@@ -513,7 +514,8 @@ export function VoiceWorkbench({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
               {/* Language Selector */}
-              <div className="relative">
+              <div className="relative flex items-center">
+                <Languages className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted-foreground" />
                 <label className="sr-only" htmlFor="tts-language-select">
                   Language
                 </label>
@@ -521,7 +523,7 @@ export function VoiceWorkbench({
                   id="tts-language-select"
                   value={language}
                   onChange={(e) => handleLanguageChange(e.target.value)}
-                  className="h-10 appearance-none rounded-full border border-border bg-background pl-4 pr-9 text-sm font-medium text-foreground focus:outline-none focus:border-primary cursor-pointer"
+                  className="h-10 appearance-none rounded-full border border-border bg-background pl-10 pr-9 text-sm font-medium text-foreground focus:outline-none focus:border-primary cursor-pointer"
                 >
                   {VOICE_LANGUAGES.map((lang) => (
                     <option key={lang.code} value={lang.code}>
@@ -579,7 +581,7 @@ export function VoiceWorkbench({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-xl border border-border bg-secondary/30 p-4">
               <div>
                 <label htmlFor="tts-model-select" className="block text-xs font-medium text-muted-foreground mb-1.5">
-                  Fish Audio Model
+                  Voice Model
                 </label>
                 <select
                   id="tts-model-select"
@@ -679,7 +681,7 @@ export function VoiceWorkbench({
             <div className="flex items-start gap-2.5 rounded-xl border border-border bg-secondary/50 px-4 py-3 text-xs text-muted-foreground">
               <Info className="h-4 w-4 shrink-0 mt-0.5 text-primary" />
               <span>
-                Playing local browser speech preview. Add <code className="font-mono text-foreground">FISH_AUDIO_API_KEY</code> on the server to stream studio-grade Fish Audio S3 Pro MP3/WAV synthesis.
+                Playing local browser speech preview. Studio-grade S3 Pro MP3/WAV streams automatically when your server voice API key is active.
               </span>
             </div>
           )}
@@ -857,7 +859,7 @@ export function VoiceWorkbench({
 
           <div className="flex items-center justify-between border-t border-border pt-4">
             <span className="text-xs text-muted-foreground">
-              Cloned voices are stored privately under your Fish Audio workspace.
+              Cloned voices are stored privately under your Pictura Voice workspace.
             </span>
             <button
               type="submit"
@@ -914,7 +916,8 @@ export function VoiceWorkbench({
               )}
             </div>
 
-            <div>
+            <div className="relative flex items-center">
+              <Languages className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted-foreground" />
               <label htmlFor="stt-language-select" className="sr-only">
                 Transcription language
               </label>
@@ -922,7 +925,7 @@ export function VoiceWorkbench({
                 id="stt-language-select"
                 value={sttLanguage}
                 onChange={(e) => setSttLanguage(e.target.value)}
-                className="h-11 rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground focus:outline-none focus:border-primary"
+                className="h-11 appearance-none rounded-full border border-border bg-background pl-10 pr-9 text-sm font-medium text-foreground focus:outline-none focus:border-primary cursor-pointer"
               >
                 <option value="auto">Auto-detect language</option>
                 {VOICE_LANGUAGES.map((l) => (
@@ -931,6 +934,7 @@ export function VoiceWorkbench({
                   </option>
                 ))}
               </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             </div>
           </div>
 
@@ -957,7 +961,7 @@ export function VoiceWorkbench({
                 Upload MP3, WAV, WebM, OGG, M4A, or FLAC up to 15 MB
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Transcribed by Fish Audio Transcribe 2 Pro with accurate timestamps and punctuation.
+                Transcribed by Pictura Transcribe 2 Pro with accurate timestamps and punctuation.
               </p>
             </div>
           )}
@@ -1000,7 +1004,7 @@ export function VoiceWorkbench({
 
           <div className="flex items-center justify-between border-t border-border pt-4">
             <span className="text-xs text-muted-foreground">
-              Model: Fish Audio Transcribe 2 Pro
+              Model: Pictura Transcribe 2 Pro
             </span>
             <button
               type="submit"

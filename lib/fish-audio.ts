@@ -1,5 +1,14 @@
 export const FISH_AUDIO_BASE_URL = 'https://api.fish.audio'
 
+export function getVoiceApiKey(): string {
+  return (
+    process.env.FISH_AUDIO_API_KEY?.trim() ||
+    process.env.FISH_API_KEY?.trim() ||
+    process.env.AUDIO_FISH_API_KEY?.trim() ||
+    ''
+  )
+}
+
 export type FishTtsModel = 's3-pro' | 's2.1-pro' | 's1'
 export type FishAsrModel = 'transcribe-2-pro' | 'transcribe-1-pro'
 export type FishAudioFormat = 'mp3' | 'wav' | 'opus'
@@ -147,11 +156,12 @@ export const EMOTION_TAGS: EmotionTag[] = [
 export const CURATED_VOICE_PERSONAS: VoicePersona[] = [
   {
     id: 'kofi-mensah',
+    referenceId: 'bf322df2096a46f18c579d0baa36f41d',
     name: 'Kofi Mensah',
     role: 'Documentary & Storyteller',
     traits: ['Warm', 'Resonant', 'Expressive'],
     language: 'en',
-    accent: 'West African · Global English',
+    accent: 'Warm Baritone · Studio Narrative',
     avatar: '/images/voice/voice_portrait_black_man_1796638252438.jpg',
     sampleScript:
       'Five seconds is easy. Five minutes is the real test. (calm) When a story stretches across chapters, cadence and quiet pauses matter more than volume.',
@@ -161,9 +171,10 @@ export const CURATED_VOICE_PERSONAS: VoicePersona[] = [
   },
   {
     id: 'min-ji-park',
+    referenceId: '933563129e564b19a115bedd57b7406a',
     name: 'Min-ji Park',
     role: 'Customer Support',
-    traits: ['Patient', 'Reassuring', 'Knowledgeable'],
+    traits: ['Patient', 'Reassuring', 'Clear'],
     language: 'en',
     accent: 'Neutral · Studio Clear',
     avatar: '/images/voice/voice_portrait_east_asian_woman_1796638253064.jpg',
@@ -175,11 +186,12 @@ export const CURATED_VOICE_PERSONAS: VoicePersona[] = [
   },
   {
     id: 'aarav-patel',
+    referenceId: '536d3a5e000945adb7038665781a4aca',
     name: 'Aarav Patel',
     role: 'Podcast Host',
     traits: ['Conversational', 'Curious', 'Crisp'],
     language: 'en',
-    accent: 'South Asian · Broadcast',
+    accent: 'Broadcast · Energetic',
     avatar: '/images/voice/voice_portrait_south_asian_man_1796638253888.jpg',
     sampleScript:
       "Welcome back to studio notes! (excited) Today we're breaking down how real-time voice models handle interruption, laughter, and subtle breathing cues.",
@@ -189,11 +201,12 @@ export const CURATED_VOICE_PERSONAS: VoicePersona[] = [
   },
   {
     id: 'sofia-herrera',
+    referenceId: 'b545c585f631496c914815291da4e893',
     name: 'Sofia Herrera',
     role: 'Multilingual Creator',
     traits: ['Bright', 'Bilingual', 'Dynamic'],
     language: 'es',
-    accent: 'Latin American · English & Spanish',
+    accent: 'English & Spanish · Expressive',
     avatar: '/images/voice/voice_portrait_latina_woman_1796638254739.jpg',
     sampleScript:
       'Switch from English to Spanish mid-sentence without losing your character. (happy) Perfect for creators reaching audiences across continents.',
@@ -203,11 +216,12 @@ export const CURATED_VOICE_PERSONAS: VoicePersona[] = [
   },
   {
     id: 'eleanor-vance',
+    referenceId: 'c2623f0c075b4492ac367989aee1576f',
     name: 'Eleanor Vance',
     role: 'Audiobook Narrator',
     traits: ['Measured', 'Literary', 'Authoritative'],
     language: 'en',
-    accent: 'British · Editorial',
+    accent: 'Editorial · Deep Literary',
     avatar: '/images/voice/voice_portrait_elder_woman_1796638255059.jpg',
     sampleScript:
       'Rain tapped gently against the tall library windows as she opened the leather notebook. (whisper) On the third page, someone had written a single date in ink.',
@@ -217,11 +231,12 @@ export const CURATED_VOICE_PERSONAS: VoicePersona[] = [
   },
   {
     id: 'nadia-mansour',
+    referenceId: 'bebd3797a58b4b3d9934bf86776b7d2b',
     name: 'Nadia Mansour',
     role: 'Broadcast & Voice Agent',
-    traits: ['Poised', 'Clear', 'Multilingual'],
+    traits: ['Poised', 'Articulate', 'Multilingual'],
     language: 'ar',
-    accent: 'MENA · English, Arabic & French',
+    accent: 'Global · English, Arabic & French',
     avatar: '/images/voice/voice_portrait_mena_creator_1796638255797.jpg',
     sampleScript:
       'Good evening from the broadcast desk. (calm) With sub-150 millisecond latency, live voice agents respond naturally before the silence ever feels awkward.',
@@ -308,6 +323,9 @@ export function buildFishTtsRequest(input: ValidatedTtsInput, apiKey: string) {
     text: input.text,
     format: input.format,
     latency: input.latency,
+    normalize: true,
+    temperature: 0.7,
+    top_p: 0.7,
     prosody: {
       speed: input.speed,
       volume: input.volume,
@@ -427,7 +445,7 @@ export function normalizeFishModelsResponse(payload: unknown): VoicePersona[] {
         id: `fish-${id}`,
         referenceId: id,
         name: title,
-        role: description ? description.slice(0, 48) : 'Fish Audio Community Voice',
+        role: description ? description.slice(0, 48) : 'Studio Community Voice',
         traits: tags.length > 0 ? tags : ['Natural', 'Expressive'],
         language: languages[0] || 'en',
         accent: languages.slice(0, 2).join(' · ').toUpperCase(),

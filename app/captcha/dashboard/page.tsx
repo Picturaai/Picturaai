@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { 
-  Plus, Copy, Check, Trash2, Globe, Key, BarChart3, Settings,
+  Plus, Copy, Check, Trash2, Link2, Key, BarChart3, Settings,
   Lock, ExternalLink, RefreshCw, AlertCircle, CheckCircle2,
   Eye, EyeOff
 } from 'lucide-react'
@@ -198,7 +198,7 @@ export default function CaptchaDashboard() {
         {/* Tabs */}
         <div className="flex gap-1 p-1 bg-muted/50 rounded-lg w-fit mb-6">
           {[
-            { id: 'sites', label: 'Sites', icon: Globe },
+            { id: 'sites', label: 'Sites', icon: Link2 },
             { id: 'analytics', label: 'Analytics', icon: BarChart3 },
             { id: 'settings', label: 'Settings', icon: Settings },
           ].map((tab) => (
@@ -275,7 +275,7 @@ export default function CaptchaDashboard() {
             {/* Sites List */}
             {sites.length === 0 ? (
               <div className="text-center py-12 border border-dashed border-border rounded-xl">
-                <Globe className="h-10 w-10 text-muted-foreground/50 mx-auto mb-3" />
+                <Link2 className="h-10 w-10 text-muted-foreground/50 mx-auto mb-3" />
                 <h3 className="font-medium text-foreground mb-1">No sites yet</h3>
                 <p className="text-sm text-muted-foreground mb-4">Add your first site to get started</p>
                 <button
@@ -296,7 +296,7 @@ export default function CaptchaDashboard() {
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                       <div className="flex items-start gap-3">
                         <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                          <Globe className="h-5 w-5 text-primary" />
+                          <Link2 className="h-5 w-5 text-primary" />
                         </div>
                         <div>
                           <div className="flex items-center gap-2">

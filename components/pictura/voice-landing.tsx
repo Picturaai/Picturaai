@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { Play, Pause, ArrowRight, AudioLines, Mic, Globe, BookOpen, Film } from 'lucide-react'
+import { Play, Pause, ArrowRight, AudioLines, Mic, Captions, Languages, BookOpen, Film } from 'lucide-react'
 import {
   CURATED_VOICE_PERSONAS,
   VOICE_LANGUAGES,
@@ -110,7 +110,7 @@ export function VoiceLanding() {
       <section className="mx-auto max-w-5xl px-5 sm:px-6 text-center space-y-4">
         <div className="space-y-3">
           <p className="text-sm font-medium text-primary">
-            Pictura Voice · Powered by Fish Audio S3 Pro
+            Pictura Voice · S3 Pro Real-Time Engine
           </p>
           <h1
             className="mx-auto max-w-3xl font-semibold tracking-tight text-foreground leading-[1.08]"
@@ -290,7 +290,7 @@ export function VoiceLanding() {
             Engineered for real-time audio production
           </h2>
           <p className="text-sm sm:text-base text-muted-foreground">
-            Direct integration with Fish Audio&apos;s REST API for speech synthesis, voice cloning, and long-form transcription.
+            Low-latency REST infrastructure for studio speech synthesis, instant voice cloning, and long-form transcription.
           </p>
         </div>
 
@@ -314,7 +314,7 @@ export function VoiceLanding() {
             <SttArchitectureSvg />
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 text-foreground">
-                <Globe className="h-4 w-4 text-primary" />
+                <Captions className="h-4 w-4 text-primary" />
                 <h3 className="text-lg font-semibold">Speech to Text</h3>
               </div>
               <p className="text-sm leading-relaxed text-muted-foreground">
@@ -332,7 +332,7 @@ export function VoiceLanding() {
                 <h3 className="text-lg font-semibold">Instant Voice Cloning</h3>
               </div>
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Record or upload 15–30 seconds of clean speech to generate a private reusable Fish Audio reference ID immediately.
+                Record or upload 15–30 seconds of clean speech to generate a private reusable studio voice reference immediately.
               </p>
             </div>
           </div>
@@ -351,7 +351,10 @@ export function VoiceLanding() {
               ))}
             </div>
             <div className="space-y-1.5">
-              <h3 className="text-lg font-semibold text-foreground">Multilingual by Default</h3>
+              <div className="flex items-center gap-2 text-foreground">
+                <Languages className="h-4 w-4 text-primary" />
+                <h3 className="text-lg font-semibold text-foreground">Multilingual by Default</h3>
+              </div>
               <p className="text-sm leading-relaxed text-muted-foreground">
                 Generate natural speech across 30+ languages and switch seamlessly mid-sentence while preserving speaker identity.
               </p>

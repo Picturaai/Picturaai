@@ -310,10 +310,10 @@ export default function ApiDocsPage() {
           <div className="mx-auto max-w-3xl px-5 text-center space-y-4">
             <PicturaIcon size={32} className="mx-auto" />
             <h2 className="text-xl font-semibold text-foreground">
-              Need deeper Mintlify documentation?
+              Need deeper documentation?
             </h2>
             <p className="text-sm text-muted-foreground">
-              Explore full guides, Fish Audio voice endpoints, and our OpenAPI specification in Pictura Docs.
+              Explore full guides, real-time voice endpoints, and our OpenAPI specification in Pictura Docs.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <Link

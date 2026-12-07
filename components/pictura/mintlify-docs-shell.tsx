@@ -116,11 +116,11 @@ export function MintlifyDocsShell() {
         </div>
       ))}
 
-      {/* Mintlify Premium Workspace Notice */}
+      {/* OpenAPI Reference Card */}
       <div className="rounded-2xl border border-border bg-secondary/40 p-3.5 space-y-2">
-        <p className="text-xs font-semibold text-foreground">Mintlify Premium Ready</p>
+        <p className="text-xs font-semibold text-foreground">OpenAPI 3.1 Schema</p>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Synced with <code className="font-mono text-foreground">/docs/docs.json</code>, MDX guides, and OpenAPI 3.1.
+          Full machine-readable specification for image, voice, and CAPTCHA routes.
         </p>
         <a
           href="/api/docs/openapi"
@@ -196,14 +196,14 @@ export function MintlifyDocsShell() {
 
           {/* Search + Quick Actions */}
           <div className="flex items-center gap-2.5 flex-1 justify-end max-w-md">
-            <div className="relative flex-1 max-w-[260px]">
+            <div className="relative flex-1 min-w-0 max-w-[260px]">
               <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <input
                 type="search"
                 aria-label="Search documentation"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search docs..."
+                placeholder="Search..."
                 className="w-full h-9 rounded-full border border-border bg-card pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
               />
 

@@ -9,7 +9,7 @@ import {
   Check,
   ChevronDown,
   AlertCircle,
-  Globe,
+  Languages,
   Home,
   ArrowLeft,
   Eye,
@@ -487,7 +487,7 @@ export default function SignupPage() {
       dir={currentLangOption.dir || 'ltr'}
       className="min-h-screen bg-background text-foreground flex flex-col"
     >
-      {/* Minimal Auth Top Header — Matching Fish Audio Auth Reference in Pictura's Warm Palette */}
+      {/* Minimal Auth Top Header — Pictura Warm Palette */}
       <header className="w-full px-5 sm:px-8 h-16 flex items-center justify-between">
         <Link href="/" prefetch={false} aria-label="Pictura home">
           <PicturaLogo size="sm" />
@@ -503,7 +503,7 @@ export default function SignupPage() {
               aria-label="Select language"
               className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-secondary transition-colors"
             >
-              <Globe className="h-4 w-4" />
+              <Languages className="h-4 w-4" />
             </button>
 
             {langMenuOpen && (
@@ -823,7 +823,7 @@ export default function SignupPage() {
             </div>
           )}
 
-          {/* STEP 3: 6 CIRCULAR OTP INPUTS — MATCHING FISH AUDIO REFERENCE */}
+          {/* STEP 3: 6 CIRCULAR OTP INPUTS */}
           {step === 'verification' && (
             <form
               onSubmit={(e) => {

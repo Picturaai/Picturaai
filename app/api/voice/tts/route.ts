@@ -3,6 +3,7 @@ import {
   validateTtsPayload,
   buildFishTtsRequest,
   getAudioContentType,
+  getVoiceApiKey,
 } from '@/lib/fish-audio'
 import { checkRateLimit, getClientIp } from '@/lib/security-utils'
 
@@ -23,24 +24,37 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: validated.error }, { status: 400 })
     }
 
-    const apiKey = process.env.FISH_AUDIO_API_KEY?.trim()
+    const apiKey = getVoiceApiKey()
     if (!apiKey) {
       return NextResponse.json(
         {
-          error: 'FISH_AUDIO_API_KEY is not configured on the server.',
-          code: 'FISH_AUDIO_NOT_CONFIGURED',
+          error: 'Voice synthesis service is not configured on the server.',
+          code: 'VOICE_ENGINE_NOT_CONFIGURED',
           fallbackAvailable: true,
         },
         { status: 503 }
       )
     }
 
-    const fishReq = buildFishTtsRequest(validated.data, apiKey)
-    const upstream = await fetch(fishReq.url, {
+    const primaryReq = buildFishTtsRequest(validated.data, apiKey)
+    let upstream = await fetch(primaryReq.url, {
       method: 'POST',
-      headers: fishReq.headers,
-      body: JSON.stringify(fishReq.body),
+      headers: primaryReq.headers,
+      body: JSON.stringify(primaryReq.body),
     })
+
+    // Graceful retry with default studio speaker if a specific reference_id is unavailable upstream
+    if (!upstream.ok && validated.data.referenceId && (upstream.status === 404 || upstream.status === 400)) {
+      const fallbackReq = buildFishTtsRequest(
+        { ...validated.data, referenceId: undefined },
+        apiKey
+      )
+      upstream = await fetch(fallbackReq.url, {
+        method: 'POST',
+        headers: fallbackReq.headers,
+        body: JSON.stringify(fallbackReq.body),
+      })
+    }
 
     if (!upstream.ok) {
       const errorText = await upstream.text().catch(() => '')
@@ -48,8 +62,8 @@ export async function POST(req: NextRequest) {
         {
           error:
             upstream.status === 401
-              ? 'Fish Audio API key was rejected. Check FISH_AUDIO_API_KEY.'
-              : `Fish Audio synthesis failed (${upstream.status}).`,
+              ? 'Voice API key was rejected. Check your server environment configuration.'
+              : `Voice synthesis failed (${upstream.status}).`,
           detail: errorText.slice(0, 240),
         },
         { status: upstream.status >= 400 && upstream.status < 500 ? upstream.status : 502 }
@@ -64,12 +78,12 @@ export async function POST(req: NextRequest) {
       headers: {
         'Content-Type': contentType,
         'Cache-Control': 'no-store',
-        'X-Voice-Provider': 'fish-audio',
+        'X-Voice-Provider': 'pictura-voice',
         'X-Voice-Model': validated.data.model,
       },
     })
   } catch (error) {
-    console.error('Fish Audio TTS error:', error)
+    console.error('Voice TTS error:', error)
     return NextResponse.json(
       { error: 'Unable to synthesize speech right now. Please try again.' },
       { status: 500 }

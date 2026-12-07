@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import {
-  ArrowRight, Check, Circle, Users, Lightbulb, Globe, Cpu, BadgeCheck, Terminal, Eye,
+  ArrowRight, Check, Circle, Users, Lightbulb, Server, Cpu, BadgeCheck, Terminal, Eye,
 } from 'lucide-react'
 import { Navbar } from '@/components/pictura/navbar'
 import { Footer } from '@/components/pictura/footer'
@@ -32,7 +32,7 @@ const roadmap: { label: string; status: RoadmapStatus }[] = [
 ]
 
 const values = [
-  { icon: Globe, title: 'Accessibility', description: 'AI creativity should be free and open to everyone, regardless of location or resources.' },
+  { icon: Users, title: 'Accessibility', description: 'AI creativity should be free and open to everyone, regardless of location or resources.' },
   { icon: Users, title: 'Community', description: 'We build in public and value feedback from every user who touches Pictura.' },
   { icon: Lightbulb, title: 'Innovation', description: 'We push boundaries from Nigeria, proving world-class AI can come from anywhere.' },
 ]
@@ -43,7 +43,7 @@ const archNodes = [
   { icon: Eye, label: 'Diffusion Engine', angle: 120 },
   { icon: BadgeCheck, label: 'Safety Filter', angle: 180 },
   { icon: Lightbulb, label: 'Enhancement', angle: 240 },
-  { icon: Globe, label: 'CDN Delivery', angle: 300 },
+  { icon: Server, label: 'CDN Delivery', angle: 300 },
 ]
 
 /* Pre-compute all node positions to avoid floating-point hydration mismatches */
@@ -187,7 +187,7 @@ export default function AboutPage() {
               {[
                 { icon: Cpu, title: 'Multi-Model Pipeline', description: 'Chains specialized models together, routing prompts to style-optimized pathways for the best visual quality.' },
                 { icon: BadgeCheck, title: 'Safety Layer', description: 'Every generation passes through content moderation and safety filtering before delivery to users.' },
-                { icon: Globe, title: 'Edge Delivery', description: 'Generated images are served via a global CDN for instant access anywhere in the world.' },
+                { icon: Server, title: 'Edge Delivery', description: 'Generated images are served via a global CDN for instant access anywhere in the world.' },
                 { icon: Lightbulb, title: 'Prompt Intelligence', description: 'NLP-powered prompt analysis enhances your descriptions for significantly better visual output.' },
               ].map((item) => (
                 <div key={item.title} className="rounded-xl border border-border/50 bg-card p-5 transition-colors hover:border-primary/20">

@@ -1,9 +1,35 @@
 'use client'
 
-import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Copy, Download, Pause, Play, Volume2, VolumeX } from 'lucide-react'
-import { formatMediaTime, playbackRatio } from '@/lib/media'
+import React, { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
+import {
+  ArrowRight,
+  AudioLines,
+  Captions,
+  ChevronDown,
+  Download,
+  Languages,
+  Loader2,
+  Mic,
+  Pause,
+  Play,
+  Volume2,
+} from 'lucide-react'
+import { toast } from 'sonner'
+import {
+  CURATED_VOICE_PERSONAS,
+  EMOTION_TAGS,
+  VOICE_LANGUAGES,
+  formatDuration,
+  insertEmotionTag,
+  stripEmotionTagsForBrowserSpeech,
+  type VoicePersona,
+} from '@/lib/fish-audio'
+import { DottedWaveform } from './voice-waveform-svg'
 
+/**
+ * Retained for /models page audio gallery compatibility.
+ */
 export interface SoundTrack {
   id: string
   title: string
@@ -21,7 +47,8 @@ export const SOUND_TRACKS: SoundTrack[] = [
     title: 'come inside',
     vibe: 'Vocal Pop',
     bpm: 120,
-    prompt: 'Dreamy electro-pop anthem with expressive lead vocals, warm synth arpeggios, and crisp four-on-the-floor drums.',
+    prompt:
+      'Dreamy electro-pop anthem with expressive lead vocals, warm synth arpeggios, and crisp four-on-the-floor drums.',
     cover: '/images/cover-come-inside.jpg',
     src: '/audio/come-inside-vocal.mp3',
     durationLabel: '0:42',
@@ -31,7 +58,8 @@ export const SOUND_TRACKS: SoundTrack[] = [
     title: 'golden hour',
     vibe: 'Afrobeats',
     bpm: 108,
-    prompt: 'Sunlit Afrobeats groove with talking drums, warm Rhodes electric piano, and rhythmic palm-wine guitar.',
+    prompt:
+      'Sunlit Afrobeats groove with talking drums, warm Rhodes electric piano, and rhythmic palm-wine guitar.',
     cover: '/images/album-lagos-sunset.jpg',
     src: '/audio/lagos-sunset.mp3',
     durationLabel: '0:19',
@@ -41,7 +69,8 @@ export const SOUND_TRACKS: SoundTrack[] = [
     title: 'midnight log',
     vibe: 'Amapiano',
     bpm: 113,
-    prompt: 'Deep late-night Amapiano groove with resonant log drums, lush jazzy chords, and crisp shakers.',
+    prompt:
+      'Deep late-night Amapiano groove with resonant log drums, lush jazzy chords, and crisp shakers.',
     cover: '/images/album-eko-midnight.jpg',
     src: '/audio/eko-midnight.mp3',
     durationLabel: '0:18',
@@ -51,7 +80,8 @@ export const SOUND_TRACKS: SoundTrack[] = [
     title: 'homesick',
     vibe: 'Indie Vocal',
     bpm: 74,
-    prompt: 'Intimate indie pop ballad with airy vocals, fingerpicked acoustic guitar, and warm analog swells.',
+    prompt:
+      'Intimate indie pop ballad with airy vocals, fingerpicked acoustic guitar, and warm analog swells.',
     cover: '/images/cover-homesick.jpg',
     src: '/audio/homesick-vocal.mp3',
     durationLabel: '0:45',
@@ -61,7 +91,8 @@ export const SOUND_TRACKS: SoundTrack[] = [
     title: 'palm shade',
     vibe: 'Highlife',
     bpm: 102,
-    prompt: 'Warm West African Highlife with melodic nylon guitar riffs, syncopated clave, and smooth walking bass.',
+    prompt:
+      'Warm West African Highlife with melodic nylon guitar riffs, syncopated clave, and smooth walking bass.',
     cover: '/images/album-palm-wine.jpg',
     src: '/audio/palm-wine-breeze.mp3',
     durationLabel: '0:20',
@@ -71,532 +102,558 @@ export const SOUND_TRACKS: SoundTrack[] = [
     title: 'velvet echo',
     vibe: 'Afro-Soul',
     bpm: 98,
-    prompt: 'Laid-back Alté Afro-Soul with electric piano ninths, swung rim clicks, and delicate kalimba accents.',
+    prompt:
+      'Laid-back Alté Afro-Soul with electric piano ninths, swung rim clicks, and delicate kalimba accents.',
     cover: '/images/album-zaria-gold.jpg',
     src: '/audio/zaria-gold.mp3',
     durationLabel: '0:20',
   },
 ]
 
-type AudioCodeTab = 'curl' | 'python' | 'typescript'
-
-function buildAudioSnippet(tab: AudioCodeTab, track: SoundTrack): string {
-  const safePrompt = track.prompt.replace(/"/g, '\\"')
-  if (tab === 'curl') {
-    return `curl -X POST https://picturaai.sbs/api/v1/audio/generate \\
-  -H "Authorization: Bearer pic_live_..." \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "model": "picturasound-v1",
-    "prompt": "${safePrompt}",
-    "bpm": ${track.bpm}
-  }'`
-  }
-  if (tab === 'python') {
-    return `import requests
-
-res = requests.post(
-    "https://picturaai.sbs/api/v1/audio/generate",
-    headers={"Authorization": "Bearer pic_live_..."},
-    json={
-        "model": "picturasound-v1",
-        "prompt": "${safePrompt}",
-        "bpm": ${track.bpm},
-    },
-)
-print(res.json()["audio_url"])`
-  }
-  return `const res = await fetch("https://picturaai.sbs/api/v1/audio/generate", {
-  method: "POST",
-  headers: {
-    Authorization: "Bearer pic_live_...",
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({
-    model: "picturasound-v1",
-    prompt: "${safePrompt}",
-    bpm: ${track.bpm},
-  }),
-})`
-}
-
 /**
- * Multi-strand harmonic ribbon waveform inspired by the Stability.ai text-to-audio showcase,
- * rendered cleanly in Pictura's warm terracotta & espresso flat vector palette (zero glow, zero shadows).
- */
-function HarmonicWaveRibbon({
-  playing,
-  progress,
-  onSeekRatio,
-}: {
-  playing: boolean
-  progress: number
-  onSeekRatio: (ratio: number) => void
-}) {
-  const [phase, setPhase] = useState(0)
-
-  useEffect(() => {
-    if (!playing) return
-    let rafId = 0
-    let last = performance.now()
-    const tick = (now: number) => {
-      const dt = (now - last) / 1000
-      last = now
-      setPhase((p) => (p + dt * 3.4) % (Math.PI * 200))
-      rafId = window.requestAnimationFrame(tick)
-    }
-    rafId = window.requestAnimationFrame(tick)
-    return () => window.cancelAnimationFrame(rafId)
-  }, [playing])
-
-  const width = 440
-  const height = 76
-  const midY = height / 2
-  const strands = 7
-
-  const buildPath = (strandIndex: number) => {
-    const spread = (strandIndex - (strands - 1) / 2) / ((strands - 1) / 2)
-    const points: string[] = []
-    const steps = 64
-    for (let i = 0; i <= steps; i++) {
-      const u = i / steps
-      const x = u * width
-      const envelope = Math.sin(u * Math.PI)
-      const amp = (playing ? 22 : 16) * (0.45 + 0.55 * envelope)
-      const freq = 2.6 + strandIndex * 0.14
-      const y =
-        midY +
-        Math.sin(u * Math.PI * 2 * freq + phase + spread * 0.65) * amp * (0.72 + Math.abs(spread) * 0.28) +
-        Math.cos(u * Math.PI * 3.2 - phase * 0.65 + spread) * (playing ? 4.5 : 2.5) * envelope
-      points.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`)
-    }
-    return points.join(' ')
-  }
-
-  const handleClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    if (rect.width <= 0) return
-    onSeekRatio(Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)))
-  }
-
-  const playedX = Math.max(0, Math.min(width, progress * width))
-
-  return (
-    <div
-      onClick={handleClick}
-      role="slider"
-      tabIndex={0}
-      aria-label="Audio waveform seek"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(progress * 100)}
-      onKeyDown={(e) => {
-        if (e.key === 'ArrowRight') onSeekRatio(Math.min(1, progress + 0.1))
-        if (e.key === 'ArrowLeft') onSeekRatio(Math.max(0, progress - 0.1))
-      }}
-      className="relative flex-1 cursor-pointer select-none py-1 outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-lg"
-    >
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        preserveAspectRatio="none"
-        className="h-16 w-full sm:h-[74px]"
-        aria-hidden="true"
-      >
-        <defs>
-          <clipPath id="pictura-wave-played">
-            <rect x="0" y="0" width={playedX} height={height} />
-          </clipPath>
-        </defs>
-
-        {/* Unplayed subtle warm strands */}
-        <g fill="none">
-          {Array.from({ length: strands }).map((_, s) => (
-            <path
-              key={`base-${s}`}
-              d={buildPath(s)}
-              stroke="#C9B7A6"
-              strokeWidth={s === 3 ? 1.5 : 1}
-              strokeOpacity={s === 3 ? 0.9 : 0.45}
-            />
-          ))}
-        </g>
-
-        {/* Active terracotta strands synced to playback position */}
-        <g fill="none" clipPath="url(#pictura-wave-played)">
-          {Array.from({ length: strands }).map((_, s) => (
-            <path
-              key={`played-${s}`}
-              d={buildPath(s)}
-              stroke="#C87941"
-              strokeWidth={s === 3 ? 1.8 : 1.15}
-              strokeOpacity={s === 3 ? 1 : 0.72}
-            />
-          ))}
-        </g>
-      </svg>
-    </div>
-  )
-}
-
-/**
- * Compact, high-craft PicturaSound showcase modeled on the Stability.ai text-to-audio layout,
- * strictly adhering to Pictura's warm cream + espresso + terracotta flat design system.
+ * Homepage Real-Time Voice Model Showcase
+ * Redesigned around Pictura's warm cream, espresso, and terracotta flat palette (zero shadows, zero gradients).
  */
 export function PicturaSoundShowcase() {
-  const [tracks, setTracks] = useState<SoundTrack[]>(SOUND_TRACKS)
-  const [selectedId, setSelectedId] = useState<string>(SOUND_TRACKS[0].id)
-  const [playing, setPlaying] = useState(false)
-  const [muted, setMuted] = useState(false)
-  const [currentTime, setCurrentTime] = useState(0)
+  const [voices, setVoices] = useState<VoicePersona[]>(CURATED_VOICE_PERSONAS)
+  const [selectedVoiceId, setSelectedVoiceId] = useState<string>(CURATED_VOICE_PERSONAS[0].id)
+  const [language, setLanguage] = useState<string>('en')
+  const [script, setScript] = useState<string>(CURATED_VOICE_PERSONAS[0].sampleScript)
+  const [generating, setGenerating] = useState(false)
+  const [audioUrl, setAudioUrl] = useState<string | null>(null)
+  const [isPlaying, setIsPlaying] = useState(false)
   const [duration, setDuration] = useState(0)
-  const [codeTab, setCodeTab] = useState<AudioCodeTab>('curl')
-  const [copied, setCopied] = useState(false)
+  const [currentTime, setCurrentTime] = useState(0)
+  const [playingCardId, setPlayingCardId] = useState<string | null>(null)
 
-  const audioRef = useRef<HTMLAudioElement>(null)
-  const shouldAutoPlayRef = useRef(false)
-  const mutedRef = useRef(false)
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const cardAudioRef = useRef<HTMLAudioElement | null>(null)
 
   useEffect(() => {
     let active = true
-    fetch('/api/showcase-tracks', { cache: 'no-store' })
+    fetch('/api/voice/models')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (!active || !data || !Array.isArray(data.tracks) || data.tracks.length === 0) return
-        setTracks(data.tracks)
-        setSelectedId((prev) =>
-          data.tracks.some((t: SoundTrack) => t.id === prev) ? prev : data.tracks[0].id
-        )
+        if (!active || !Array.isArray(data?.voices) || data.voices.length === 0) return
+        setVoices(data.voices)
       })
       .catch(() => {})
+
     return () => {
       active = false
+      cardAudioRef.current?.pause()
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel()
+      }
     }
   }, [])
-
-  const activeTrack = tracks.find((t) => t.id === selectedId) || tracks[0]
 
   useEffect(() => {
-    const audio = audioRef.current
-    setCurrentTime(0)
-    setDuration(0)
-    if (!audio) return
-    audio.pause()
-    audio.muted = mutedRef.current
-    audio.load()
-
-    if (shouldAutoPlayRef.current) {
-      shouldAutoPlayRef.current = false
-      audio.play().catch(() => setPlaying(false))
-    } else {
-      setPlaying(false)
+    return () => {
+      if (audioUrl) URL.revokeObjectURL(audioUrl)
     }
-  }, [activeTrack.src])
+  }, [audioUrl])
 
-  const handleSelectTrack = (id: string) => {
-    if (id === selectedId) {
-      togglePlay()
+  const selectedVoice = voices.find((v) => v.id === selectedVoiceId) || voices[0]
+
+  const handleSelectPersona = (persona: VoicePersona) => {
+    setSelectedVoiceId(persona.id)
+    setScript(persona.sampleScript)
+    setLanguage(persona.language || 'en')
+  }
+
+  const handleLanguageChange = (nextLang: string) => {
+    setLanguage(nextLang)
+    const found = VOICE_LANGUAGES.find((l) => l.code === nextLang)
+    if (found) setScript(found.sampleText)
+  }
+
+  const handleInsertTag = (token: string) => {
+    const el = textareaRef.current
+    const cursorPos = el ? el.selectionStart : undefined
+    const next = insertEmotionTag(script, token, cursorPos)
+    setScript(next)
+    requestAnimationFrame(() => {
+      if (el) {
+        el.focus()
+        const pos = typeof cursorPos === 'number' ? cursorPos + token.length + 2 : next.length
+        el.setSelectionRange(pos, pos)
+      }
+    })
+  }
+
+  const speakBrowserFallback = (textToSpeak: string, persona: VoicePersona, onDone: () => void) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      onDone()
       return
     }
-    shouldAutoPlayRef.current = playing
-    setSelectedId(id)
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(stripEmotionTagsForBrowserSpeech(textToSpeak))
+    utterance.pitch = persona.pitch
+    utterance.rate = persona.rate
+    utterance.lang = language === 'en' ? 'en-US' : language
+    utterance.onend = onDone
+    utterance.onerror = onDone
+    window.speechSynthesis.speak(utterance)
   }
 
-  const togglePlay = useCallback(() => {
-    const audio = audioRef.current
-    if (!audio) return
-    if (audio.paused) {
-      audio.play().catch(() => {})
-    } else {
-      audio.pause()
+  const handleGenerate = async () => {
+    const trimmed = script.trim()
+    if (!trimmed) {
+      toast.error('Enter text to synthesize first.')
+      return
     }
-  }, [])
 
-  const toggleMute = useCallback(() => {
-    const audio = audioRef.current
-    if (!audio) return
-    const next = !audio.muted
-    audio.muted = next
-    mutedRef.current = next
-    setMuted(next)
-  }, [])
+    cardAudioRef.current?.pause()
+    setPlayingCardId(null)
+    setGenerating(true)
 
-  const handleSeekRatio = useCallback(
-    (ratio: number) => {
-      const audio = audioRef.current
-      if (!audio) return
-      const targetDuration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : duration
-      if (targetDuration <= 0) return
-      const nextTime = ratio * targetDuration
-      audio.currentTime = nextTime
-      setCurrentTime(nextTime)
-    },
-    [duration]
-  )
+    try {
+      const res = await fetch('/api/voice/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: trimmed,
+          referenceId: selectedVoice?.referenceId,
+          model: 's3-pro',
+          format: 'mp3',
+          speed: 1.0,
+        }),
+      })
 
-  const codeSnippet = buildAudioSnippet(codeTab, activeTrack)
+      if (res.ok) {
+        const blob = await res.blob()
+        const nextUrl = URL.createObjectURL(blob)
+        if (audioUrl) URL.revokeObjectURL(audioUrl)
+        setAudioUrl(nextUrl)
+        setTimeout(() => {
+          audioRef.current?.play().catch(() => {})
+        }, 50)
+        toast.success(`Synthesized with ${selectedVoice.name}`)
+        return
+      }
 
-  const handleCopyCode = () => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(codeSnippet).catch(() => {})
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1800)
+      const errData = await res.json().catch(() => ({}))
+      if (errData?.code === 'VOICE_ENGINE_NOT_CONFIGURED' || errData?.code === 'FISH_AUDIO_NOT_CONFIGURED') {
+        setIsPlaying(true)
+        speakBrowserFallback(trimmed, selectedVoice, () => setIsPlaying(false))
+        toast.info('Playing instant local voice preview')
+        return
+      }
+
+      toast.error(errData?.error || 'Could not generate speech right now.')
+    } catch {
+      toast.error('Network error while generating speech.')
+    } finally {
+      setGenerating(false)
     }
   }
 
-  const ratio = playbackRatio(currentTime, duration)
+  const handleQuickAudition = async (persona: VoicePersona, e: React.MouseEvent) => {
+    e.stopPropagation()
+
+    if (playingCardId === persona.id) {
+      cardAudioRef.current?.pause()
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel()
+      }
+      setPlayingCardId(null)
+      return
+    }
+
+    audioRef.current?.pause()
+    setIsPlaying(false)
+    handleSelectPersona(persona)
+    setPlayingCardId(persona.id)
+
+    try {
+      const res = await fetch('/api/voice/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: persona.sampleScript,
+          referenceId: persona.referenceId,
+          model: 's3-pro',
+          format: 'mp3',
+        }),
+      })
+
+      if (res.ok) {
+        const blob = await res.blob()
+        const url = URL.createObjectURL(blob)
+        const audio = new Audio(url)
+        cardAudioRef.current = audio
+        audio.onended = () => {
+          setPlayingCardId(null)
+          URL.revokeObjectURL(url)
+        }
+        audio.onerror = () => setPlayingCardId(null)
+        await audio.play()
+        return
+      }
+    } catch {
+      // Fallback to local preview
+    }
+
+    speakBrowserFallback(persona.sampleScript, persona, () => setPlayingCardId(null))
+  }
+
+  const toggleMainPlayback = () => {
+    if (audioUrl && audioRef.current) {
+      if (isPlaying) audioRef.current.pause()
+      else audioRef.current.play().catch(() => {})
+      return
+    }
+    if (isPlaying && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+      setIsPlaying(false)
+    }
+  }
+
+  const featuredVoices = CURATED_VOICE_PERSONAS
 
   return (
-    <section id="picturasound" className="border-t border-border/60 bg-background py-16 md:py-24">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6">
-        {/* Compact Editorial Header with Beta status */}
-        <div className="mx-auto max-w-xl text-center">
-          <div className="inline-flex items-center justify-center gap-2">
-            <p className="font-mono text-xs font-medium tracking-[0.14em] uppercase text-primary">
-              PicturaSound · Text-to-Audio
-            </p>
-            <span className="rounded-md bg-foreground px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-background">
-              Beta
-            </span>
+    <section id="picturasound" className="border-t border-border/60 bg-background py-20 md:py-28">
+      <div className="mx-auto max-w-6xl px-5 sm:px-6">
+        {/* Centered Editorial Voice Hero Header */}
+        <div className="mx-auto max-w-3xl text-center space-y-5">
+          <div className="flex flex-col items-center gap-3">
+            <Link
+              href="/voice-studio"
+              prefetch={false}
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-card p-1 pl-4 text-xs font-medium text-foreground hover:border-primary/50 transition-colors"
+            >
+              <span>Try</span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1 font-semibold text-foreground">
+                S3 Pro
+                <ArrowRight className="h-3.5 w-3.5 text-primary" />
+              </span>
+            </Link>
+
+            <Link
+              href="/voice"
+              prefetch={false}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <span>or open Voice Workspace</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
-          <h2 className="mt-2.5 text-3xl font-bold tracking-tight text-foreground sm:text-4xl text-balance">
-            Studio-grade music, now in Beta
+
+          <h2
+            className="font-semibold tracking-tight text-foreground leading-[1.08]"
+            style={{
+              fontSize: 'clamp(2rem, 4.2vw, 3.35rem)',
+              textWrap: 'balance',
+            }}
+          >
+            The most expressive, emotionally controllable real-time voice model
           </h2>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Generate full-arrangement vocals, Afrobeats, Amapiano, Highlife, and instrumentals from a single prompt — select an album cover and hit play.
+
+          <p className="mx-auto max-w-2xl text-sm sm:text-base leading-relaxed text-muted-foreground">
+            Five seconds is easy. Five minutes is the test. Pictura Voice creates natural speech
+            that captures the warmth, rhythm, and subtle emotion of every conversation — from the
+            first word to the last.
           </p>
         </div>
 
-        {/* Hidden HTML5 audio element powering real stereo playback */}
-        <audio
-          ref={audioRef}
-          src={activeTrack.src}
-          preload="metadata"
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onEnded={() => setPlaying(false)}
-          onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-          onLoadedMetadata={(e) => {
-            if (Number.isFinite(e.currentTarget.duration)) setDuration(e.currentTarget.duration)
-          }}
-        />
-
-        {/* Module 1: "hear the model" card matching Stability.ai layout in Pictura warm cream/espresso */}
-        <div className="relative mt-10 overflow-hidden rounded-3xl border border-border bg-card p-5 sm:p-7">
-          {/* Subtle top-right circular stamp seal matching reference */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 110 110"
-            className="pointer-events-none absolute -right-5 -top-5 h-24 w-24 text-border sm:h-28 sm:w-28"
-          >
-            <defs>
-              <path
-                id="pictura-hear-ring"
-                d="M 55, 55 m -36, 0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0"
-              />
-            </defs>
-            <circle cx="55" cy="55" r="24" fill="none" stroke="currentColor" strokeWidth="1" />
-            <text
-              fill="#8D7C6E"
-              fontSize="8.5"
-              fontWeight="600"
-              letterSpacing="2.4"
-              className="font-mono uppercase"
-            >
-              <textPath href="#pictura-hear-ring">
-                HEAR THE MODEL · PICTURASOUND ·
-              </textPath>
-            </text>
-          </svg>
-
-          {/* Module Top Meta Row (static dots — NO blinking) */}
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex items-center gap-1.5" aria-hidden="true">
-                <span className="h-2.5 w-2.5 rounded-full bg-primary" />
-                <span className="h-2.5 w-2.5 rounded-full bg-border" />
-                <span className="h-2.5 w-2.5 rounded-full bg-border" />
+        {/* Interactive Real-Time Voice Demo Card */}
+        <div className="mx-auto mt-10 max-w-5xl rounded-3xl border border-border bg-card overflow-hidden">
+          {/* Top Bar: Language Picker (with Languages icon) + Selected Voice + Quick Mode Links */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-secondary/35 px-4 py-3.5 sm:px-6">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative flex items-center">
+                <Languages className="pointer-events-none absolute left-3.5 h-4 w-4 text-primary" />
+                <label htmlFor="home-voice-language" className="sr-only">
+                  Select voice language
+                </label>
+                <select
+                  id="home-voice-language"
+                  value={language}
+                  onChange={(e) => handleLanguageChange(e.target.value)}
+                  className="h-10 appearance-none rounded-full border border-border bg-background pl-10 pr-9 text-sm font-medium text-foreground focus:outline-none focus:border-primary cursor-pointer"
+                >
+                  {VOICE_LANGUAGES.map((lang) => (
+                    <option key={lang.code} value={lang.code}>
+                      {lang.label === lang.nativeName
+                        ? lang.label
+                        : `${lang.label} (${lang.nativeName})`}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               </div>
-              <span className="text-xs font-medium text-muted-foreground">hear the model</span>
+
+              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background pl-1.5 pr-4 h-10">
+                <img
+                  src={selectedVoice.avatar}
+                  alt={selectedVoice.name}
+                  referrerPolicy="no-referrer"
+                  className="h-7 w-7 rounded-full object-cover object-top shrink-0"
+                />
+                <span className="text-sm font-medium text-foreground whitespace-nowrap">
+                  {selectedVoice.name}
+                </span>
+                <span className="hidden sm:inline text-xs text-muted-foreground">
+                  · {selectedVoice.role}
+                </span>
+              </div>
             </div>
-            <span className="pr-20 font-mono text-xs text-muted-foreground sm:pr-24">text-to-audio · beta</span>
+
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="font-mono text-foreground font-medium">s3-pro</span>
+              <span aria-hidden="true">·</span>
+              <span>Sub-150ms streaming</span>
+            </div>
           </div>
 
-          <p className="mt-5 text-sm font-medium text-foreground sm:text-base">
-            Select an album &amp; hit play to hear a sample
-          </p>
+          {/* Script Composer + Inline Expression Tags */}
+          <div className="p-5 sm:p-6 space-y-5">
+            <div>
+              <label htmlFor="home-voice-script" className="sr-only">
+                Voice script
+              </label>
+              <textarea
+                ref={textareaRef}
+                id="home-voice-script"
+                rows={3}
+                value={script}
+                onChange={(e) => setScript(e.target.value)}
+                maxLength={4000}
+                placeholder="Type anything to speak... Click an expression tag below like (excited) or (whisper)."
+                className="w-full rounded-2xl border border-border bg-background p-4 text-sm sm:text-base leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary resize-y"
+              />
+            </div>
 
-          {/* Square Album Selector Grid */}
-          <div
-            role="radiogroup"
-            aria-label="Select a sample track"
-            className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-6 sm:gap-3"
-          >
-            {tracks.map((track) => {
-              const isSelected = track.id === activeTrack.id
-              return (
-                <button
-                  key={track.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  onClick={() => handleSelectTrack(track.id)}
-                  className="group text-left outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl"
-                >
-                  <div
-                    className={`relative aspect-square w-full overflow-hidden rounded-xl border transition-colors ${
-                      isSelected
-                        ? 'border-primary ring-2 ring-primary ring-offset-2 ring-offset-card'
-                        : 'border-border opacity-85 group-hover:opacity-100 group-hover:border-primary/50'
-                    }`}
+            {/* Emotion / Delivery Tag Chips */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs text-muted-foreground mr-1">Expression:</span>
+                {EMOTION_TAGS.map((tag) => (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    onClick={() => handleInsertTag(tag.token)}
+                    className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:border-primary hover:text-primary transition-colors whitespace-nowrap shrink-0"
                   >
-                    <img
-                      src={track.cover}
-                      alt={`${track.title} — ${track.vibe} cover`}
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
+                    {tag.token}
+                  </button>
+                ))}
+              </div>
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                {script.length} / 4000
+              </span>
+            </div>
+
+            {/* Playback Bar & Primary Generate Action */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-border pt-4">
+              <div className="flex items-center gap-3 min-w-0">
+                {audioUrl || isPlaying ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={toggleMainPlayback}
+                      aria-label={isPlaying ? 'Pause generated voice' : 'Play generated voice'}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background hover:opacity-90 transition-opacity"
+                    >
+                      {isPlaying ? (
+                        <Pause className="h-4 w-4" />
+                      ) : (
+                        <Play className="h-4 w-4 ml-0.5" />
+                      )}
+                    </button>
+                    <DottedWaveform active={isPlaying} bars={20} />
+                    {audioUrl && (
+                      <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                        {formatDuration(currentTime)} / {formatDuration(duration)}
+                      </span>
+                    )}
+                    {audioUrl && (
+                      <a
+                        href={audioUrl}
+                        download={`pictura-voice-${selectedVoice.id}.mp3`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors whitespace-nowrap shrink-0"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        MP3
+                      </a>
+                    )}
+                  </>
+                ) : (
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Volume2 className="h-4 w-4 text-primary shrink-0" />
+                    <span>
+                      {selectedVoice.name} · {selectedVoice.traits.join(' · ')}
+                    </span>
                   </div>
-                  <p
-                    className={`mt-1.5 truncate text-[11px] font-medium ${
-                      isSelected ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'
-                    }`}
-                  >
-                    {track.vibe}
-                  </p>
-                </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleGenerate}
+                disabled={generating || !script.trim()}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 h-11 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap shrink-0"
+              >
+                {generating ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Synthesizing...
+                  </>
+                ) : (
+                  <>
+                    <AudioLines className="h-4 w-4" />
+                    Generate Speech
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {audioUrl && (
+            <audio
+              ref={audioRef}
+              src={audioUrl}
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              onEnded={() => setIsPlaying(false)}
+              onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+              onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+              className="hidden"
+            />
+          )}
+        </div>
+
+        {/* Curated Diverse Studio Voices Grid — All Skin Tones & Styles */}
+        <div className="mx-auto mt-10 max-w-5xl space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-foreground">
+              Select a studio voice to audition instantly
+            </p>
+            <Link
+              href="/voice-studio"
+              prefetch={false}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+            >
+              <span>Browse all studio voices</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+            {featuredVoices.map((persona) => {
+              const isSelected = persona.id === selectedVoice.id
+              const isCardPlaying = playingCardId === persona.id
+              return (
+                <div
+                  key={persona.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => handleSelectPersona(persona)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      handleSelectPersona(persona)
+                    }
+                  }}
+                  className={`group rounded-2xl border bg-card overflow-hidden transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                    isSelected ? 'border-primary' : 'border-border hover:border-foreground/40'
+                  }`}
+                >
+                  <div className="relative aspect-[4/5] w-full overflow-hidden bg-secondary">
+                    <img
+                      src={persona.avatar}
+                      alt={`${persona.name} — ${persona.role}`}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                    <button
+                      type="button"
+                      onClick={(e) => handleQuickAudition(persona, e)}
+                      aria-label={
+                        isCardPlaying
+                          ? `Pause ${persona.name}`
+                          : `Play ${persona.name} voice sample`
+                      }
+                      className="absolute bottom-2.5 right-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-foreground text-background hover:opacity-90 transition-opacity"
+                    >
+                      {isCardPlaying ? (
+                        <Pause className="h-3.5 w-3.5" />
+                      ) : (
+                        <Play className="h-3.5 w-3.5 ml-0.5" />
+                      )}
+                    </button>
+                  </div>
+                  <div className="p-3 space-y-0.5">
+                    <p className="text-xs font-semibold text-foreground truncate">{persona.name}</p>
+                    <p className="text-[11px] text-muted-foreground truncate">{persona.role}</p>
+                  </div>
+                </div>
               )
             })}
           </div>
-
-          {/* Active Track Title & Quoted Prompt */}
-          <div className="mt-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-                {activeTrack.title}
-              </h3>
-              <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                {activeTrack.vibe} · {activeTrack.bpm} BPM
-              </span>
-            </div>
-            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-              &ldquo;{activeTrack.prompt}&rdquo;
-            </p>
-          </div>
-
-          {/* Play Button + Harmonic Flowing Ribbon Wave (exact Stability.ai composition) */}
-          <div className="mt-5 flex items-center gap-4 sm:gap-5">
-            <button
-              type="button"
-              onClick={togglePlay}
-              aria-label={playing ? `Pause ${activeTrack.title}` : `Play ${activeTrack.title}`}
-              className={`flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full border-2 transition-colors sm:h-16 sm:w-16 ${
-                playing
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-primary/45 bg-background text-foreground hover:border-primary'
-              }`}
-            >
-              {playing ? (
-                <Pause className="h-5 w-5 fill-current" />
-              ) : (
-                <Play className="h-5 w-5 translate-x-0.5 fill-current" />
-              )}
-            </button>
-
-            <HarmonicWaveRibbon
-              playing={playing}
-              progress={ratio}
-              onSeekRatio={handleSeekRatio}
-            />
-          </div>
-
-          {/* Quiet Footer Hairline */}
-          <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-3.5 text-xs text-muted-foreground">
-            <div className="flex items-center gap-2 font-mono tabular-nums">
-              <span className="text-foreground font-medium">picturasound-v1</span>
-              <span className="rounded bg-primary/12 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary">
-                Beta
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>44.1kHz</span>
-              <span aria-hidden="true">·</span>
-              <span>
-                {formatMediaTime(currentTime)} / {duration > 0 ? formatMediaTime(duration) : activeTrack.durationLabel}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={toggleMute}
-                aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
-              >
-                {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-              </button>
-              <a
-                href={activeTrack.src}
-                download
-                aria-label={`Download ${activeTrack.title}`}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
-              >
-                <Download className="h-3.5 w-3.5" />
-              </a>
-            </div>
-          </div>
         </div>
 
-        {/* Dashed Vertical Connector Stem matching Stability.ai reference */}
-        <div className="ml-8 h-6 border-l border-dashed border-border sm:ml-10" aria-hidden="true" />
-
-        {/* Module 2: Compact "use the model" API Card */}
-        <div className="rounded-3xl border border-border bg-[#191512] p-5 text-[#F4EDE4] sm:p-6">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex items-center gap-1.5" aria-hidden="true">
-                <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
-                <span className="h-2.5 w-2.5 rounded-full bg-primary" />
-                <span className="h-2.5 w-2.5 rounded-full bg-white/20" />
+        {/* 4 Core Voice Capabilities — Fitting Domain Icons Only */}
+        <div className="mx-auto mt-10 max-w-5xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            {
+              icon: AudioLines,
+              title: 'Text to Speech',
+              desc: 'Inline emotion cues, natural breathing, and sub-150ms response.',
+            },
+            {
+              icon: Mic,
+              title: 'Instant Cloning',
+              desc: 'Capture any speaker timbre from 15 seconds of clean audio.',
+            },
+            {
+              icon: Captions,
+              title: 'Speech to Text',
+              desc: 'Accurate punctuation and word-level timestamps up to 60 minutes.',
+            },
+            {
+              icon: Languages,
+              title: '30+ Languages',
+              desc: 'Switch languages mid-sentence while keeping the exact same voice.',
+            },
+          ].map((item) => {
+            const Icon = item.icon
+            return (
+              <div
+                key={item.title}
+                className="rounded-2xl border border-border bg-card p-5 space-y-3"
+              >
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary text-primary">
+                  <Icon className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground">{item.title}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{item.desc}</p>
+                </div>
               </div>
-              <span className="text-xs font-medium text-[#C5B6A8]">use the model</span>
-            </div>
-            <span className="font-mono text-xs text-[#9C8D7F]">text-to-audio</span>
-          </div>
+            )
+          })}
+        </div>
 
-          <p className="mt-3 font-mono text-xs text-[#EFE5D8] sm:text-sm">
-            POST /api/v1/audio/generate
-          </p>
-
-          <div className="mt-3.5 flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
-            <div className="flex items-center gap-1">
-              {(['curl', 'python', 'typescript'] as AudioCodeTab[]).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setCodeTab(tab)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                    codeTab === tab
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-[#B5A799] hover:text-white'
-                  }`}
-                >
-                  {tab === 'curl' ? 'cURL' : tab === 'python' ? 'Python' : 'TypeScript'}
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleCopyCode}
-              aria-label="Copy audio API snippet"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 text-[#D8CBBF] transition-colors hover:border-primary hover:text-white"
-            >
-              {copied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />}
-            </button>
-          </div>
-
-          <pre className="mt-3 overflow-x-auto font-mono text-[11px] leading-relaxed text-[#E7DDD2]">
-            <code>{codeSnippet}</code>
-          </pre>
+        {/* Bottom CTA Row */}
+        <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <Link
+            href="/voice-studio"
+            prefetch={false}
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 h-11 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+          >
+            Open Voice Studio
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link
+            href="/docs"
+            prefetch={false}
+            className="inline-flex items-center justify-center rounded-full border border-border bg-card px-6 h-11 text-sm font-semibold text-foreground hover:bg-secondary transition-colors whitespace-nowrap shrink-0"
+          >
+            Read Voice API Docs
+          </Link>
         </div>
       </div>
     </section>

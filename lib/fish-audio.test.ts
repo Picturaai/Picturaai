@@ -66,6 +66,7 @@ test('buildFishTtsRequest puts model in header and Bearer token in Authorization
   assert.equal(built.headers.model, 's3-pro')
   assert.equal(built.body.reference_id, 'ref_98765')
   assert.equal(built.body.format, 'mp3')
+  assert.equal(built.body.normalize, true)
 })
 
 test('insertEmotionTag appends or inserts at cursor with clean spacing', () => {
@@ -105,10 +106,14 @@ test('formatDuration and stripEmotionTagsForBrowserSpeech work deterministically
   )
 })
 
-test('normalizeFishModelsResponse maps Fish Audio items and curated personas all have portraits', () => {
+test('normalizeFishModelsResponse maps upstream voice items and curated personas all have portraits and distinct studio IDs', () => {
   assert.equal(CURATED_VOICE_PERSONAS.length, 6)
+  const seenRefs = new Set<string>()
   for (const persona of CURATED_VOICE_PERSONAS) {
     assert.ok(persona.avatar.startsWith('/images/voice/'))
+    assert.ok(persona.referenceId && persona.referenceId.length >= 16)
+    assert.ok(!seenRefs.has(persona.referenceId))
+    seenRefs.add(persona.referenceId)
   }
 
   const normalized = normalizeFishModelsResponse({

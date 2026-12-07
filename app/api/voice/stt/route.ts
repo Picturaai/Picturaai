@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { FISH_AUDIO_BASE_URL, validateAudioUpload } from '@/lib/fish-audio'
+import { FISH_AUDIO_BASE_URL, getVoiceApiKey, validateAudioUpload } from '@/lib/fish-audio'
 import { checkRateLimit, getClientIp } from '@/lib/security-utils'
 
 export async function POST(req: NextRequest) {
@@ -32,12 +32,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: checked.error }, { status: 400 })
     }
 
-    const apiKey = process.env.FISH_AUDIO_API_KEY?.trim()
+    const apiKey = getVoiceApiKey()
     if (!apiKey) {
       return NextResponse.json(
         {
-          error: 'FISH_AUDIO_API_KEY is not configured on the server.',
-          code: 'FISH_AUDIO_NOT_CONFIGURED',
+          error: 'Voice transcription service is not configured on the server.',
+          code: 'VOICE_ENGINE_NOT_CONFIGURED',
         },
         { status: 503 }
       )
@@ -69,8 +69,8 @@ export async function POST(req: NextRequest) {
         {
           error:
             upstream.status === 401
-              ? 'Fish Audio API key was rejected. Check FISH_AUDIO_API_KEY.'
-              : `Fish Audio transcription failed (${upstream.status}).`,
+              ? 'Voice API key was rejected. Check your server environment configuration.'
+              : `Audio transcription failed (${upstream.status}).`,
           detail: errText.slice(0, 240),
         },
         { status: upstream.status >= 400 && upstream.status < 500 ? upstream.status : 502 }
@@ -82,11 +82,11 @@ export async function POST(req: NextRequest) {
       text: typeof data?.text === 'string' ? data.text : '',
       duration: typeof data?.duration === 'number' ? data.duration : 0,
       segments: Array.isArray(data?.segments) ? data.segments : [],
-      provider: 'fish-audio',
+      provider: 'pictura-voice',
       model: 'transcribe-2-pro',
     })
   } catch (error) {
-    console.error('Fish Audio STT error:', error)
+    console.error('Voice STT error:', error)
     return NextResponse.json(
       { error: 'Unable to transcribe audio right now. Please try again.' },
       { status: 500 }

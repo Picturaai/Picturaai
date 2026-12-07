@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { ArrowRight, MapPin, Globe, Rocket, Heart, Users, ChevronDown, Image, Briefcase } from 'lucide-react'
+import { ArrowRight, MapPin, Laptop, Rocket, Heart, Users, ChevronDown, Image, Briefcase } from 'lucide-react'
 import { Navbar } from '@/components/pictura/navbar'
 import { Footer } from '@/components/pictura/footer'
 import { PicturaIcon } from '@/components/pictura/pictura-logo'
@@ -70,7 +70,7 @@ const jobs = [
 ]
 
 const perks = [
-  { icon: Globe, title: 'Remote First', desc: 'Work from anywhere in the world' },
+  { icon: Laptop, title: 'Remote First', desc: 'Work from anywhere in the world' },
   { icon: Rocket, title: 'Ownership', desc: 'Take real ownership of your work' },
   { icon: Heart, title: 'Growth', desc: 'Learn alongside talented people' },
   { icon: Users, title: 'Impact', desc: 'Build something meaningful' },
@@ -146,7 +146,7 @@ export default function CareersPage() {
               {[
                 { icon: Image, value: '10K+', label: 'Images Generated', color: 'from-primary/20 to-primary/5' },
                 { icon: Users, value: '3K+', label: 'Active Creators', color: 'from-primary/20 to-primary/5' },
-                { icon: Globe, value: '100%', label: 'Remote Team', color: 'from-primary/20 to-primary/5' },
+                { icon: Laptop, value: '100%', label: 'Remote Team', color: 'from-primary/20 to-primary/5' },
                 { icon: Briefcase, value: String(jobs.length), label: 'Open Roles', color: 'from-primary/20 to-primary/5' },
               ].map((stat, i) => (
                 <motion.div 

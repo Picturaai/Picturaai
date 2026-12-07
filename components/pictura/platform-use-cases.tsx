@@ -10,7 +10,7 @@ import {
   Copy,
   FileCode2,
   GitBranch,
-  Globe,
+  Server,
   Image as ImageIcon,
   Layers,
   Maximize2,
@@ -163,7 +163,7 @@ const { url } = await res.json()`,
 
 const TOOL_TILES = [
   { id: 'json', label: 'REST JSON', endpoint: 'POST /api/v1/generate', icon: Braces },
-  { id: 'cdn', label: 'Edge CDN', endpoint: 'Global sub-second asset delivery', icon: Globe },
+  { id: 'cdn', label: 'Edge CDN', endpoint: 'Global sub-second asset delivery', icon: Server },
   { id: 'image', label: 'Image Gen', endpoint: 'Up to 2048px pi-1.5-turbo', icon: ImageIcon },
   { id: 'bg', label: 'Remove BG', endpoint: 'POST /api/v1/remove-background', icon: Scissors },
   { id: 'upscale', label: 'Upscale 4x', endpoint: 'POST /api/v1/upscale', icon: Maximize2 },
