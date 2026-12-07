@@ -13,6 +13,7 @@ import { SwipePreviewDeck } from './swipe-preview-deck'
 import { TrustedByBar } from './partner-logos'
 import { PlatformUseCases } from './platform-use-cases'
 import { PicturaSoundShowcase } from './picturasound-showcase'
+import { CelebrationShowcase } from './celebration-showcase'
 import { SmartCaptcha } from './smart-captcha'
 import { useRepoStats } from '@/hooks/use-repo-stats'
 import { formatCompactCount, GITHUB_ISSUES_URL, GITHUB_REPO_URL } from '@/lib/github'
@@ -369,6 +370,7 @@ export function Landing() {
             {/* Announcement banner */}
             <Link
               href="/blog/pi-1-5-turbo"
+              prefetch={false}
               className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 transition-colors hover:border-primary/40"
             >
               <span className="rounded bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
@@ -404,6 +406,7 @@ export function Landing() {
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
                 href="/studio"
+                prefetch={false}
                 className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-7 py-3.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 active:scale-[0.98] sm:w-auto"
               >
                 Start Creating
@@ -411,6 +414,7 @@ export function Landing() {
               </Link>
               <Link
                 href="/about"
+                prefetch={false}
                 className="inline-flex w-full items-center justify-center rounded-full border border-border bg-background px-7 py-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary sm:w-auto"
               >
                 Learn More
@@ -596,6 +600,7 @@ export function Landing() {
           >
             <Link
               href="/studio"
+              prefetch={false}
               className="group inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
             >
               Open Studio
@@ -603,6 +608,7 @@ export function Landing() {
             </Link>
             <Link
               href="/models"
+              prefetch={false}
               className="inline-flex items-center justify-center rounded-full border border-border px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
             >
               Explore models
@@ -610,6 +616,9 @@ export function Landing() {
           </motion.div>
         </div>
       </section>
+
+      {/* Seasonal Celebration Flyers, Greeting Cards & Logos */}
+      <CelebrationShowcase />
 
       {/* PicturaSound — Compact Stability.ai-inspired Nigerian Vibes Showcase */}
       <PicturaSoundShowcase />
@@ -970,17 +979,19 @@ export function Landing() {
             </motion.div>
           </motion.div>
 
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-2 sm:mt-10 sm:gap-4">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:mt-10">
             <Link
               href="/captcha"
-              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-3.5 py-1.5 text-[11px] font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:gap-2 sm:px-6 sm:py-2.5 sm:text-sm sm:font-semibold"
+              prefetch={false}
+              className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:h-11 sm:px-6"
             >
               Learn More
-              <ArrowRight className="h-3 w-3 sm:h-4 sm:w-4" />
+              <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
             </Link>
             <Link
               href="/captcha/signup"
-              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-background px-3.5 py-1.5 text-[11px] font-medium text-foreground transition-colors hover:bg-secondary/50 sm:gap-2 sm:px-6 sm:py-2.5 sm:text-sm sm:font-semibold"
+              prefetch={false}
+              className="inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary/60 sm:h-11 sm:px-6"
             >
               Get Free Site Key
             </Link>
@@ -989,116 +1000,153 @@ export function Landing() {
       </section>
 
       {/* Technical Paper / Research Section */}
-      <section className="border-t border-border/40 py-20 md:py-28">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="mx-auto max-w-4xl">
-            <motion.div
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: '-50px' }}
-              custom={0}
-              variants={fadeUp}
-              className="mx-auto max-w-2xl text-center"
-            >
-              <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-medium text-primary">
-                <Microscope className="h-3 w-3" />
-                Research
-              </span>
-              <h2 className="mt-5 text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
-                How Pictura Works
-              </h2>
-              <p className="mt-4 text-base text-muted-foreground">
-                A technical overview of the architecture and methodology behind Pictura.
-              </p>
-            </motion.div>
+      <section className="border-t border-border/50 py-20 md:py-28">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <motion.div
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: '-50px' }}
+            custom={0}
+            variants={fadeUp}
+            className="mx-auto max-w-2xl text-center"
+          >
+            <p className="inline-flex items-center gap-2 text-xs font-medium tracking-wide text-primary">
+              <Microscope className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>Research &amp; Architecture</span>
+            </p>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
+              How Pictura Works
+            </h2>
+            <p className="mt-3.5 text-base leading-relaxed text-muted-foreground">
+              A technical overview of the cascaded diffusion pipeline and adaptive routing architecture behind Pictura.
+            </p>
+          </motion.div>
 
-            {/* Paper-style abstract card */}
-            <motion.article
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: '-50px' }}
-              custom={1}
-              variants={fadeUp}
-              className="mt-12 rounded-2xl border border-border/50 bg-card"
-            >
-              <div className="border-b border-border/30 px-6 py-5 md:px-8">
-                <div className="flex items-start gap-3">
-                  <BookOpen className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
+          {/* Wide Editorial Technical Report Card */}
+          <motion.article
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: '-50px' }}
+            custom={1}
+            variants={fadeUp}
+            className="mt-12 overflow-hidden rounded-3xl border border-border bg-card"
+          >
+            {/* Report Header */}
+            <div className="border-b border-border px-6 py-6 sm:px-10 sm:py-8">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex items-start gap-4">
+                  <span className="mt-0.5 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-border bg-background text-primary">
+                    <BookOpen className="h-5 w-5" strokeWidth={1.75} />
+                  </span>
                   <div>
-                    <h3 className="text-base font-bold text-foreground md:text-lg">
+                    <h3 className="text-lg font-semibold tracking-tight text-foreground sm:text-xl leading-snug">
                       Pictura: Multi-Stage Diffusion for High-Fidelity Image Synthesis
                     </h3>
-                    <p className="mt-1.5 text-xs text-muted-foreground">
-                      Imoogle Labs &middot; Research Division &middot; 2025
+                    <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground">
+                      Imoogle Labs &middot; Research Division &middot; Technical Report TR-2025-001
                     </p>
                   </div>
                 </div>
+                <span className="self-start whitespace-nowrap font-mono text-xs text-muted-foreground">
+                  Published 2025
+                </span>
               </div>
+            </div>
 
-              <div className="px-6 py-6 md:px-8">
-                <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Abstract</p>
-                <p className="text-sm leading-[1.7] text-foreground">
+            {/* Report Body */}
+            <div className="divide-y divide-border">
+              {/* Abstract */}
+              <div className="px-6 py-7 sm:px-10 sm:py-8">
+                <p className="text-xs font-semibold tracking-wide text-muted-foreground">Abstract</p>
+                <p className="mt-3 max-w-4xl text-sm sm:text-[15px] leading-[1.8] text-foreground/90">
                   We present Pictura, a multi-stage diffusion-based image generation system designed
                   for high-fidelity visual synthesis from textual and visual prompts. Our architecture
-                  introduces a <strong>cascaded pipeline</strong> that combines semantic understanding through
+                  introduces a <strong className="font-semibold text-foreground">cascaded pipeline</strong> that combines semantic understanding through
                   transformer-based prompt encoding, style-conditioned latent diffusion for initial synthesis,
-                  and a learned super-resolution module for detail refinement. The system employs a
-                  novel <strong>adaptive routing mechanism</strong> that dynamically selects specialized sub-networks
+                  and a learned super-resolution module for detail refinement. The system employs an
+                  <strong className="font-semibold text-foreground"> adaptive routing mechanism</strong> that dynamically selects specialized sub-networks
                   based on detected content category (portrait, landscape, abstract, architectural), yielding
                   measurable improvements in output coherence. Safety constraints are enforced through an
                   integrated classifier operating in latent space, enabling content moderation without
                   post-generation filtering.
                 </p>
+              </div>
 
-                <div className="mt-6">
-                  <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Key Contributions</p>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {[
-                      { title: 'Cascaded Diffusion Pipeline', desc: 'A three-stage architecture combining semantic encoding, latent diffusion, and learned upscaling for optimal quality-speed trade-offs.' },
-                      { title: 'Adaptive Style Routing', desc: 'Content-aware model selection that routes generation through specialized sub-networks based on detected visual category.' },
-                      { title: 'Latent-Space Safety', desc: 'An integrated classifier operating on latent representations for efficient real-time content moderation without quality loss.' },
-                      { title: 'Edge-Optimized Inference', desc: 'Quantized model variants and CDN-backed delivery enabling sub-second generation at global scale.' },
-                    ].map((c) => (
-                      <div key={c.title} className="rounded-xl border border-border/30 bg-background p-4">
-                        <h4 className="text-xs font-semibold text-foreground">{c.title}</h4>
-                        <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">{c.desc}</p>
+              {/* Key Contributions */}
+              <div className="px-6 py-7 sm:px-10 sm:py-8">
+                <p className="text-xs font-semibold tracking-wide text-muted-foreground">Key Contributions</p>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:gap-5">
+                  {[
+                    {
+                      num: '01',
+                      title: 'Cascaded Diffusion Pipeline',
+                      desc: 'A three-stage architecture combining semantic encoding, latent diffusion, and learned upscaling for optimal quality-speed trade-offs.',
+                    },
+                    {
+                      num: '02',
+                      title: 'Adaptive Style Routing',
+                      desc: 'Content-aware model selection that routes generation through specialized sub-networks based on detected visual category.',
+                    },
+                    {
+                      num: '03',
+                      title: 'Latent-Space Safety',
+                      desc: 'An integrated classifier operating on latent representations for efficient real-time content moderation without quality loss.',
+                    },
+                    {
+                      num: '04',
+                      title: 'Edge-Optimized Inference',
+                      desc: 'Quantized model variants and CDN-backed delivery enabling sub-second generation at global scale.',
+                    },
+                  ].map((c) => (
+                    <div
+                      key={c.title}
+                      className="rounded-2xl border border-border bg-background p-5 sm:p-6"
+                    >
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="font-mono text-xs font-medium text-primary tabular-nums">{c.num}</span>
+                        <h4 className="text-sm font-semibold text-foreground">{c.title}</h4>
                       </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mt-6">
-                  <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">System Specifications</p>
-                  <div className="overflow-hidden rounded-xl border border-border/30">
-                    <table className="w-full text-left text-xs">
-                      <tbody>
-                        {[
-                          ['Architecture', 'Cascaded Latent Diffusion with Transformer Encoder'],
-                          ['Prompt Encoder', 'Custom CLIP-aligned text encoder (512-dim)'],
-                          ['Diffusion Steps', '50-step DDIM sampling with classifier-free guidance'],
-                          ['Output Resolution', '1024 x 1024 (pi-1.0)'],
-                          ['Safety Layer', 'Latent-space NSFW classifier (99.2% precision)'],
-                          ['Inference', 'Optimized via quantization + edge caching'],
-                        ].map(([key, val], i) => (
-                          <tr key={key} className={i % 2 === 0 ? 'bg-background' : 'bg-secondary/30'}>
-                            <td className="whitespace-nowrap px-4 py-2.5 font-medium text-foreground">{key}</td>
-                            <td className="px-4 py-2.5 text-muted-foreground">{val}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                <div className="mt-6 rounded-xl bg-secondary/40 px-4 py-3">
-                  <p className="mb-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">Citation</p>
-                  <p className="font-mono text-[11px] leading-relaxed text-muted-foreground">
-                    Imoogle Labs (2025). Pictura: Multi-Stage Diffusion for High-Fidelity Image Synthesis. <em>Imoogle Research Technical Report</em>, TR-2025-001.
-                  </p>
+                      <p className="mt-2 text-xs sm:text-[13px] leading-relaxed text-muted-foreground">
+                        {c.desc}
+                      </p>
+                    </div>
+                  ))}
                 </div>
               </div>
-            </motion.article>
-          </div>
+
+              {/* System Specifications — Spacious responsive grid (never squeezed on mobile or desktop) */}
+              <div className="px-6 py-7 sm:px-10 sm:py-8">
+                <p className="text-xs font-semibold tracking-wide text-muted-foreground">System Specifications</p>
+                <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {[
+                    ['Architecture', 'Cascaded Latent Diffusion with Transformer Encoder'],
+                    ['Prompt Encoder', 'Custom CLIP-aligned text encoder (512-dim)'],
+                    ['Diffusion Steps', '50-step DDIM sampling with classifier-free guidance'],
+                    ['Output Resolution', 'Up to 2048 × 2048 (pi-1.5-turbo) & 1024px (pi-1.0)'],
+                    ['Safety Layer', 'Latent-space moderation classifier (99.2% precision)'],
+                    ['Inference Stack', 'Quantized weights with edge CDN delivery'],
+                  ].map(([key, val]) => (
+                    <div
+                      key={key}
+                      className="rounded-xl border border-border bg-background px-4 py-3.5"
+                    >
+                      <dt className="text-xs font-medium text-muted-foreground">{key}</dt>
+                      <dd className="mt-1 text-sm font-medium leading-snug text-foreground">{val}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+
+              {/* Citation Footer */}
+              <div className="bg-secondary/35 px-6 py-5 sm:px-10 sm:py-6">
+                <p className="text-xs font-semibold tracking-wide text-muted-foreground">Citation</p>
+                <p className="mt-2 font-mono text-xs leading-relaxed text-foreground/80">
+                  Imoogle Labs (2025). Pictura: Multi-Stage Diffusion for High-Fidelity Image Synthesis.{' '}
+                  <em className="not-italic font-semibold text-foreground">Imoogle Research Technical Report</em>, TR-2025-001.
+                </p>
+              </div>
+            </div>
+          </motion.article>
         </div>
       </section>
 
@@ -1358,6 +1406,7 @@ export function Landing() {
           <div className="mt-8 flex justify-center">
             <Link
               href="/studio"
+              prefetch={false}
               className="group inline-flex items-center gap-2 rounded-full bg-primary px-8 py-3.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 active:scale-[0.98]"
             >
               Open Studio

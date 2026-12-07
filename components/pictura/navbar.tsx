@@ -10,6 +10,7 @@ import { GitHubStarButton } from './github-star-button'
 
 const links = [
   { href: '/studio', label: 'Studio' },
+  { href: '/celebrate', label: 'Celebrate' },
   { href: '/voice-studio', label: 'Voice' },
   { href: '/models', label: 'Models' },
   { href: '/captcha', label: 'CAPTCHA' },
@@ -49,7 +50,7 @@ export function Navbar() {
       >
         <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
           <div className="flex items-center gap-3">
-            <Link href="/" aria-label="Pictura home">
+            <Link href="/" prefetch={false} aria-label="Pictura home">
               <PicturaLogo size="sm" />
             </Link>
             <GitHubStarButton variant="compact" label="Star" className="inline-flex" />
@@ -61,6 +62,7 @@ export function Navbar() {
               <Link
                 key={l.href}
                 href={l.href}
+                prefetch={false}
                 className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
                   pathname === l.href
                     ? 'bg-primary/10 text-primary'
@@ -72,6 +74,7 @@ export function Navbar() {
             ))}
             <Link
               href="/studio"
+              prefetch={false}
               className="group ml-2 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 active:scale-[0.97]"
             >
               Try Pictura
@@ -125,6 +128,7 @@ export function Navbar() {
                   >
                     <Link
                       href={l.href}
+                      prefetch={false}
                       onClick={() => setOpen(false)}
                       className={`flex items-center rounded-xl px-4 py-3.5 text-[15px] font-medium transition-colors ${
                         pathname === l.href
@@ -147,6 +151,7 @@ export function Navbar() {
               >
                 <Link
                   href="/studio"
+                  prefetch={false}
                   onClick={() => setOpen(false)}
                   className="group flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3.5 text-[15px] font-semibold text-primary-foreground transition-all active:scale-[0.98]"
                 >

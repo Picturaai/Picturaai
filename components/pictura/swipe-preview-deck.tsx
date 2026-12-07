@@ -300,6 +300,7 @@ export function SwipePreviewDeck({ slides, initialIndex = 0 }: SwipePreviewDeckP
                     </button>
                     <Link
                       href={`/studio?prompt=${encodeURIComponent(cleanPrompt)}`}
+                      prefetch={false}
                       onClick={(e) => e.stopPropagation()}
                       aria-label={`Try ${slide.label} prompt in Studio`}
                       className="flex h-8 items-center gap-1 rounded-full bg-primary px-3 text-[11px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 whitespace-nowrap"

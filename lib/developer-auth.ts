@@ -6,6 +6,20 @@ export const DEVELOPER_SESSION_COOKIE = 'pictura_session'
 
 export type DeveloperSession = { developerId: string }
 
+/** Builds HttpOnly session cookie options compatible with both HTTPS iframe previews and local HTTP dev. */
+export function buildDeveloperSessionCookieOptions(req: NextRequest, maxAgeSec: number = 30 * 24 * 60 * 60) {
+  const proto = req.headers.get('x-forwarded-proto') || req.nextUrl.protocol.replace(':', '')
+  const isHttps = proto === 'https' || process.env.NODE_ENV === 'production'
+  return {
+    httpOnly: true,
+    secure: isHttps,
+    sameSite: (isHttps ? 'none' : 'lax') as 'none' | 'lax',
+    ...(isHttps ? { partitioned: true } : {}),
+    maxAge: maxAgeSec,
+    path: '/',
+  }
+}
+
 /** Reads the developer session token from the session cookie or a bearer header. */
 export function getTokenFromRequest(req: NextRequest): string | null {
   const cookieToken = req.cookies.get(DEVELOPER_SESSION_COOKIE)?.value

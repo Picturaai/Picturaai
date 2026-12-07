@@ -1,18 +1,64 @@
 /**
+ * Sanitizes HTML strings to prevent XSS when rendering rich article content.
+ * Strips dangerous elements, inline event handlers, and unsafe URI schemes.
+ */
+export function sanitizeHtml(rawHtml: string): string {
+  if (!rawHtml || typeof rawHtml !== 'string') return ''
+
+  let clean = rawHtml
+
+  // Strip executable or embedded active tags completely along with their contents
+  clean = clean.replace(/<(script|style|iframe|object|embed|applet|form|svg|math|meta|link|base)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+  clean = clean.replace(/<(script|style|iframe|object|embed|applet|form|svg|math|meta|link|base)\b[^>]*\/?>/gi, '')
+
+  // Strip inline event handlers (onclick=, onerror=, onload=, etc.)
+  clean = clean.replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+
+  // Strip srcdoc attributes
+  clean = clean.replace(/\s+srcdoc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+
+  // Neutralize javascript:, vbscript:, and data: URIs in href/src/action attributes
+  clean = clean.replace(
+    /\s(href|src|action)\s*=\s*(["'])\s*(?:javascript|vbscript|data):[^"']*\2/gi,
+    ' $1="#"'
+  )
+  clean = clean.replace(
+    /\s(href|src|action)\s*=\s*(?:javascript|vbscript|data):[^\s>]+/gi,
+    ' $1="#"'
+  )
+
+  return clean
+}
+
+function sanitizeLinkUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim()
+  if (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('mailto:') ||
+    trimmed.startsWith('/') ||
+    trimmed.startsWith('#')
+  ) {
+    return trimmed.replace(/"/g, '&quot;')
+  }
+  return '#'
+}
+
+/**
  * Simple markdown to HTML parser
- * Handles common markdown syntax for blog posts
+ * Handles common markdown syntax for blog posts with safe URL sanitization
  */
 export function parseMarkdown(markdown: string): string {
   let html = markdown
 
-  // Escape HTML entities first (but not in code blocks)
+  // Escape HTML entities first
   html = html
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
 
   // Code blocks (```code```)
-  html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, (_, lang, code) => {
+  html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, (_, _lang, code) => {
     return `<pre class="bg-secondary/50 rounded-xl p-4 overflow-x-auto my-4"><code class="text-sm">${code.trim()}</code></pre>`
   })
 
@@ -29,8 +75,11 @@ export function parseMarkdown(markdown: string): string {
   html = html.replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold">$1</strong>')
   html = html.replace(/\*(.+?)\*/g, '<em>$1</em>')
 
-  // Links [text](url)
-  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-primary hover:underline">$1</a>')
+  // Links [text](url) with protocol validation
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_match, text, url) => {
+    const safeUrl = sanitizeLinkUrl(url)
+    return `<a href="${safeUrl}" rel="noopener noreferrer" class="text-primary hover:underline">${text}</a>`
+  })
 
   // Unordered lists
   html = html.replace(/^- (.+)$/gm, '<li class="ml-4 text-muted-foreground">$1</li>')
@@ -41,7 +90,7 @@ export function parseMarkdown(markdown: string): string {
 
   // Paragraphs (double newlines)
   html = html.replace(/\n\n(?!<)/g, '</p><p class="text-muted-foreground leading-relaxed my-4">')
-  
+
   // Wrap in paragraph if starts with text
   if (!html.startsWith('<')) {
     html = `<p class="text-muted-foreground leading-relaxed my-4">${html}</p>`
@@ -49,9 +98,9 @@ export function parseMarkdown(markdown: string): string {
 
   // Clean up empty paragraphs
   html = html.replace(/<p[^>]*>\s*<\/p>/g, '')
-  
+
   // Fix nested lists
   html = html.replace(/<\/ul>\s*<ul[^>]*>/g, '')
 
-  return html
+  return sanitizeHtml(html)
 }

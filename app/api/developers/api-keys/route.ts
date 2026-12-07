@@ -4,7 +4,7 @@ import { errorResponse, serverErrorResponse } from '@/lib/api-response'
 import { parseJsonBody } from '@/lib/api-v1-utils'
 import { sql } from '@/lib/db'
 import { requireDeveloperSession } from '@/lib/developer-auth'
-import { hashPassword } from '@/lib/email'
+import { hashApiKey } from '@/lib/email'
 
 function generateApiKey(): string {
   return 'pic_' + crypto.randomBytes(32).toString('hex')
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
 
     const apiKey = generateApiKey()
     const keyPrefix = apiKey.slice(0, 12)
-    const keyHash = hashPassword(apiKey)
+    const keyHash = hashApiKey(apiKey)
 
     const keys = await sql`
       INSERT INTO api_keys (developer_id, name, key_prefix, key_hash, is_active)

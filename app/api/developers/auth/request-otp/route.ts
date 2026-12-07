@@ -1,38 +1,66 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { sendOTPEmail, generateOTP, hashPassword } from '@/lib/email'
 import { sql } from '@/lib/db'
+import { checkRateLimit, getClientIp, verifyAndConsumeCaptchaToken } from '@/lib/security-utils'
 
 export async function POST(request: NextRequest) {
   try {
-    const { fullName, email, password, country, currency, phoneNumber, referralSource, promoCode } = await request.json()
+    const clientIp = getClientIp(request.headers)
+    const rate = checkRateLimit(`dev-otp:${clientIp}`, 6, 15 * 60 * 1000)
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: `Too many verification requests. Please try again in ${rate.retryAfterSec} seconds.` },
+        { status: 429 }
+      )
+    }
+
+    const {
+      fullName,
+      email,
+      password,
+      country,
+      currency,
+      phoneNumber,
+      referralSource,
+      promoCode,
+      captchaToken,
+    } = await request.json()
 
     if (!fullName || !email || !password) {
       return NextResponse.json({ error: 'Name, email and password are required' }, { status: 400 })
     }
 
-    if (password.length < 8) {
+    if (typeof password !== 'string' || password.length < 8) {
       return NextResponse.json({ error: 'Password must be at least 8 characters' }, { status: 400 })
     }
 
-    const emailLower = email.toLowerCase().trim()
+    // Server-side CAPTCHA verification with replay protection
+    const captchaCheck = verifyAndConsumeCaptchaToken(captchaToken)
+    if (!captchaCheck.valid) {
+      return NextResponse.json(
+        { error: captchaCheck.reason || 'Please complete the security verification' },
+        { status: 400 }
+      )
+    }
+
+    const emailLower = String(email).toLowerCase().trim()
 
     // Check if developer already exists
     const existing = await sql`
       SELECT id FROM developers WHERE email = ${emailLower}
     `
-    
+
     if (existing.length > 0) {
-      return NextResponse.json({ error: 'An account with this email already exists. Please sign in instead.' }, { status: 400 })
+      return NextResponse.json(
+        { error: 'An account with this email already exists. Please sign in instead.' },
+        { status: 400 }
+      )
     }
 
-    // Generate OTP
     const otp = generateOTP()
-    const otpExpiry = new Date(Date.now() + 10 * 60 * 1000) // 10 minutes
-
-    // Hash password
+    const otpExpiry = new Date(Date.now() + 10 * 60 * 1000)
     const hashedPassword = hashPassword(password)
 
-    // Store in otp_verification table
     try {
       await sql`
         INSERT INTO otp_verification (
@@ -41,7 +69,7 @@ export async function POST(request: NextRequest) {
         ) VALUES (
           ${emailLower}, ${fullName}, ${hashedPassword}, ${country || 'US'},
           ${currency || 'USD'}, ${phoneNumber || null}, ${referralSource || null},
-          ${promoCode ? promoCode.toUpperCase() : null}, ${otp}, ${otpExpiry}, false
+          ${promoCode ? String(promoCode).toUpperCase() : null}, ${otp}, ${otpExpiry}, false
         )
         ON CONFLICT (email) DO UPDATE SET
           full_name = ${fullName},
@@ -50,7 +78,7 @@ export async function POST(request: NextRequest) {
           currency = ${currency || 'USD'},
           phone = ${phoneNumber || null},
           referral_source = ${referralSource || null},
-          promo_code = ${promoCode ? promoCode.toUpperCase() : null},
+          promo_code = ${promoCode ? String(promoCode).toUpperCase() : null},
           otp_code = ${otp},
           expires_at = ${otpExpiry},
           verified = false
@@ -60,9 +88,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Database error. Please try again.' }, { status: 500 })
     }
 
-    // Send OTP email
-    const emailResult = await sendOTPEmail(emailLower, fullName.split(' ')[0], otp)
-    
+    const emailResult = await sendOTPEmail(emailLower, String(fullName).split(' ')[0], otp)
+
     if (!emailResult.success) {
       return NextResponse.json({ error: 'Failed to send verification email. Please try again.' }, { status: 500 })
     }

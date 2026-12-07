@@ -1,19 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import { sendCaptchaWelcomeEmail } from '@/lib/email'
 import { sql } from '@/lib/db'
+import { buildDeveloperSessionCookieOptions, requireDeveloperSession } from '@/lib/developer-auth'
 
 export async function POST(request: NextRequest) {
   try {
-    const { developerId } = await request.json()
+    // Require a verified server-side developer session — never trust client-supplied developerId
+    const session = await requireDeveloperSession(request)
+    if (!session.ok) return session.response
 
-    if (!developerId) {
-      return NextResponse.json({ error: 'Developer ID required' }, { status: 400 })
-    }
-
-    // Verify developer exists
     const developers = await sql`
-      SELECT id, name, email FROM developers WHERE id = ${developerId}
+      SELECT id, name, full_name, email FROM developers WHERE id = ${session.developerId}
     `
 
     if (developers.length === 0) {
@@ -21,34 +18,32 @@ export async function POST(request: NextRequest) {
     }
 
     const developer = developers[0]
-
-    // Set CAPTCHA session cookie
-    const cookieStore = await cookies()
-    cookieStore.set('captcha_session', JSON.stringify({
-      developerId: developer.id,
-      email: developer.email,
-      name: developer.name,
-      connectedAt: new Date().toISOString()
-    }), {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 30 // 30 days
-    })
+    const displayName = developer.full_name || developer.name || 'Developer'
 
     // Send welcome email to CAPTCHA (async, don't block response)
-    sendCaptchaWelcomeEmail(developer.email, developer.name).catch(err => {
+    sendCaptchaWelcomeEmail(developer.email, displayName).catch((err) => {
       console.error('Failed to send CAPTCHA welcome email:', err)
     })
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       developer: {
         id: developer.id,
-        name: developer.name,
-        email: developer.email
-      }
+        name: displayName,
+        email: developer.email,
+      },
     })
+
+    response.cookies.set(
+      'captcha_session',
+      JSON.stringify({
+        developerId: developer.id,
+        connectedAt: new Date().toISOString(),
+      }),
+      buildDeveloperSessionCookieOptions(request)
+    )
+
+    return response
   } catch (error) {
     console.error('CAPTCHA auth sync error:', error)
     return NextResponse.json({ error: 'Failed to sync account' }, { status: 500 })

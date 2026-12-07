@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import nodemailer from 'nodemailer'
+import { escapeHtml } from '@/lib/security-utils'
 
 const transporter = nodemailer.createTransport({
   host: 'smtp.zoho.com',
@@ -13,6 +14,9 @@ const transporter = nodemailer.createTransport({
 })
 
 function generateDonorEmailHtml(name: string, amount: number, reference: string) {
+  const safeName = escapeHtml(name)
+  const safeRef = escapeHtml(reference)
+  const safeAmount = escapeHtml(Number(amount || 0).toLocaleString())
   return `
 <!DOCTYPE html>
 <html>
@@ -22,20 +26,20 @@ function generateDonorEmailHtml(name: string, amount: number, reference: string)
 </head>
 <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #faf8f5;">
   <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
-    <div style="background: linear-gradient(135deg, #C87941 0%, #A0522D 100%); border-radius: 16px 16px 0 0; padding: 32px; text-align: center;">
+    <div style="background: #C87941; border-radius: 16px 16px 0 0; padding: 32px; text-align: center;">
       <h1 style="color: #fff; margin: 0; font-size: 28px;">Thank You!</h1>
     </div>
     <div style="background: #fff; border-radius: 0 0 16px 16px; padding: 32px; border: 1px solid #e5e5e5; border-top: none;">
       <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6; margin: 0 0 16px;">
-        Dear ${name},
+        Dear ${safeName},
       </p>
       <p style="color: #666; font-size: 15px; line-height: 1.6; margin: 0 0 24px;">
         Thank you for your generous donation to Pictura! Your support means the world to us and helps us continue building amazing AI tools for creators worldwide.
       </p>
       <div style="background: #faf8f5; border-radius: 12px; padding: 20px; margin: 24px 0;">
         <p style="color: #666; font-size: 13px; margin: 0 0 8px;">Donation Amount</p>
-        <p style="color: #C87941; font-size: 28px; font-weight: 700; margin: 0;">&#8358;${amount.toLocaleString()}</p>
-        <p style="color: #999; font-size: 12px; margin: 8px 0 0;">Reference: ${reference}</p>
+        <p style="color: #C87941; font-size: 28px; font-weight: 700; margin: 0;">&#8358;${safeAmount}</p>
+        <p style="color: #999; font-size: 12px; margin: 8px 0 0;">Reference: ${safeRef}</p>
       </div>
       <p style="color: #666; font-size: 15px; line-height: 1.6; margin: 24px 0 0;">
         With gratitude,<br>
@@ -52,6 +56,10 @@ function generateDonorEmailHtml(name: string, amount: number, reference: string)
 }
 
 function generateAdminEmailHtml(name: string, email: string, amount: number, reference: string) {
+  const safeName = escapeHtml(name)
+  const safeEmail = escapeHtml(email)
+  const safeRef = escapeHtml(reference)
+  const safeAmount = escapeHtml(Number(amount || 0).toLocaleString())
   return `
 <!DOCTYPE html>
 <html>
@@ -66,13 +74,13 @@ function generateAdminEmailHtml(name: string, email: string, amount: number, ref
     <div style="background: #fff; border-radius: 0 0 16px 16px; padding: 24px; border: 1px solid #e5e5e5; border-top: none;">
       <div style="background: #C87941; color: #fff; border-radius: 8px; padding: 16px; text-align: center; margin-bottom: 20px;">
         <p style="margin: 0; font-size: 14px;">Amount</p>
-        <p style="margin: 4px 0 0; font-size: 32px; font-weight: 700;">&#8358;${amount.toLocaleString()}</p>
+        <p style="margin: 4px 0 0; font-size: 32px; font-weight: 700;">&#8358;${safeAmount}</p>
       </div>
       <table style="width: 100%; border-collapse: collapse;">
-        <tr><td style="padding: 8px 0; color: #666; font-size: 14px;">Donor Name</td><td style="padding: 8px 0; color: #1a1a1a; font-size: 14px; text-align: right; font-weight: 600;">${name}</td></tr>
-        <tr><td style="padding: 8px 0; color: #666; font-size: 14px;">Email</td><td style="padding: 8px 0; color: #1a1a1a; font-size: 14px; text-align: right;">${email}</td></tr>
-        <tr><td style="padding: 8px 0; color: #666; font-size: 14px;">Reference</td><td style="padding: 8px 0; color: #1a1a1a; font-size: 14px; text-align: right; font-family: monospace;">${reference}</td></tr>
-        <tr><td style="padding: 8px 0; color: #666; font-size: 14px;">Date</td><td style="padding: 8px 0; color: #1a1a1a; font-size: 14px; text-align: right;">${new Date().toLocaleString()}</td></tr>
+        <tr><td style="padding: 8px 0; color: #666; font-size: 14px;">Donor Name</td><td style="padding: 8px 0; color: #1a1a1a; font-size: 14px; text-align: right; font-weight: 600;">${safeName}</td></tr>
+        <tr><td style="padding: 8px 0; color: #666; font-size: 14px;">Email</td><td style="padding: 8px 0; color: #1a1a1a; font-size: 14px; text-align: right;">${safeEmail}</td></tr>
+        <tr><td style="padding: 8px 0; color: #666; font-size: 14px;">Reference</td><td style="padding: 8px 0; color: #1a1a1a; font-size: 14px; text-align: right; font-family: monospace;">${safeRef}</td></tr>
+        <tr><td style="padding: 8px 0; color: #666; font-size: 14px;">Date</td><td style="padding: 8px 0; color: #1a1a1a; font-size: 14px; text-align: right;">${escapeHtml(new Date().toLocaleString())}</td></tr>
       </table>
     </div>
   </div>

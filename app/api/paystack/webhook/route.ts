@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import crypto from 'crypto'
 import { sql } from '@/lib/db'
+import { computeCreditsFromNgnAmount } from '@/lib/security-utils'
 
 export async function POST(req: NextRequest) {
   try {
@@ -34,7 +35,9 @@ export async function POST(req: NextRequest) {
     if (event.event === 'charge.success') {
       const { reference, metadata, amount } = event.data
       const developerId = metadata?.developer_id
-      const credits = metadata?.credits || 0
+      // Always derive credits from the Paystack-verified paid amount (kobo -> NGN), never trust arbitrary client metadata
+      const verifiedPaidNgn = Number(amount) / 100
+      const credits = computeCreditsFromNgnAmount(verifiedPaidNgn) ?? 0
       const planName = metadata?.plan_name || 'Credit Purchase'
 
       if (developerId && credits > 0) {

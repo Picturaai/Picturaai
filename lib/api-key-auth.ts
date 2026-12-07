@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server'
 import type { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
-import { hashPassword } from '@/lib/email'
+import { hashApiKey } from '@/lib/email'
 import { apiV1Error, parseBearerApiKey } from '@/lib/api-v1-utils'
 
 export type ApiKeyContext = {
@@ -47,7 +47,7 @@ export async function authenticateApiKey(request: NextRequest): Promise<ApiKeyAu
   }
 
   const keyPrefix = apiKey.slice(0, 12)
-  const keyHash = hashPassword(apiKey)
+  const keyHash = hashApiKey(apiKey)
 
   let keyResult: Record<string, unknown>[]
   try {

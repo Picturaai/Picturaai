@@ -114,7 +114,7 @@ export async function GET(request: NextRequest) {
     })
   } catch (error) {
     console.error('Failed to fetch sites:', error)
-    return NextResponse.json({ error: 'Failed to fetch sites: ' + (error instanceof Error ? error.message : 'Unknown error') }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to fetch sites' }, { status: 500 })
   }
 }
 
@@ -223,6 +223,6 @@ export async function POST(req: NextRequest) {
     })
   } catch (error) {
     console.error('Failed to add site:', error)
-    return NextResponse.json({ error: 'Failed to add site: ' + (error instanceof Error ? error.message : 'Unknown error') }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to add site' }, { status: 500 })
   }
 }

@@ -1,17 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import { sql } from '@/lib/db'
+import { requireDeveloperSession } from '@/lib/developer-auth'
 
 export async function GET(request: NextRequest) {
   try {
-    const cookieStore = await cookies()
-    const developerCookie = cookieStore.get('developer_session')
-    
-    if (!developerCookie) {
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    }
+    const session = await requireDeveloperSession(request)
+    if (!session.ok) return session.response
 
-    const developerId = developerCookie.value
+    const developerId = session.developerId
     const { searchParams } = new URL(request.url)
     const range = searchParams.get('range') || '7d'
 

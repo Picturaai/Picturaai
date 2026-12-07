@@ -302,9 +302,9 @@ export function DeveloperActivityCard({
         <button
           type="button"
           onClick={onAddCredits}
-          className="inline-flex items-center justify-center gap-2 self-start sm:self-auto rounded-xl bg-foreground px-4 py-2 text-xs font-medium text-background transition-opacity hover:opacity-90"
+          className="inline-flex h-9 w-fit items-center justify-center gap-1.5 self-start sm:self-auto rounded-lg bg-foreground px-4 text-[13px] font-medium text-background transition-opacity hover:opacity-90"
         >
-          <CreditCard className="h-3.5 w-3.5" />
+          <CreditCard className="h-3.5 w-3.5" strokeWidth={1.75} />
           <span>Add credits</span>
         </button>
       </div>

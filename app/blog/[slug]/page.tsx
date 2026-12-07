@@ -8,7 +8,7 @@ import { motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Calendar, Clock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { PicturaIcon } from '@/components/pictura/pictura-logo'
-import { parseMarkdown } from '@/lib/markdown'
+import { parseMarkdown, sanitizeHtml } from '@/lib/markdown'
 
 interface BlogPost {
   id: number
@@ -144,7 +144,7 @@ export default function BlogPostPage() {
             className="max-w-none"
             dangerouslySetInnerHTML={{ 
               __html: post.content.trim().startsWith('<') 
-                ? post.content 
+                ? sanitizeHtml(post.content) 
                 : parseMarkdown(post.content) 
             }}
           />

@@ -18,6 +18,7 @@ export default function CaptchaLoginPage() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [captchaVerified, setCaptchaVerified] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState('')
   const [captchaKey, setCaptchaKey] = useState(0)
   const [checkingAuth, setCheckingAuth] = useState(true)
 
@@ -74,7 +75,7 @@ export default function CaptchaLoginPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ email, password, captchaToken })
       })
 
       const data = await res.json()
@@ -92,11 +93,13 @@ export default function CaptchaLoginPage() {
         toast.error(data.error || 'Invalid credentials')
         // Reset CAPTCHA on failed login
         setCaptchaVerified(false)
+        setCaptchaToken('')
         setCaptchaKey(prev => prev + 1)
       }
     } catch {
       toast.error('Something went wrong')
       setCaptchaVerified(false)
+      setCaptchaToken('')
       setCaptchaKey(prev => prev + 1)
     } finally {
       setLoading(false)
@@ -208,7 +211,10 @@ export default function CaptchaLoginPage() {
                 <div className="pt-2">
                   <SmartCaptcha 
                     key={captchaKey}
-                    onVerify={() => setCaptchaVerified(true)} 
+                    onVerify={(token) => {
+                      setCaptchaVerified(true)
+                      setCaptchaToken(token)
+                    }} 
                     isCompact
                   />
                 </div>

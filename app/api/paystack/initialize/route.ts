@@ -1,20 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server'
+import crypto from 'crypto'
 import { errorResponse } from '@/lib/api-response'
 import { sql } from '@/lib/db'
 import { requireDeveloperSession } from '@/lib/developer-auth'
+import { computeCreditsFromNgnAmount } from '@/lib/security-utils'
 
 export async function POST(req: NextRequest) {
   try {
     const session = await requireDeveloperSession(req)
     if (!session.ok) return session.response
 
-    const { amount, credits, planName, email, name } = await req.json()
+    const { amount, planName, email, name } = await req.json()
+    const numericAmount = Number(amount)
+    const serverCredits = computeCreditsFromNgnAmount(numericAmount)
 
-    if (!amount || amount < 100) {
-      return errorResponse('Minimum amount is 100 NGN', 400)
+    if (serverCredits === null) {
+      return errorResponse('Amount must be between 100 and 5,000,000 NGN', 400)
     }
 
-    if (!email) {
+    if (!email || typeof email !== 'string') {
       return errorResponse('Email is required', 400)
     }
 
@@ -23,7 +27,12 @@ export async function POST(req: NextRequest) {
       return errorResponse('Payment system not configured', 500)
     }
 
-    const reference = `PICTURA-${session.developerId.substring(0, 8)}-${Date.now()}-${Math.random().toString(36).substring(7)}`
+    const safePlanName =
+      typeof planName === 'string' && planName.trim()
+        ? planName.trim().slice(0, 80)
+        : 'Credit Purchase'
+
+    const reference = `PICTURA-${session.developerId.substring(0, 8)}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`
 
     const response = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
@@ -32,31 +41,30 @@ export async function POST(req: NextRequest) {
         'Authorization': `Bearer ${paystackSecretKey}`,
       },
       body: JSON.stringify({
-        amount: amount * 100, // Paystack uses kobo (1 NGN = 100 kobo)
-        email: email,
-        reference: reference,
+        amount: serverCredits * 100, // Paystack uses kobo (1 NGN = 100 kobo)
+        email: email.trim(),
+        reference,
         currency: 'NGN',
         callback_url: `${process.env.NEXT_PUBLIC_APP_URL || 'https://picturaai.sbs'}/developers/dashboard?payment=success`,
         metadata: {
           developer_id: session.developerId,
-          credits: credits,
-          plan_name: planName,
+          credits: serverCredits,
+          plan_name: safePlanName,
           custom_fields: [
-            { display_name: 'Plan', variable_name: 'plan', value: planName },
-            { display_name: 'Credits', variable_name: 'credits', value: credits.toString() },
+            { display_name: 'Plan', variable_name: 'plan', value: safePlanName },
+            { display_name: 'Credits', variable_name: 'credits', value: String(serverCredits) },
             { display_name: 'Customer', variable_name: 'customer', value: name || email },
-          ]
-        }
+          ],
+        },
       }),
     })
 
     const data = await response.json()
 
     if (data.status && data.data?.authorization_url) {
-      // Store pending transaction
       await sql`
         INSERT INTO credit_transactions (developer_id, type, amount, description, balance_after)
-        SELECT ${session.developerId}, 'pending', ${credits}, ${`Pending: ${planName} (${reference})`}, credits_balance
+        SELECT ${session.developerId}, 'pending', ${serverCredits}, ${`Pending: ${safePlanName} (${reference})`}, credits_balance
         FROM developers WHERE id = ${session.developerId}
       `.catch(() => {})
 

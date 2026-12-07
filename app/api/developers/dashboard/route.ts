@@ -26,14 +26,14 @@ async function getDeveloperById(developerId: string) {
 async function getApiKeysForDeveloper(developerId: string) {
   try {
     return await sql`
-      SELECT id, name, key_prefix, secret_key, created_at, last_used_at, requests_count, is_active
+      SELECT id, name, key_prefix, created_at, last_used_at, requests_count, is_active
       FROM api_keys
       WHERE developer_id = ${developerId}
       ORDER BY created_at DESC
     `
   } catch {
     return await sql`
-      SELECT id, name, key_prefix, null::text as secret_key, created_at, last_used_at,
+      SELECT id, name, key_prefix, created_at, last_used_at,
              0::integer as requests_count, is_active
       FROM api_keys
       WHERE developer_id = ${developerId}
@@ -76,7 +76,7 @@ export async function GET(req: NextRequest) {
 
     const developer = developers[0]
 
-    // Get API keys (including secret_key for display when available)
+    // Get API keys (masked prefixes only — full keys are shown once on creation)
     const apiKeys = await getApiKeysForDeveloper(developer.id)
 
     // Get usage stats
@@ -115,7 +115,6 @@ export async function GET(req: NextRequest) {
         id: k.id,
         name: k.name,
         keyPreview: k.key_prefix + '••••••••••••••••',
-        secret_key: k.secret_key || null,
         createdAt: k.created_at,
         lastUsed: k.last_used_at,
         requestsCount: k.requests_count || 0,

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { sendWelcomeEmail, generateToken, hashPassword } from '@/lib/email'
+import { sendWelcomeEmail, generateToken, hashApiKey } from '@/lib/email'
 import { sql } from '@/lib/db'
+import { buildDeveloperSessionCookieOptions, DEVELOPER_SESSION_COOKIE } from '@/lib/developer-auth'
+import { checkRateLimit, getClientIp } from '@/lib/security-utils'
 
 // Free credits for developers to start building
 const CURRENCY_CREDITS: Record<string, number> = {
@@ -20,6 +22,15 @@ const CURRENCY_CREDITS: Record<string, number> = {
 
 export async function POST(req: NextRequest) {
   try {
+    const clientIp = getClientIp(req.headers)
+    const rate = checkRateLimit(`dev-verify-otp:${clientIp}`, 10, 15 * 60 * 1000)
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: `Too many verification attempts. Please wait ${rate.retryAfterSec} seconds.` },
+        { status: 429 }
+      )
+    }
+
     const { email, otp } = await req.json()
 
     if (!email || !otp) {
@@ -155,28 +166,14 @@ export async function POST(req: NextRequest) {
 
     const dev = developer[0]
 
-    // Generate first API key automatically
+    // Generate first API key automatically (store only hash + prefix, never plaintext)
     const apiKey = `pk_live_${generateToken(24)}`
-    const keyHash = hashPassword(apiKey)
-    
-    const apiKeysColumns = await sql`
-      SELECT 1
-      FROM information_schema.columns
-      WHERE table_name = 'api_keys' AND column_name = 'secret_key'
-      LIMIT 1
-    `
+    const keyHash = hashApiKey(apiKey)
 
-    if (apiKeysColumns.length > 0) {
-      await sql`
-        INSERT INTO api_keys (developer_id, key_hash, key_prefix, name, secret_key)
-        VALUES (${dev.id}, ${keyHash}, ${apiKey.slice(0, 12)}, 'Default Key', ${apiKey})
-      `
-    } else {
-      await sql`
-        INSERT INTO api_keys (developer_id, key_hash, key_prefix, name)
-        VALUES (${dev.id}, ${keyHash}, ${apiKey.slice(0, 12)}, 'Default Key')
-      `
-    }
+    await sql`
+      INSERT INTO api_keys (developer_id, key_hash, key_prefix, name)
+      VALUES (${dev.id}, ${keyHash}, ${apiKey.slice(0, 12)}, 'Default Key')
+    `
 
     // Log credit transaction for base credits
     await sql`
@@ -251,18 +248,11 @@ export async function POST(req: NextRequest) {
     })
 
     // Set HTTP-only cookie for persistent auth (30 days)
-    response.cookies.set('pictura_session', sessionToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 30 * 24 * 60 * 60, // 30 days
-      path: '/',
-    })
+    response.cookies.set(DEVELOPER_SESSION_COOKIE, sessionToken, buildDeveloperSessionCookieOptions(req))
 
     return response
   } catch (error: unknown) {
     console.error('OTP verification error:', error)
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
-    return NextResponse.json({ error: `Something went wrong: ${errorMessage}` }, { status: 500 })
+    return NextResponse.json({ error: 'Verification failed. Please try again.' }, { status: 500 })
   }
 }

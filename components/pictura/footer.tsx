@@ -76,14 +76,14 @@ export function Footer() {
 
           <div className="flex flex-col gap-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Product</span>
-            <Link href="/studio" className="text-sm text-foreground/70 transition-colors hover:text-primary">Studio</Link>
-            <Link href="/features" className="text-sm text-foreground/70 transition-colors hover:text-primary">Features</Link>
-            <Link href="/models" className="text-sm text-foreground/70 transition-colors hover:text-primary">Models</Link>
-            <Link href="/api-docs" className="flex items-center gap-2 text-sm text-foreground/70 transition-colors hover:text-primary">
+            <Link href="/studio" prefetch={false} className="text-sm text-foreground/70 transition-colors hover:text-primary">Studio</Link>
+            <Link href="/features" prefetch={false} className="text-sm text-foreground/70 transition-colors hover:text-primary">Features</Link>
+            <Link href="/models" prefetch={false} className="text-sm text-foreground/70 transition-colors hover:text-primary">Models</Link>
+            <Link href="/api-docs" prefetch={false} className="flex items-center gap-2 text-sm text-foreground/70 transition-colors hover:text-primary">
               API
               <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] text-primary">BETA</span>
             </Link>
-            <Link href="/pricing" className="flex items-center gap-2 text-sm text-foreground/70 transition-colors hover:text-primary">
+            <Link href="/pricing" prefetch={false} className="flex items-center gap-2 text-sm text-foreground/70 transition-colors hover:text-primary">
               Pricing
               <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] text-primary">FREE</span>
             </Link>
@@ -91,29 +91,29 @@ export function Footer() {
 
           <div className="flex flex-col gap-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Services</span>
-            <Link href="/captcha" className="flex items-center gap-2 text-sm text-foreground/70 transition-colors hover:text-primary">
+            <Link href="/captcha" prefetch={false} className="flex items-center gap-2 text-sm text-foreground/70 transition-colors hover:text-primary">
               PicturaCAPTCHA
               <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] text-primary font-semibold">NEW</span>
             </Link>
-            <Link href="/captcha/docs" className="text-sm text-foreground/70 transition-colors hover:text-primary">CAPTCHA Docs</Link>
+            <Link href="/captcha/docs" prefetch={false} className="text-sm text-foreground/70 transition-colors hover:text-primary">CAPTCHA Docs</Link>
           </div>
 
           <div className="flex flex-col gap-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Company</span>
-            <Link href="/about" className="text-sm text-foreground/70 transition-colors hover:text-primary">About Imoogle</Link>
-            <Link href="/blog" className="text-sm text-foreground/70 transition-colors hover:text-primary">Blog</Link>
-            <Link href="/careers" className="flex items-center gap-2 text-sm text-foreground/70 transition-colors hover:text-primary">
+            <Link href="/about" prefetch={false} className="text-sm text-foreground/70 transition-colors hover:text-primary">About Imoogle</Link>
+            <Link href="/blog" prefetch={false} className="text-sm text-foreground/70 transition-colors hover:text-primary">Blog</Link>
+            <Link href="/careers" prefetch={false} className="flex items-center gap-2 text-sm text-foreground/70 transition-colors hover:text-primary">
               Careers
               <span className="rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] text-primary font-semibold">HIRING</span>
             </Link>
-            <Link href="/support" className="text-sm text-foreground/70 transition-colors hover:text-primary">Support Us</Link>
-            <Link href="/report" className="text-sm text-foreground/70 transition-colors hover:text-primary">Report a Bug</Link>
+            <Link href="/support" prefetch={false} className="text-sm text-foreground/70 transition-colors hover:text-primary">Support Us</Link>
+            <Link href="/report" prefetch={false} className="text-sm text-foreground/70 transition-colors hover:text-primary">Report a Bug</Link>
           </div>
 
           <div className="flex flex-col gap-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70">Legal</span>
-            <Link href="/legal" className="text-sm text-foreground/70 transition-colors hover:text-primary">Privacy & Terms</Link>
-            <Link href="/captcha/privacy" className="text-sm text-foreground/70 transition-colors hover:text-primary">CAPTCHA Privacy</Link>
+            <Link href="/legal" prefetch={false} className="text-sm text-foreground/70 transition-colors hover:text-primary">Privacy & Terms</Link>
+            <Link href="/captcha/privacy" prefetch={false} className="text-sm text-foreground/70 transition-colors hover:text-primary">CAPTCHA Privacy</Link>
             <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm text-foreground/70 transition-colors hover:text-primary">
               <GitHubIcon className="h-3.5 w-3.5" />
               GitHub

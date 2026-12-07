@@ -20,7 +20,7 @@ import {
 import { VercelMark, AwsLogo, SendPulseMark } from './partner-logos'
 import { GitHubIcon } from './github-star-button'
 
-type LangTab = 'python' | 'typescript' | 'curl'
+type LangTab = 'nextjs' | 'typescript' | 'python' | 'curl'
 
 interface CodeLine {
   num: number
@@ -28,6 +28,43 @@ interface CodeLine {
 }
 
 const CODE_META: Record<LangTab, { filename: string; raw: string; lines: CodeLine[] }> = {
+  nextjs: {
+    filename: 'app/api/pictura/route.ts',
+    raw: `import { NextResponse } from "next/server"
+
+export async function POST(req: Request) {
+  const { prompt } = await req.json()
+  const res = await fetch("https://picturaai.sbs/api/v1/generate", {
+    method: "POST",
+    headers: {
+      Authorization: \`Bearer \${process.env.PICTURA_API_KEY}\`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: "pi-1.5-turbo",
+      prompt,
+      size: "1024x1024",
+    }),
+  })
+  return NextResponse.json(await res.json())
+}`,
+    lines: [
+      { num: 1, tokens: [{ text: 'import ', tone: 'kw' }, { text: '{ NextResponse } ', tone: 'base' }, { text: 'from ', tone: 'kw' }, { text: '"next/server"', tone: 'str' }] },
+      { num: 2, tokens: [] },
+      { num: 3, tokens: [{ text: 'export async function ', tone: 'kw' }, { text: 'POST', tone: 'fn' }, { text: '(req: Request) {', tone: 'dim' }] },
+      { num: 4, tokens: [{ text: '  const ', tone: 'kw' }, { text: '{ prompt } = ', tone: 'base' }, { text: 'await ', tone: 'kw' }, { text: 'req.', tone: 'base' }, { text: 'json', tone: 'fn' }, { text: '()', tone: 'dim' }] },
+      { num: 5, tokens: [{ text: '  const ', tone: 'kw' }, { text: 'res = ', tone: 'base' }, { text: 'await ', tone: 'kw' }, { text: 'fetch', tone: 'fn' }, { text: '(', tone: 'dim' }, { text: '"https://picturaai.sbs/api/v1/generate"', tone: 'str' }, { text: ', {', tone: 'dim' }] },
+      { num: 6, tokens: [{ text: '    method: ', tone: 'base' }, { text: '"POST"', tone: 'str' }, { text: ',', tone: 'dim' }] },
+      { num: 7, tokens: [{ text: '    headers: { Authorization: ', tone: 'base' }, { text: '`Bearer ${process.env.PICTURA_API_KEY}`', tone: 'str' }, { text: ' },', tone: 'dim' }] },
+      { num: 8, tokens: [{ text: '    body: JSON.', tone: 'base' }, { text: 'stringify', tone: 'fn' }, { text: '({', tone: 'dim' }] },
+      { num: 9, tokens: [{ text: '      model: ', tone: 'base' }, { text: '"pi-1.5-turbo"', tone: 'str' }, { text: ',', tone: 'dim' }] },
+      { num: 10, tokens: [{ text: '      prompt, size: ', tone: 'base' }, { text: '"1024x1024"', tone: 'str' }] },
+      { num: 11, tokens: [{ text: '    }),', tone: 'dim' }] },
+      { num: 12, tokens: [{ text: '  })', tone: 'dim' }] },
+      { num: 13, tokens: [{ text: '  return ', tone: 'kw' }, { text: 'NextResponse.', tone: 'base' }, { text: 'json', tone: 'fn' }, { text: '(await res.json())', tone: 'dim' }] },
+      { num: 14, tokens: [{ text: '}', tone: 'dim' }] },
+    ],
+  },
   python: {
     filename: 'pictura.py',
     raw: `import requests
@@ -156,7 +193,7 @@ function tokenColor(tone?: 'kw' | 'str' | 'fn' | 'dim' | 'base') {
 }
 
 export function PlatformUseCases() {
-  const [lang, setLang] = useState<LangTab>('python')
+  const [lang, setLang] = useState<LangTab>('nextjs')
   const [copied, setCopied] = useState(false)
   const [activeTool, setActiveTool] = useState(TOOL_TILES[0])
   const [activePartner, setActivePartner] = useState(PARTNER_TILES[0])
@@ -186,6 +223,7 @@ export function PlatformUseCases() {
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/api-docs"
+              prefetch={false}
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-secondary px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80"
             >
               Learn more
@@ -193,6 +231,7 @@ export function PlatformUseCases() {
             </Link>
             <Link
               href="/developers/dashboard"
+              prefetch={false}
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:text-primary"
             >
               Start building
@@ -235,7 +274,7 @@ export function PlatformUseCases() {
                   </div>
 
                   <div className="flex items-center gap-1">
-                    {(['python', 'typescript', 'curl'] as LangTab[]).map((tab) => (
+                    {(['nextjs', 'typescript', 'python', 'curl'] as LangTab[]).map((tab) => (
                       <button
                         key={tab}
                         type="button"
@@ -246,7 +285,7 @@ export function PlatformUseCases() {
                             : 'text-[#A99B8E] hover:text-white'
                         }`}
                       >
-                        {tab === 'python' ? 'Py' : tab === 'typescript' ? 'TS' : 'cURL'}
+                        {tab === 'nextjs' ? 'Next.js' : tab === 'typescript' ? 'TS' : tab === 'python' ? 'Py' : 'cURL'}
                       </button>
                     ))}
                     <button
@@ -299,6 +338,7 @@ export function PlatformUseCases() {
               </p>
               <Link
                 href="/developers/playground"
+                prefetch={false}
                 className="mt-3.5 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
               >
                 Open API Playground
@@ -358,6 +398,7 @@ export function PlatformUseCases() {
               </p>
               <Link
                 href="/api-docs"
+                prefetch={false}
                 className="mt-3.5 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
               >
                 Explore endpoints
@@ -447,6 +488,7 @@ export function PlatformUseCases() {
               </p>
               <Link
                 href="/developers/dashboard"
+                prefetch={false}
                 className="mt-3.5 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
               >
                 Create an API key

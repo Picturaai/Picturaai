@@ -114,12 +114,43 @@ export function generateOTP(): string {
   return crypto.randomInt(0, 1_000_000).toString().padStart(6, '0')
 }
 
+const SCRYPT_KEYLEN = 64
+
 export function hashPassword(password: string): string {
-  return crypto.createHash('sha256').update(password).digest('hex')
+  const salt = crypto.randomBytes(16).toString('hex')
+  const derived = crypto.scryptSync(password, salt, SCRYPT_KEYLEN).toString('hex')
+  return `scrypt$${salt}$${derived}`
 }
 
-export function verifyPassword(password: string, hash: string): boolean {
-  return hashPassword(password) === hash
+export function verifyPassword(password: string, storedHash: string): boolean {
+  if (!password || !storedHash || typeof storedHash !== 'string') return false
+
+  if (storedHash.startsWith('scrypt$')) {
+    const parts = storedHash.split('$')
+    if (parts.length !== 3) return false
+    const [, salt, expectedHex] = parts
+    if (!salt || !expectedHex) return false
+    try {
+      const derived = crypto.scryptSync(password, salt, SCRYPT_KEYLEN)
+      const expected = Buffer.from(expectedHex, 'hex')
+      if (derived.length !== expected.length) return false
+      return crypto.timingSafeEqual(derived, expected)
+    } catch {
+      return false
+    }
+  }
+
+  // Backward-compatible constant-time verification for legacy SHA-256 hashes
+  const legacyCandidate = crypto.createHash('sha256').update(password).digest('hex')
+  const candidateBuf = Buffer.from(legacyCandidate, 'utf8')
+  const storedBuf = Buffer.from(storedHash, 'utf8')
+  if (candidateBuf.length !== storedBuf.length) return false
+  return crypto.timingSafeEqual(candidateBuf, storedBuf)
+}
+
+/** Deterministic SHA-256 digest for high-entropy API keys (used for indexed DB lookups). */
+export function hashApiKey(apiKey: string): string {
+  return crypto.createHash('sha256').update(apiKey).digest('hex')
 }
 
 export function generateToken(length: number = 32): string {

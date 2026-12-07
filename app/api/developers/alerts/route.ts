@@ -1,22 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import { sql } from '@/lib/db'
+import { requireDeveloperSession } from '@/lib/developer-auth'
+import { validatePublicWebhookUrl } from '@/lib/security-utils'
 
-// Get all alerts for the developer
-export async function GET() {
+// Get all alerts for the authenticated developer
+export async function GET(request: NextRequest) {
   try {
-    const cookieStore = await cookies()
-    const developerCookie = cookieStore.get('developer_session')
-    
-    if (!developerCookie) {
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    }
-
-    const developerId = developerCookie.value
+    const session = await requireDeveloperSession(request)
+    if (!session.ok) return session.response
 
     const alerts = await sql`
       SELECT * FROM credit_alerts
-      WHERE developer_id = ${developerId}
+      WHERE developer_id = ${session.developerId}
       ORDER BY threshold_amount DESC
     `
 
@@ -30,29 +25,34 @@ export async function GET() {
 // Create a new alert
 export async function POST(request: NextRequest) {
   try {
-    const cookieStore = await cookies()
-    const developerCookie = cookieStore.get('developer_session')
-    
-    if (!developerCookie) {
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    }
+    const session = await requireDeveloperSession(request)
+    if (!session.ok) return session.response
 
-    const developerId = developerCookie.value
     const { threshold_amount, alert_type = 'email', webhook_url } = await request.json()
 
-    if (!threshold_amount || threshold_amount <= 0) {
+    const threshold = Number(threshold_amount)
+    if (!Number.isFinite(threshold) || threshold <= 0) {
       return NextResponse.json({ error: 'Invalid threshold amount' }, { status: 400 })
     }
 
-    if (alert_type === 'webhook' && !webhook_url) {
-      return NextResponse.json({ error: 'Webhook URL required for webhook alerts' }, { status: 400 })
+    if (!['email', 'webhook', 'both'].includes(alert_type)) {
+      return NextResponse.json({ error: 'Invalid alert type' }, { status: 400 })
+    }
+
+    let safeWebhookUrl: string | null = null
+    if (alert_type === 'webhook' || alert_type === 'both') {
+      const check = await validatePublicWebhookUrl(webhook_url, { requireHttps: true })
+      if (!check.valid || !check.normalizedUrl) {
+        return NextResponse.json({ error: check.reason || 'Invalid webhook URL' }, { status: 400 })
+      }
+      safeWebhookUrl = check.normalizedUrl
     }
 
     const result = await sql`
       INSERT INTO credit_alerts (developer_id, threshold_amount, alert_type, webhook_url)
-      VALUES (${developerId}, ${threshold_amount}, ${alert_type}, ${webhook_url || null})
+      VALUES (${session.developerId}, ${threshold}, ${alert_type}, ${safeWebhookUrl})
       ON CONFLICT (developer_id, threshold_amount) DO UPDATE
-      SET alert_type = ${alert_type}, webhook_url = ${webhook_url || null}, is_active = true
+      SET alert_type = ${alert_type}, webhook_url = ${safeWebhookUrl}, is_active = true
       RETURNING *
     `
 
@@ -66,14 +66,9 @@ export async function POST(request: NextRequest) {
 // Delete an alert
 export async function DELETE(request: NextRequest) {
   try {
-    const cookieStore = await cookies()
-    const developerCookie = cookieStore.get('developer_session')
-    
-    if (!developerCookie) {
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    }
+    const session = await requireDeveloperSession(request)
+    if (!session.ok) return session.response
 
-    const developerId = developerCookie.value
     const { searchParams } = new URL(request.url)
     const alertId = searchParams.get('id')
 
@@ -83,7 +78,7 @@ export async function DELETE(request: NextRequest) {
 
     await sql`
       DELETE FROM credit_alerts
-      WHERE id = ${alertId} AND developer_id = ${developerId}
+      WHERE id = ${alertId} AND developer_id = ${session.developerId}
     `
 
     return NextResponse.json({ success: true })
@@ -96,7 +91,6 @@ export async function DELETE(request: NextRequest) {
 // Check and trigger alerts (called after credit deduction)
 export async function checkAndTriggerAlerts(developerId: string, currentCredits: number) {
   try {
-    // Find alerts that should be triggered
     const alertsToTrigger = await sql`
       SELECT * FROM credit_alerts
       WHERE developer_id = ${developerId}
@@ -106,12 +100,11 @@ export async function checkAndTriggerAlerts(developerId: string, currentCredits:
     `
 
     for (const alert of alertsToTrigger) {
-      // Log the webhook
       const logRows = await sql`
         INSERT INTO webhook_logs (developer_id, event_type, payload, status)
         VALUES (
-          ${developerId}, 
-          'credit_alert', 
+          ${developerId},
+          'credit_alert',
           ${JSON.stringify({ threshold: alert.threshold_amount, current_credits: currentCredits })},
           'pending'
         )
@@ -119,30 +112,32 @@ export async function checkAndTriggerAlerts(developerId: string, currentCredits:
       `
       const logId = logRows[0]?.id ?? null
 
-      // If webhook type, send webhook
       if ((alert.alert_type === 'webhook' || alert.alert_type === 'both') && alert.webhook_url) {
         let status = 'failed'
         let responseStatus: number | null = null
 
         try {
-          const response = await fetch(alert.webhook_url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              event: 'credit_alert',
-              threshold: alert.threshold_amount,
-              current_credits: currentCredits,
-              timestamp: new Date().toISOString()
+          // Re-validate outbound webhook target before delivery to block SSRF and DNS rebinding
+          const urlCheck = await validatePublicWebhookUrl(alert.webhook_url, { requireHttps: true })
+          if (urlCheck.valid && urlCheck.normalizedUrl) {
+            const response = await fetch(urlCheck.normalizedUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              redirect: 'error',
+              body: JSON.stringify({
+                event: 'credit_alert',
+                threshold: alert.threshold_amount,
+                current_credits: currentCredits,
+                timestamp: new Date().toISOString(),
+              }),
             })
-          })
-          status = response.ok ? 'sent' : 'failed'
-          responseStatus = response.status
+            status = response.ok ? 'sent' : 'failed'
+            responseStatus = response.status
+          }
         } catch (error) {
           console.error(`Credit alert webhook delivery failed for developer ${developerId}:`, error)
         }
 
-        // Always resolve the pending log row, otherwise a delivery failure
-        // leaves it stuck in 'pending' forever.
         if (logId !== null) {
           await sql`
             UPDATE webhook_logs
@@ -154,7 +149,6 @@ export async function checkAndTriggerAlerts(developerId: string, currentCredits:
         }
       }
 
-      // Update last triggered
       await sql`
         UPDATE credit_alerts
         SET last_triggered_at = NOW()

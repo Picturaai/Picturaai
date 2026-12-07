@@ -110,6 +110,7 @@ export default function ModelsPage() {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link
                 href="/studio"
+                prefetch={false}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
               >
                 Try in Studio
@@ -117,6 +118,7 @@ export default function ModelsPage() {
               </Link>
               <Link
                 href="/api-docs"
+                prefetch={false}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-border bg-card text-foreground text-sm font-semibold hover:bg-secondary/60 transition-colors"
               >
                 API Documentation
@@ -213,6 +215,7 @@ export default function ModelsPage() {
 
                   <Link
                     href="/studio"
+                    prefetch={false}
                     className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline"
                   >
                     Try pi-1.5-turbo now
@@ -336,6 +339,7 @@ export default function ModelsPage() {
                 </div>
                 <Link
                   href="/api-docs"
+                  prefetch={false}
                   className="inline-flex items-center gap-2 mt-4 text-sm font-semibold text-primary hover:underline"
                 >
                   View full API documentation
@@ -400,6 +404,7 @@ export default function ModelsPage() {
                   <div className="flex flex-wrap items-center gap-4">
                     <Link
                       href="/developers/dashboard"
+                      prefetch={false}
                       className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
                     >
                       Get API access
@@ -407,6 +412,7 @@ export default function ModelsPage() {
                     </Link>
                     <Link
                       href="/#picturasound"
+                      prefetch={false}
                       className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
                     >
                       Hear full showcase on Home
@@ -735,6 +741,7 @@ export default function ModelsPage() {
               <p className="text-xs text-muted-foreground mb-4">Included for creators</p>
               <Link
                 href="/studio"
+                prefetch={false}
                 className="inline-flex items-center justify-center w-full gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
               >
                 Open Studio
@@ -753,6 +760,7 @@ export default function ModelsPage() {
               <p className="text-xs text-muted-foreground mb-4">Prepaid credits that never expire</p>
               <Link
                 href="/developers/dashboard"
+                prefetch={false}
                 className="inline-flex items-center justify-center w-full gap-2 px-4 py-2 rounded-xl bg-foreground text-background text-sm font-semibold hover:opacity-90 transition-opacity"
               >
                 Open Developer Platform
@@ -773,6 +781,7 @@ export default function ModelsPage() {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link
                 href="/studio"
+                prefetch={false}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
               >
                 Open Studio
@@ -780,6 +789,7 @@ export default function ModelsPage() {
               </Link>
               <Link
                 href="/api-docs"
+                prefetch={false}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-border bg-card text-foreground text-sm font-semibold hover:bg-secondary/60 transition-colors"
               >
                 <Download className="h-4 w-4" />

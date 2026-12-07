@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/dialog'
 import {
   Home,
-  Key,
+  KeyRound,
   Plus,
   Copy,
   Check,
@@ -25,7 +25,7 @@ import {
   BarChart3,
   Settings,
   LogOut,
-  BookOpen,
+  BookOpenText,
   Code2,
   ChevronRight,
   ChevronsUpDown,
@@ -36,21 +36,24 @@ import {
   Shield,
   Lock,
   CircleDollarSign,
-  Box,
+  Blocks,
   AlertTriangle,
   Eye,
   EyeOff,
-  Terminal,
+  TerminalSquare,
   Layers,
   Search,
   MoreHorizontal,
-  FileText,
+  ReceiptText,
   SlidersHorizontal,
+  Gauge,
+  Tag,
   Info,
   AudioLines,
 } from 'lucide-react'
 import { PicturaIcon } from '@/components/pictura/pictura-logo'
 import { DeveloperActivityCard } from '@/components/pictura/developer-activity-card'
+import { QuickstartCodeBlock } from '@/components/pictura/quickstart-code-block'
 import {
   CreateApiKeyModal,
   type CreateKeyFormState,
@@ -128,7 +131,7 @@ const PLATFORM_UPDATES = [
     title: 'Pictura pi-1.5 Turbo & REST API v1',
     description:
       'Use pi-1.5-turbo for studio photorealism, fast 1024px–2048px generation, and deterministic style control.',
-    icon: Box,
+    icon: Blocks,
   },
   {
     id: 'picturasound-v1',
@@ -400,6 +403,27 @@ export default function DeveloperDashboard() {
       const headers: HeadersInit = {}
       if (localToken) {
         headers['Authorization'] = `Bearer ${localToken}`
+      }
+
+      // Pre-check session cleanly (returns 200) so unauthenticated preview mode avoids 401 console errors
+      const sessionRes = await fetch('/api/developers/auth/session', {
+        credentials: 'include',
+        headers,
+      })
+      const sessionData = await sessionRes.json().catch(() => ({ authenticated: false }))
+
+      if (!sessionData?.authenticated) {
+        if (localToken) {
+          localStorage.removeItem('pictura_session')
+          localStorage.removeItem('pictura_developer')
+        }
+        setIsPreviewMode(true)
+        setDeveloper(SANDBOX_DEVELOPER)
+        const savedOrg = localStorage.getItem('pictura_selected_org')
+        if (savedOrg) {
+          setActiveOrgId(savedOrg)
+        }
+        return
       }
 
       const res = await fetch('/api/developers/dashboard', {
@@ -783,7 +807,7 @@ export default function DeveloperDashboard() {
     tag?: string
   }> = [
     { id: 'home', label: 'Home', icon: Home },
-    { id: 'api-keys', label: 'API Keys', icon: Key },
+    { id: 'api-keys', label: 'API Keys', icon: KeyRound },
     { id: 'usage', label: 'Usage', icon: Activity },
     { id: 'billing', label: 'Billing', icon: CreditCard },
     { id: 'settings', label: 'Settings', icon: Settings },
@@ -795,7 +819,7 @@ export default function DeveloperDashboard() {
       <div className="min-h-screen bg-background flex flex-col">
         <header className="border-b border-border/60 bg-background">
           <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-5">
-            <Link href="/" className="inline-flex items-center gap-2.5 text-foreground">
+            <Link href="/" prefetch={false} className="inline-flex items-center gap-2.5 text-foreground">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                 <PicturaIcon size={15} />
               </span>
@@ -880,6 +904,7 @@ export default function DeveloperDashboard() {
 
             <Link
               href="/developers/login"
+              prefetch={false}
               className="flex h-11 w-full items-center justify-center rounded-full border border-border bg-card text-sm font-medium text-foreground transition-colors hover:bg-secondary/60"
             >
               Use another account
@@ -1070,7 +1095,7 @@ export default function DeveloperDashboard() {
                       : 'text-foreground/80 hover:bg-secondary/50'
                   }`}
                 >
-                  <item.icon className="h-4 w-4 text-foreground/80" />
+                  <item.icon className="h-4 w-4 text-foreground/80" strokeWidth={1.75} />
                   <span>{item.label}</span>
                 </button>
               )
@@ -1078,11 +1103,12 @@ export default function DeveloperDashboard() {
 
             <Link
               href="/developers/playground"
+              prefetch={false}
               onClick={() => setSidebarOpen(false)}
               className="w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm text-foreground/80 hover:bg-secondary/50 transition-colors"
             >
               <span className="flex items-center gap-3">
-                <Terminal className="h-4 w-4 text-foreground/80" />
+                <TerminalSquare className="h-4 w-4 text-foreground/80" strokeWidth={1.75} />
                 <span>Playground</span>
               </span>
               <span className="rounded-md bg-primary/12 px-2 py-0.5 text-[11px] font-medium text-primary">
@@ -1100,7 +1126,7 @@ export default function DeveloperDashboard() {
                     aria-label="Dismiss credits prompt"
                     className="text-muted-foreground hover:text-foreground"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-3.5 w-3.5" strokeWidth={1.75} />
                   </button>
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -1112,7 +1138,7 @@ export default function DeveloperDashboard() {
                     setActiveTab('billing')
                     setSidebarOpen(false)
                   }}
-                  className="mt-3 inline-flex items-center justify-center rounded-full bg-foreground px-4 py-1.5 text-xs font-medium text-background transition-opacity hover:opacity-90"
+                  className="mt-3 inline-flex h-8 w-fit items-center justify-center rounded-lg bg-foreground px-3.5 text-xs font-medium text-background transition-opacity hover:opacity-90"
                 >
                   Go to Billing
                 </button>
@@ -1122,26 +1148,29 @@ export default function DeveloperDashboard() {
             <div className="mt-4 border-t border-border pt-3 space-y-1">
               <Link
                 href="/api-docs"
+                prefetch={false}
                 onClick={() => setSidebarOpen(false)}
                 className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-foreground/80 hover:bg-secondary/50 transition-colors"
               >
-                <BookOpen className="h-4 w-4" />
+                <BookOpenText className="h-4 w-4" strokeWidth={1.75} />
                 <span>Developer Docs</span>
               </Link>
               <Link
                 href="/api-docs#quick-start"
+                prefetch={false}
                 onClick={() => setSidebarOpen(false)}
                 className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-foreground/80 hover:bg-secondary/50 transition-colors"
               >
-                <Code2 className="h-4 w-4" />
+                <Code2 className="h-4 w-4" strokeWidth={1.75} />
                 <span>Cookbook</span>
               </Link>
               <Link
                 href="/models"
+                prefetch={false}
                 onClick={() => setSidebarOpen(false)}
                 className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-foreground/80 hover:bg-secondary/50 transition-colors"
               >
-                <Layers className="h-4 w-4" />
+                <Layers className="h-4 w-4" strokeWidth={1.75} />
                 <span>Models</span>
               </Link>
             </div>
@@ -1150,8 +1179,9 @@ export default function DeveloperDashboard() {
           <div className="border-t border-border bg-card p-4 space-y-3">
             <Link
               href="/developers/playground"
+              prefetch={false}
               onClick={() => setSidebarOpen(false)}
-              className="flex h-10 w-full items-center justify-center rounded-xl bg-foreground text-sm font-medium text-background transition-opacity hover:opacity-90"
+              className="flex h-9 w-full items-center justify-center rounded-lg bg-foreground text-[13px] font-medium text-background transition-opacity hover:opacity-90"
             >
               Start building
             </Link>
@@ -1235,7 +1265,7 @@ export default function DeveloperDashboard() {
                       : 'text-muted-foreground hover:bg-secondary/50 hover:text-foreground'
                   }`}
                 >
-                  <item.icon className="h-4 w-4 flex-shrink-0" />
+                  <item.icon className="h-4 w-4 flex-shrink-0" strokeWidth={1.75} />
                   <span>{item.label}</span>
                 </button>
               )
@@ -1243,10 +1273,11 @@ export default function DeveloperDashboard() {
 
             <Link
               href="/developers/playground"
+              prefetch={false}
               className="w-full flex items-center justify-between rounded-xl px-3 py-2 text-sm text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors"
             >
               <span className="flex items-center gap-3">
-                <Terminal className="h-4 w-4 flex-shrink-0" />
+                <TerminalSquare className="h-4 w-4 flex-shrink-0" strokeWidth={1.75} />
                 <span>Playground</span>
               </span>
               <span className="rounded-md bg-primary/12 px-1.5 py-0.5 text-[10px] font-medium text-primary">
@@ -1264,7 +1295,7 @@ export default function DeveloperDashboard() {
                     aria-label="Dismiss credits prompt"
                     className="text-muted-foreground hover:text-foreground"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-3.5 w-3.5" strokeWidth={1.75} />
                   </button>
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -1273,7 +1304,7 @@ export default function DeveloperDashboard() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('billing')}
-                  className="mt-3 inline-flex items-center justify-center rounded-full bg-foreground px-3.5 py-1.5 text-xs font-medium text-background transition-opacity hover:opacity-90"
+                  className="mt-3 inline-flex h-8 w-fit items-center justify-center rounded-lg bg-foreground px-3.5 text-xs font-medium text-background transition-opacity hover:opacity-90"
                 >
                   Go to Billing
                 </button>
@@ -1283,20 +1314,23 @@ export default function DeveloperDashboard() {
             <div className="pt-4 mt-4 border-t border-border space-y-1">
               <Link
                 href="/api-docs"
+                prefetch={false}
                 className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors"
               >
-                <BookOpen className="h-4 w-4 flex-shrink-0" />
+                <BookOpenText className="h-4 w-4 flex-shrink-0" strokeWidth={1.75} />
                 <span>Developer Docs</span>
               </Link>
               <Link
                 href="/models"
+                prefetch={false}
                 className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors"
               >
-                <Layers className="h-4 w-4 flex-shrink-0" />
+                <Layers className="h-4 w-4 flex-shrink-0" strokeWidth={1.75} />
                 <span>Models</span>
               </Link>
               <Link
                 href="/"
+                prefetch={false}
                 className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors"
               >
                 <PicturaIcon size={15} className="text-primary flex-shrink-0" />
@@ -1309,7 +1343,8 @@ export default function DeveloperDashboard() {
           <div className="border-t border-border p-3 space-y-2.5">
             <Link
               href="/developers/playground"
-              className="flex h-9 w-full items-center justify-center rounded-xl bg-foreground text-xs font-semibold text-background transition-opacity hover:opacity-90"
+              prefetch={false}
+              className="flex h-9 w-full items-center justify-center rounded-lg bg-foreground text-xs font-semibold text-background transition-opacity hover:opacity-90"
             >
               Start building
             </Link>
@@ -1344,6 +1379,7 @@ export default function DeveloperDashboard() {
                 <div className="flex items-center gap-2">
                   <Link
                     href="/developers/login"
+                    prefetch={false}
                     className="font-medium text-primary hover:underline whitespace-nowrap"
                   >
                     Sign in
@@ -1351,6 +1387,7 @@ export default function DeveloperDashboard() {
                   <span aria-hidden="true" className="text-border">·</span>
                   <Link
                     href="/developers/signup"
+                    prefetch={false}
                     className="font-medium text-foreground hover:underline whitespace-nowrap"
                   >
                     Create account
@@ -1410,7 +1447,7 @@ export default function DeveloperDashboard() {
                         >
                           <div className="flex items-center gap-3.5">
                             <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-secondary text-foreground">
-                              <Key className="h-4 w-4" />
+                              <KeyRound className="h-4 w-4" strokeWidth={1.75} />
                             </span>
                             <span className="text-sm font-medium text-foreground">
                               1. Create an API key
@@ -1429,11 +1466,12 @@ export default function DeveloperDashboard() {
 
                         <Link
                           href="/developers/playground"
+                          prefetch={false}
                           className="w-full flex items-center justify-between gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-secondary/50"
                         >
                           <div className="flex items-center gap-3.5">
                             <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-secondary text-foreground">
-                              <Box className="h-4 w-4" />
+                              <Blocks className="h-4 w-4" strokeWidth={1.75} />
                             </span>
                             <span className="text-sm font-medium text-foreground">
                               2. Test models
@@ -1479,6 +1517,7 @@ export default function DeveloperDashboard() {
                       <div className="mt-5 grid gap-3 sm:grid-cols-2">
                         <Link
                           href="/api-docs"
+                          prefetch={false}
                           className="group rounded-xl border border-border bg-background p-4 transition-colors hover:border-primary/40"
                         >
                           <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
@@ -1492,6 +1531,7 @@ export default function DeveloperDashboard() {
 
                         <Link
                           href="/developers/playground"
+                          prefetch={false}
                           className="group rounded-xl border border-border bg-background p-4 transition-colors hover:border-primary/40"
                         >
                           <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
@@ -1548,6 +1588,26 @@ export default function DeveloperDashboard() {
                   />
                 </section>
 
+                {/* Next.js Quickstart Snippet */}
+                <section aria-label="Next.js quickstart">
+                  <div className="flex items-center justify-between gap-3 mb-3.5">
+                    <div>
+                      <h2 className="text-lg font-semibold text-foreground">Quickstart in Next.js</h2>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Call Pictura from a Next.js App Router API route or server action
+                      </p>
+                    </div>
+                    <Link
+                      href="/api-docs"
+                      prefetch={false}
+                      className="text-xs font-medium text-primary hover:underline whitespace-nowrap"
+                    >
+                      Full docs
+                    </Link>
+                  </div>
+                  <QuickstartCodeBlock compact defaultLang="nextjs" />
+                </section>
+
                 {/* Updates Timeline (Screenshot 6) */}
                 <section aria-label="Platform updates">
                   <h2 className="text-lg font-semibold text-foreground mb-4">Updates</h2>
@@ -1579,6 +1639,7 @@ export default function DeveloperDashboard() {
                     </h2>
                     <Link
                       href="/models"
+                      prefetch={false}
                       className="text-xs font-medium text-primary hover:underline"
                     >
                       View all models
@@ -1590,6 +1651,7 @@ export default function DeveloperDashboard() {
                       <Link
                         key={model.id}
                         href={`/developers/playground?model=${encodeURIComponent(model.id)}`}
+                        prefetch={false}
                         className={`group rounded-2xl border p-5 transition-colors ${
                           model.featured
                             ? 'md:col-span-2 border-[#2D2520] bg-[#1E1916] text-[#FAF8F5] hover:border-primary/60'
@@ -1665,6 +1727,7 @@ export default function DeveloperDashboard() {
                         </button>
                         <Link
                           href="/api-docs"
+                          prefetch={false}
                           onClick={() => setShowKeyActionsMenu(false)}
                           className="block w-full px-3.5 py-2 text-left text-xs text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
                         >
@@ -1737,7 +1800,7 @@ export default function DeveloperDashboard() {
                       >
                         <div className="flex items-start gap-3 min-w-0">
                           <span className="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-border bg-secondary/70 text-foreground">
-                            <Key className="h-4 w-4" />
+                            <KeyRound className="h-4 w-4" strokeWidth={1.75} />
                           </span>
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
@@ -1910,7 +1973,7 @@ export default function DeveloperDashboard() {
                           className="flex items-center justify-between px-5 py-3.5 text-sm"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <Key className="h-4 w-4 text-primary flex-shrink-0" />
+                            <KeyRound className="h-4 w-4 text-primary flex-shrink-0" strokeWidth={1.75} />
                             <span className="font-medium text-foreground truncate">{key.name}</span>
                           </div>
                           <span className="text-xs text-muted-foreground tabular-nums">
@@ -2035,26 +2098,26 @@ export default function DeveloperDashboard() {
                         </p>
                       </div>
 
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 pt-1">
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
                         <button
                           type="button"
                           onClick={() => setShowPricingModal(true)}
-                          className="inline-flex h-10 items-center justify-center rounded-xl bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 sm:w-auto w-full max-w-[240px]"
+                          className="inline-flex h-9 w-fit items-center justify-center rounded-lg bg-foreground px-4 text-[13px] font-medium text-background transition-opacity hover:opacity-90"
                         >
                           Add payment details
                         </button>
                         <button
                           type="button"
                           onClick={() => setActiveTab('usage')}
-                          className="inline-flex h-10 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary/60 sm:w-auto w-full max-w-[240px]"
+                          className="inline-flex h-9 w-fit items-center justify-center rounded-lg border border-border bg-card px-4 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary/60"
                         >
                           View usage and spend
                         </button>
                       </div>
                     </div>
 
-                    {/* 5 Icon-List Billing Settings Rows (Exact Screenshot 8 Layout) */}
-                    <div className="space-y-3 border-t border-border pt-6">
+                    {/* 5 Icon-List Billing Settings Rows */}
+                    <div className="space-y-2.5 border-t border-border pt-6">
                       {[
                         {
                           id: 'payment-methods',
@@ -2065,28 +2128,28 @@ export default function DeveloperDashboard() {
                         },
                         {
                           id: 'billing-history',
-                          icon: FileText,
+                          icon: ReceiptText,
                           title: 'Billing history',
                           description: 'View past and current invoices',
                           onClick: () => setBillingSubTab('billing-history'),
                         },
                         {
                           id: 'preferences',
-                          icon: Settings,
+                          icon: SlidersHorizontal,
                           title: 'Preferences',
                           description: 'Manage billing information',
                           onClick: () => setActiveTab('settings'),
                         },
                         {
                           id: 'usage-limits',
-                          icon: SlidersHorizontal,
+                          icon: Gauge,
                           title: 'Usage limits',
                           description: `Set monthly spend limits (Current: ${formatCurrency(monthlySpendLimit)}/mo)`,
                           onClick: () => setShowUsageLimitsEditor((prev) => !prev),
                         },
                         {
                           id: 'pricing',
-                          icon: BarChart3,
+                          icon: Tag,
                           title: 'Pricing',
                           description: 'View credit bundles, pricing, and FAQs',
                           onClick: () => setShowPricingModal(true),
@@ -2096,11 +2159,11 @@ export default function DeveloperDashboard() {
                           key={row.id}
                           type="button"
                           onClick={row.onClick}
-                          className="w-full flex items-center justify-between gap-4 rounded-2xl p-2 -mx-2 text-left transition-colors hover:bg-secondary/50"
+                          className="w-full flex items-center justify-between gap-3.5 rounded-xl p-2 -mx-2 text-left transition-colors hover:bg-secondary/50"
                         >
-                          <div className="flex items-center gap-4 min-w-0">
-                            <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl border border-border bg-card text-foreground">
-                              <row.icon className="h-5 w-5" />
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-border bg-card text-foreground">
+                              <row.icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
                             </span>
                             <div className="min-w-0">
                               <p className="text-sm font-semibold text-foreground">{row.title}</p>
@@ -2109,7 +2172,7 @@ export default function DeveloperDashboard() {
                               </p>
                             </div>
                           </div>
-                          <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                          <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" strokeWidth={1.75} />
                         </button>
                       ))}
                     </div>
@@ -2175,18 +2238,18 @@ export default function DeveloperDashboard() {
                         </p>
                       </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                    <div className="flex flex-wrap items-center gap-2 pt-2">
                       <button
                         type="button"
                         onClick={() => setShowPricingModal(true)}
-                        className="inline-flex h-10 items-center justify-center rounded-xl bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90"
+                        className="inline-flex h-9 w-fit items-center justify-center rounded-lg bg-foreground px-4 text-[13px] font-medium text-background transition-opacity hover:opacity-90"
                       >
                         Add payment details
                       </button>
                       <button
                         type="button"
                         onClick={() => setBillingSubTab('overview')}
-                        className="inline-flex h-10 items-center justify-center rounded-xl border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-secondary/60"
+                        className="inline-flex h-9 w-fit items-center justify-center rounded-lg border border-border bg-background px-4 text-[13px] font-medium text-foreground hover:bg-secondary/60"
                       >
                         Back to Overview
                       </button>
@@ -2668,67 +2731,76 @@ export default function DeveloperDashboard() {
             })}
           </div>
 
-          <div className="border-t border-border p-4 space-y-2.5">
-            <Button
-              onClick={async () => {
-                if (!selectedPlan || !developer) return
-                if (isPreviewMode) {
-                  toast.info('Sign in to purchase live API credits via Paystack.')
-                  window.location.href = '/developers/login'
-                  return
-                }
-                setProcessingPayment(true)
-                try {
-                  const res = await fetch('/api/paystack/initialize', {
-                    method: 'POST',
-                    headers: {
-                      'Content-Type': 'application/json',
-                      Authorization: `Bearer ${localStorage.getItem('pictura_session')}`,
-                    },
-                    credentials: 'include',
-                    body: JSON.stringify({
-                      amount: selectedPlan.price,
-                      credits: selectedPlan.credits,
-                      planName: selectedPlan.name,
-                      email: developer.email,
-                      name: developer.name,
-                    }),
-                  })
-                  const data = await res.json()
-                  if (data.success && data.authorizationUrl) {
-                    localStorage.setItem('pictura_pending_payment_url', data.authorizationUrl)
-                    setPendingPaymentUrl(data.authorizationUrl)
-                    window.location.href = data.authorizationUrl
-                  } else {
-                    toast.error(data.error || 'Payment initialization failed')
-                  }
-                } catch {
-                  toast.error('Payment initialization failed')
-                } finally {
-                  setProcessingPayment(false)
-                }
-              }}
-              disabled={!selectedPlan || processingPayment}
-              className="w-full h-10 rounded-full bg-primary text-primary-foreground hover:opacity-90 text-sm font-medium"
-            >
-              {processingPayment ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Processing...
-                </>
-              ) : selectedPlan ? (
-                <>
-                  <Lock className="h-3.5 w-3.5 mr-2" />
-                  Pay {CURRENCY_SYMBOLS[developer.currency] || '₦'}
-                  {selectedPlan.price.toLocaleString()}
-                </>
-              ) : (
-                'Select a credit bundle'
-              )}
-            </Button>
-            <p className="text-[11px] text-center text-muted-foreground">
+          <div className="border-t border-border px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-[11px] text-muted-foreground">
               Secure checkout powered by Paystack
             </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowPricingModal(false)}
+                className="inline-flex h-9 items-center justify-center rounded-lg border border-border bg-background px-3.5 text-[13px] font-medium text-foreground hover:bg-secondary/60 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!selectedPlan || !developer) return
+                  if (isPreviewMode) {
+                    toast.info('Sign in to purchase live API credits via Paystack.')
+                    window.location.href = '/developers/login'
+                    return
+                  }
+                  setProcessingPayment(true)
+                  try {
+                    const res = await fetch('/api/paystack/initialize', {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${localStorage.getItem('pictura_session')}`,
+                      },
+                      credentials: 'include',
+                      body: JSON.stringify({
+                        amount: selectedPlan.price,
+                        planName: selectedPlan.name,
+                        email: developer.email,
+                        name: developer.name,
+                      }),
+                    })
+                    const data = await res.json()
+                    if (data.success && data.authorizationUrl) {
+                      localStorage.setItem('pictura_pending_payment_url', data.authorizationUrl)
+                      setPendingPaymentUrl(data.authorizationUrl)
+                      window.location.href = data.authorizationUrl
+                    } else {
+                      toast.error(data.error || 'Payment initialization failed')
+                    }
+                  } catch {
+                    toast.error('Payment initialization failed')
+                  } finally {
+                    setProcessingPayment(false)
+                  }
+                }}
+                disabled={!selectedPlan || processingPayment}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-foreground px-4 text-[13px] font-medium text-background hover:opacity-90 transition-opacity disabled:opacity-50"
+              >
+                {processingPayment ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Processing...
+                  </>
+                ) : selectedPlan ? (
+                  <>
+                    <Lock className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    Continue ({CURRENCY_SYMBOLS[developer.currency] || '₦'}
+                    {selectedPlan.price.toLocaleString()})
+                  </>
+                ) : (
+                  'Select a bundle'
+                )}
+              </button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

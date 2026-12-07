@@ -8,6 +8,7 @@ import { ArrowRight, Copy, Check, ExternalLink, Loader2 } from 'lucide-react'
 import { Navbar } from '@/components/pictura/navbar'
 import { Footer } from '@/components/pictura/footer'
 import { PicturaIcon } from '@/components/pictura/pictura-logo'
+import { SmartCaptcha } from '@/components/pictura/smart-captcha'
 import { toast } from 'sonner'
 
 export default function CaptchaSignupPage() {
@@ -54,6 +55,8 @@ export default function CaptchaSignupPage() {
     siteName: '',
     domain: ''
   })
+  const [captchaToken, setCaptchaToken] = useState('')
+  const [captchaKey, setCaptchaKey] = useState(0)
 
   const handlePicturaSignup = () => {
     // First check if user already has an account via verify flow
@@ -67,6 +70,10 @@ export default function CaptchaSignupPage() {
       toast.error('Please fill in all fields')
       return
     }
+    if (!captchaToken) {
+      toast.error('Please complete the security verification')
+      return
+    }
     
     setLoading(true)
     
@@ -74,7 +81,8 @@ export default function CaptchaSignupPage() {
       const res = await fetch('/api/captcha/create-site', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        credentials: 'include',
+        body: JSON.stringify({ ...formData, captchaToken })
       })
       
       const data = await res.json()
@@ -86,9 +94,13 @@ export default function CaptchaSignupPage() {
         toast.success('Site keys generated!')
       } else {
         toast.error(data.error || 'Failed to create site')
+        setCaptchaToken('')
+        setCaptchaKey((k) => k + 1)
       }
     } catch {
       toast.error('Something went wrong')
+      setCaptchaToken('')
+      setCaptchaKey((k) => k + 1)
     } finally {
       setLoading(false)
     }
@@ -237,9 +249,17 @@ export default function CaptchaSignupPage() {
                   <p className="mt-1 text-xs text-muted-foreground">Your keys will only work on this domain</p>
                 </div>
                 
+                <div className="pt-1">
+                  <SmartCaptcha
+                    key={captchaKey}
+                    onVerify={(token) => setCaptchaToken(token)}
+                    isCompact
+                  />
+                </div>
+
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || !captchaToken}
                   className="w-full h-11 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
                 >
                   {loading ? 'Creating...' : 'Generate Site Keys'}

@@ -1,14 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
+import { requireDeveloperSession } from '@/lib/developer-auth'
 
 export async function POST(request: NextRequest) {
   try {
-    const cookieStore = await cookies()
-    const developerCookie = cookieStore.get('developer_session')
-    
-    if (!developerCookie) {
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
-    }
+    const session = await requireDeveloperSession(request)
+    if (!session.ok) return session.response
 
     const { prompt, model } = await request.json()
 
@@ -16,8 +12,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Prompt and model are required' }, { status: 400 })
     }
 
-    // Call the internal generation API with specific model
-    const response = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/generate/text-to-image`, {
+    const origin = new URL(request.url).origin
+    const response = await fetch(`${origin}/api/generate/text-to-image`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -26,19 +22,18 @@ export async function POST(request: NextRequest) {
         width: 1024,
         height: 1024,
         internal: true,
-        developerId: developerCookie.value,
-        forceProvider: model // Use this to force a specific provider for comparison
-      })
+        developerId: session.developerId,
+        forceProvider: model,
+      }),
     })
 
     if (!response.ok) {
-      const error = await response.json()
+      const error = await response.json().catch(() => ({}))
       return NextResponse.json({ error: error.error || 'Generation failed' }, { status: 500 })
     }
 
     const data = await response.json()
     return NextResponse.json({ url: data.url })
-
   } catch (error) {
     console.error('Compare error:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
