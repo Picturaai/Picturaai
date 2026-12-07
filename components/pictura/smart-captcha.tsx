@@ -617,367 +617,340 @@ export function SmartCaptcha({ onVerify, siteKey = 'demo', isCompact = false }: 
   return (
     <div
       data-testid="smart-captcha"
-      className={`w-full ${isCompact ? 'max-w-[290px]' : 'max-w-sm'}`}
+      className={`w-full ${isCompact ? 'max-w-[304px]' : 'max-w-[384px]'}`}
     >
-      <div className="overflow-hidden rounded-2xl border border-border bg-card">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <PicturaIcon size={22} />
-            <span className="text-sm font-semibold">
-              <span className="text-primary">Pictura</span>
-              <span className="text-foreground">CAPTCHA</span>
-            </span>
-          </div>
-          <span className="font-mono text-[10px] font-medium text-muted-foreground">Privacy-first</span>
-        </div>
-
-        {/* Content */}
-        <div className="p-4">
-          <AnimatePresence mode="wait">
-            {/* Idle */}
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        {/* Primary Compact Bar (Original Single-Row PicturaCAPTCHA Design) */}
+        <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+          {/* Left: Checkbox / Status */}
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             {status === 'idle' && (
-              <motion.div
-                key="idle"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex items-center justify-between gap-3"
+              <button
+                type="button"
+                onClick={startChallenge}
+                className="group flex flex-1 items-center gap-3 text-left focus:outline-none"
               >
-                <button
-                  type="button"
-                  onClick={startChallenge}
-                  className="flex flex-1 items-center gap-3 rounded-xl py-1 text-left transition-colors hover:text-primary"
-                >
-                  <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md border-2 border-border bg-background transition-colors hover:border-primary" />
-                  <span className="text-sm font-medium text-foreground">I am human</span>
-                </button>
-              </motion.div>
+                <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-[5px] border-2 border-border bg-background transition-colors group-hover:border-primary" />
+                <span className="text-[13px] font-medium text-foreground">
+                  I am human
+                </span>
+              </button>
             )}
 
-            {/* Analyzing */}
-            {status === 'analyzing' && (
-              <motion.div
-                key="analyzing"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex items-center gap-3 py-1"
-              >
-                <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                <span className="text-sm text-muted-foreground">Preparing verification...</span>
-              </motion.div>
+            {(status === 'analyzing' || status === 'verifying') && (
+              <div className="flex items-center gap-3">
+                <Loader2 className="h-5 w-5 flex-shrink-0 animate-spin text-primary" />
+                <span className="text-[13px] text-muted-foreground">
+                  {status === 'analyzing' ? 'Checking...' : 'Verifying...'}
+                </span>
+              </div>
             )}
 
-            {/* Show Correct Answer */}
-            {status === 'showAnswer' && (
-              <motion.div
-                key="showAnswer"
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                className="py-2 text-center"
-              >
-                <div className="mb-2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-                  <AlertCircle className="h-5 w-5" />
-                </div>
-                <p className="text-sm font-medium text-foreground">Try another one</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Correct answer: <span className="font-semibold text-primary">{lastCorrectAnswer}</span>
-                </p>
-              </motion.div>
+            {(status === 'challenge' || status === 'showAnswer') && (
+              <div className="flex items-center gap-3">
+                <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-[5px] border-2 border-primary bg-primary/10">
+                  <span className="h-2 w-2 rounded-full bg-primary" />
+                </span>
+                <span className="text-[13px] font-medium text-foreground">
+                  Complete verification
+                </span>
+              </div>
             )}
 
-            {/* Challenge */}
-            {status === 'challenge' && challenge && (
-              <motion.div
-                key="challenge"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                className="space-y-3"
-              >
-                {requiredSteps > 1 && (
-                  <div className="flex items-center gap-3">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-secondary">
-                      <div
-                        className="h-full rounded-full bg-primary transition-all duration-300"
-                        style={{ width: `${((currentStep - 1) / requiredSteps) * 100}%` }}
-                      />
-                    </div>
-                    <span className="font-mono text-[10px] font-medium text-muted-foreground tabular-nums">
-                      {currentStep}/{requiredSteps}
-                    </span>
-                  </div>
-                )}
-
-                {/* Question + Refresh */}
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-medium text-foreground">{challenge.question}</p>
-                  <button
-                    type="button"
-                    onClick={() => loadNewChallenge(challenge.type)}
-                    aria-label="Load a different challenge"
-                    className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-
-                {/* Multiple choice options */}
-                {challenge.options && (
-                  <div className="grid grid-cols-2 gap-2">
-                    {challenge.options.map((opt) => (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => checkAnswer(opt)}
-                        className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-primary hover:bg-primary/5"
-                      >
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {/* Image selection */}
-                {challenge.type === 'image' && challenge.images && (
-                  <div className="space-y-2">
-                    <div className="grid grid-cols-3 gap-2">
-                      {challenge.images.map((img) => {
-                        const IconComponent = img.icon
-                        const active = selectedImages.includes(img.id)
-                        return (
-                          <button
-                            key={img.id}
-                            type="button"
-                            onClick={() => toggleImage(img.id)}
-                            aria-label={img.label}
-                            aria-pressed={active}
-                            className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-xl border transition-colors ${
-                              active
-                                ? 'border-primary bg-primary/10 text-primary'
-                                : 'border-border bg-background text-foreground hover:border-primary/40'
-                            }`}
-                          >
-                            <IconComponent className="h-5 w-5" />
-                            <span className="text-[10px] font-medium opacity-75">{img.label}</span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                    <p className="text-center font-mono text-[11px] text-muted-foreground tabular-nums">
-                      Selected {selectedImages.length} / {challenge.targetCount}
-                    </p>
-                  </div>
-                )}
-
-                {/* Typing */}
-                {challenge.type === 'typing' && (
-                  <div className="space-y-3">
-                    <div className="relative flex h-12 items-center justify-center overflow-hidden rounded-xl border border-border bg-secondary/50">
-                      <span
-                        className="relative font-mono text-lg font-bold tracking-[0.35em] text-foreground select-none"
-                        style={{ fontStyle: 'italic' }}
-                      >
-                        {challenge.distortedText}
-                      </span>
-                    </div>
-                    <input
-                      type="text"
-                      value={userAnswer}
-                      onChange={(e) => setUserAnswer(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
-                      placeholder="Type 5 characters"
-                      maxLength={challenge.answer.length}
-                      aria-label="Type the verification characters"
-                      autoComplete="off"
-                      className="h-10 w-full rounded-xl border border-border bg-background px-3 font-mono text-sm uppercase tracking-widest text-foreground outline-none focus:border-primary"
-                    />
-                  </div>
-                )}
-
-                {/* Slider */}
-                {challenge.type === 'slider' && (
-                  <div className="space-y-3">
-                    <input
-                      type="range"
-                      min="0"
-                      max="100"
-                      value={sliderValue}
-                      aria-label={challenge.question}
-                      onChange={(e) => setSliderValue(parseInt(e.target.value, 10))}
-                      className="h-2 w-full cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
-                    />
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span className="font-mono tabular-nums">Value: {sliderValue}</span>
-                      <button
-                        type="button"
-                        onClick={() => checkAnswer()}
-                        className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-                      >
-                        Confirm
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Puzzle 1-9 */}
-                {challenge.type === 'puzzle' && challenge.puzzlePieces && (
-                  <div className="space-y-2">
-                    <div className="grid grid-cols-3 gap-2">
-                      {challenge.puzzlePieces.map((num) => {
-                        const isSelected = puzzleSequence.includes(num)
-                        const isNext = num === puzzleSequence.length + 1
-                        return (
-                          <button
-                            key={num}
-                            type="button"
-                            onClick={() => handlePuzzleTap(num)}
-                            disabled={isSelected}
-                            className={`flex aspect-square items-center justify-center rounded-xl border text-base font-bold transition-colors ${
-                              isSelected
-                                ? 'border-primary bg-primary text-primary-foreground'
-                                : isNext
-                                  ? 'border-primary/60 bg-primary/10 text-primary'
-                                  : 'border-border bg-background text-foreground hover:border-primary/40'
-                            }`}
-                          >
-                            {num}
-                          </button>
-                        )
-                      })}
-                    </div>
-                    <p className="text-center font-mono text-[11px] text-muted-foreground tabular-nums">
-                      Progress: {puzzleSequence.length} / 9
-                    </p>
-                  </div>
-                )}
-
-                {/* Press & Hold */}
-                {challenge.type === 'biometric' && (
-                  <div className="space-y-3 py-1 text-center">
-                    <button
-                      type="button"
-                      onPointerDown={startHold}
-                      onPointerUp={endHold}
-                      onPointerCancel={endHold}
-                      onPointerLeave={endHold}
-                      style={{ touchAction: 'none' }}
-                      className={`relative mx-auto flex h-24 w-24 select-none items-center justify-center rounded-full border-2 transition-colors ${
-                        isHolding
-                          ? 'border-primary bg-primary/10'
-                          : 'border-border bg-background hover:border-primary/60'
-                      }`}
-                    >
-                      <svg className="pointer-events-none absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 96 96">
-                        <circle
-                          cx="48"
-                          cy="48"
-                          r="42"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                          className="text-secondary"
-                        />
-                        <circle
-                          cx="48"
-                          cy="48"
-                          r="42"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                          strokeDasharray={`${(holdProgress / 100) * 264} 264`}
-                          className="text-primary"
-                        />
-                      </svg>
-                      <div className="flex flex-col items-center">
-                        <Fingerprint className="h-6 w-6 text-primary" />
-                        <span className="mt-1 font-mono text-[10px] font-medium text-foreground tabular-nums">
-                          {isHolding ? `${holdProgress}%` : 'Hold'}
-                        </span>
-                      </div>
-                    </button>
-                    <p className="text-[11px] text-muted-foreground">
-                      Hold for 1.4 seconds until the ring completes
-                    </p>
-                  </div>
-                )}
-              </motion.div>
-            )}
-
-            {/* Verifying */}
-            {status === 'verifying' && (
-              <motion.div
-                key="verifying"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex items-center gap-3 py-1"
-              >
-                <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                <span className="text-sm text-muted-foreground">Verifying...</span>
-              </motion.div>
-            )}
-
-            {/* Verified */}
             {status === 'verified' && (
-              <motion.div
-                key="verified"
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex items-center justify-between gap-3 py-1"
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                    <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                  </span>
-                  <span className="text-sm font-semibold text-foreground">Human verified</span>
-                </div>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-[5px] bg-primary text-primary-foreground">
+                  <Check className="h-4 w-4" strokeWidth={3} />
+                </span>
+                <span className="text-[13px] font-semibold text-foreground truncate">
+                  Verified
+                </span>
                 <button
                   type="button"
                   onClick={resetWidget}
                   aria-label="Reset CAPTCHA"
-                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                  title="Reset"
+                  className="ml-1 inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
                 >
                   <RotateCcw className="h-3 w-3" />
-                  <span>Reset</span>
                 </button>
-              </motion.div>
+              </div>
             )}
 
-            {/* Cooldown */}
             {status === 'cooldown' && (
-              <motion.div
-                key="cooldown"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="py-2 text-center"
-              >
-                <AlertCircle className="mx-auto mb-2 h-6 w-6 text-destructive" />
-                <p className="text-sm font-medium text-foreground">Too many failed attempts</p>
-                <p className="mt-1 font-mono text-base font-bold text-primary tabular-nums">{cooldownTime}s</p>
-              </motion.div>
+              <div className="flex items-center gap-2.5">
+                <AlertCircle className="h-5 w-5 flex-shrink-0 text-destructive" />
+                <span className="text-xs font-medium text-destructive tabular-nums">
+                  Wait {cooldownTime}s
+                </span>
+              </div>
             )}
-          </AnimatePresence>
-        </div>
+          </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between border-t border-border px-4 py-2 text-[10px] text-muted-foreground">
-          <span>
-            Protected by <span className="font-medium text-primary">Pictura</span>
-          </span>
-          <div className="flex items-center gap-2">
-            <a href="/captcha/privacy" className="transition-colors hover:text-foreground">
-              Privacy
-            </a>
-            <span aria-hidden="true">·</span>
-            <a href="/legal" className="transition-colors hover:text-foreground">
-              Terms
-            </a>
+          {/* Right: Compact PicturaCAPTCHA Mark + Privacy · Terms */}
+          <div className="flex flex-col items-end flex-shrink-0 leading-none">
+            <div className="flex items-center gap-1.5">
+              <PicturaIcon size={16} />
+              <span className="text-[11px] font-semibold tracking-tight">
+                <span className="text-primary">Pictura</span>
+                <span className="text-foreground">CAPTCHA</span>
+              </span>
+            </div>
+            <div className="mt-1 flex items-center gap-1 text-[9px] text-muted-foreground">
+              <a href="/captcha/privacy" className="hover:text-foreground transition-colors">
+                Privacy
+              </a>
+              <span aria-hidden="true">·</span>
+              <a href="/legal" className="hover:text-foreground transition-colors">
+                Terms
+              </a>
+            </div>
           </div>
         </div>
+
+        {/* Expandable Challenge Panel */}
+        <AnimatePresence initial={false}>
+          {(status === 'challenge' || status === 'showAnswer') && (
+            <motion.div
+              key="challenge-drawer"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="overflow-hidden border-t border-border bg-background/70"
+            >
+              <div className="p-3.5">
+                {status === 'showAnswer' && (
+                  <div className="py-2 text-center">
+                    <div className="mb-1.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                      <AlertCircle className="h-4 w-4" />
+                    </div>
+                    <p className="text-xs font-medium text-foreground">Try another one</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      Correct answer:{' '}
+                      <span className="font-semibold text-primary">{lastCorrectAnswer}</span>
+                    </p>
+                  </div>
+                )}
+
+                {status === 'challenge' && challenge && (
+                  <div className="space-y-2.5">
+                    {requiredSteps > 1 && (
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-1 flex-1 overflow-hidden rounded-full bg-secondary">
+                          <div
+                            className="h-full rounded-full bg-primary transition-all duration-300"
+                            style={{ width: `${((currentStep - 1) / requiredSteps) * 100}%` }}
+                          />
+                        </div>
+                        <span className="font-mono text-[10px] font-medium text-muted-foreground tabular-nums">
+                          {currentStep}/{requiredSteps}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Question + Refresh */}
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold text-foreground">{challenge.question}</p>
+                      <button
+                        type="button"
+                        onClick={() => loadNewChallenge(challenge.type)}
+                        aria-label="Load a different challenge"
+                        className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                      >
+                        <RefreshCw className="h-3 w-3" />
+                      </button>
+                    </div>
+
+                    {/* Multiple choice options */}
+                    {challenge.options && (
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {challenge.options.map((opt) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => checkAnswer(opt)}
+                            className="rounded-lg border border-border bg-card px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:border-primary hover:bg-primary/5"
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Image selection */}
+                    {challenge.type === 'image' && challenge.images && (
+                      <div className="space-y-1.5">
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {challenge.images.map((img) => {
+                            const IconComponent = img.icon
+                            const active = selectedImages.includes(img.id)
+                            return (
+                              <button
+                                key={img.id}
+                                type="button"
+                                onClick={() => toggleImage(img.id)}
+                                aria-label={img.label}
+                                aria-pressed={active}
+                                className={`flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border transition-colors ${
+                                  active
+                                    ? 'border-primary bg-primary/10 text-primary'
+                                    : 'border-border bg-card text-foreground hover:border-primary/40'
+                                }`}
+                              >
+                                <IconComponent className="h-4 w-4" />
+                                <span className="text-[10px] font-medium opacity-75">{img.label}</span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                        <p className="text-center font-mono text-[10px] text-muted-foreground tabular-nums">
+                          Selected {selectedImages.length} / {challenge.targetCount}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Typing */}
+                    {challenge.type === 'typing' && (
+                      <div className="space-y-2">
+                        <div className="flex h-10 items-center justify-center rounded-lg border border-border bg-secondary/50">
+                          <span
+                            className="font-mono text-base font-bold tracking-[0.3em] text-foreground select-none"
+                            style={{ fontStyle: 'italic' }}
+                          >
+                            {challenge.distortedText}
+                          </span>
+                        </div>
+                        <input
+                          type="text"
+                          value={userAnswer}
+                          onChange={(e) =>
+                            setUserAnswer(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+                          }
+                          placeholder="Type 5 characters"
+                          maxLength={challenge.answer.length}
+                          aria-label="Type the verification characters"
+                          autoComplete="off"
+                          className="h-9 w-full rounded-lg border border-border bg-card px-3 font-mono text-xs uppercase tracking-widest text-foreground outline-none focus:border-primary"
+                        />
+                      </div>
+                    )}
+
+                    {/* Slider */}
+                    {challenge.type === 'slider' && (
+                      <div className="space-y-2.5">
+                        <input
+                          type="range"
+                          min="0"
+                          max="100"
+                          value={sliderValue}
+                          aria-label={challenge.question}
+                          onChange={(e) => setSliderValue(parseInt(e.target.value, 10))}
+                          className="h-2 w-full cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
+                        />
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <span className="font-mono tabular-nums">Value: {sliderValue}</span>
+                          <button
+                            type="button"
+                            onClick={() => checkAnswer()}
+                            className="rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                          >
+                            Confirm
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Puzzle 1-9 */}
+                    {challenge.type === 'puzzle' && challenge.puzzlePieces && (
+                      <div className="space-y-1.5">
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {challenge.puzzlePieces.map((num) => {
+                            const isSelected = puzzleSequence.includes(num)
+                            const isNext = num === puzzleSequence.length + 1
+                            return (
+                              <button
+                                key={num}
+                                type="button"
+                                onClick={() => handlePuzzleTap(num)}
+                                disabled={isSelected}
+                                className={`flex aspect-square items-center justify-center rounded-lg border text-sm font-bold transition-colors ${
+                                  isSelected
+                                    ? 'border-primary bg-primary text-primary-foreground'
+                                    : isNext
+                                      ? 'border-primary/60 bg-primary/10 text-primary'
+                                      : 'border-border bg-card text-foreground hover:border-primary/40'
+                                }`}
+                              >
+                                {num}
+                              </button>
+                            )
+                          })}
+                        </div>
+                        <p className="text-center font-mono text-[10px] text-muted-foreground tabular-nums">
+                          Progress: {puzzleSequence.length} / 9
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Press & Hold */}
+                    {challenge.type === 'biometric' && (
+                      <div className="space-y-2 py-1 text-center">
+                        <button
+                          type="button"
+                          onPointerDown={startHold}
+                          onPointerUp={endHold}
+                          onPointerCancel={endHold}
+                          onPointerLeave={endHold}
+                          style={{ touchAction: 'none' }}
+                          className={`relative mx-auto flex h-20 w-20 select-none items-center justify-center rounded-full border-2 transition-colors ${
+                            isHolding
+                              ? 'border-primary bg-primary/10'
+                              : 'border-border bg-card hover:border-primary/60'
+                          }`}
+                        >
+                          <svg
+                            className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
+                            viewBox="0 0 96 96"
+                          >
+                            <circle
+                              cx="48"
+                              cy="48"
+                              r="42"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="4"
+                              className="text-secondary"
+                            />
+                            <circle
+                              cx="48"
+                              cy="48"
+                              r="42"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="4"
+                              strokeDasharray={`${(holdProgress / 100) * 264} 264`}
+                              className="text-primary"
+                            />
+                          </svg>
+                          <div className="flex flex-col items-center">
+                            <Fingerprint className="h-5 w-5 text-primary" />
+                            <span className="mt-0.5 font-mono text-[10px] font-medium text-foreground tabular-nums">
+                              {isHolding ? `${holdProgress}%` : 'Hold'}
+                            </span>
+                          </div>
+                        </button>
+                        <p className="text-[11px] text-muted-foreground">
+                          Hold for 1.4s until complete
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   )

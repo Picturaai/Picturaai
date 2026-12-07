@@ -1,14 +1,12 @@
 'use client'
 
-import { Check, Copy, Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Check, ChevronsUpDown, Copy, Loader2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -65,57 +63,62 @@ export function CreateApiKeyModal({
 }: CreateApiKeyModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[460px] rounded-2xl border border-border bg-card p-6">
-        <DialogHeader className="text-left">
-          <DialogTitle className="text-xl font-semibold tracking-tight text-foreground">
+      <DialogContent className="w-[calc(100%-1.5rem)] max-w-[460px] rounded-3xl sm:rounded-2xl border border-border bg-card p-6 sm:p-7">
+        <DialogHeader className="text-left space-y-1.5">
+          <DialogTitle className="text-[22px] font-semibold tracking-tight text-foreground">
             {newlyCreatedKey ? 'Save your secret key' : 'Create new secret key'}
           </DialogTitle>
           {newlyCreatedKey && (
-            <DialogDescription className="text-xs text-muted-foreground">
-              Save this secret key somewhere safe and accessible. For security reasons, you won&apos;t be able to view it again through your Pictura account.
+            <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
+              Save this secret key somewhere safe. For security reasons, you won&apos;t be able to view it again through your Pictura account.
             </DialogDescription>
           )}
         </DialogHeader>
 
         {newlyCreatedKey ? (
-          <div className="space-y-4 pt-1">
-            <div className="rounded-xl border border-primary/35 bg-[#F6EFE4] dark:bg-primary/[0.08] p-3.5">
+          <div className="space-y-5 pt-2">
+            <div className="rounded-2xl border border-primary/30 bg-secondary/55 p-4">
               <Label className="text-xs font-medium text-primary">Secret key</Label>
               <div className="mt-2 flex items-center gap-2">
-                <code className="flex-1 rounded-lg border border-border bg-card p-2.5 font-mono text-xs break-all text-foreground">
+                <code className="flex-1 rounded-xl border border-border bg-card px-3 py-2.5 font-mono text-xs break-all text-foreground">
                   {newlyCreatedKey}
                 </code>
-                <Button
-                  size="sm"
-                  variant="outline"
+                <button
+                  type="button"
                   onClick={() => onCopyKey(newlyCreatedKey)}
-                  className="h-9 rounded-lg border-border bg-card"
+                  aria-label="Copy secret key"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-foreground hover:bg-secondary transition-colors"
                 >
-                  {copiedKey ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
-                </Button>
+                  {copiedKey ? (
+                    <Check className="h-4 w-4 text-primary" strokeWidth={1.75} />
+                  ) : (
+                    <Copy className="h-4 w-4" strokeWidth={1.75} />
+                  )}
+                </button>
               </div>
             </div>
-            <DialogFooter className="pt-1">
-              <Button
+            <div className="flex justify-end">
+              <button
+                type="button"
                 onClick={onDone}
-                className="rounded-xl bg-foreground text-background hover:opacity-90 h-10 px-5 text-sm font-medium"
+                className="inline-flex h-10 items-center justify-center rounded-xl bg-foreground px-5 text-sm font-medium text-background hover:opacity-90 transition-opacity"
               >
                 Done
-              </Button>
-            </DialogFooter>
+              </button>
+            </div>
           </div>
         ) : (
-          <div className="space-y-4 pt-1">
-            {/* Owned by segmented toggle */}
+          <div className="space-y-5 pt-2">
+            {/* Owned by segmented control */}
             <div>
-              <Label className="text-xs font-semibold text-foreground">Owned by</Label>
-              <div className="mt-2 inline-flex rounded-xl border border-border bg-secondary/70 p-1">
+              <Label className="text-sm font-semibold text-foreground">Owned by</Label>
+              <div className="mt-2 inline-flex rounded-xl bg-secondary/80 p-1">
                 <button
                   type="button"
                   onClick={() => onFormChange({ ...form, ownedBy: 'user' })}
-                  className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                  className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
                     form.ownedBy === 'user'
-                      ? 'bg-card text-foreground border border-border'
+                      ? 'bg-card text-foreground border border-border/70'
                       : 'text-muted-foreground hover:text-foreground border border-transparent'
                   }`}
                 >
@@ -124,81 +127,93 @@ export function CreateApiKeyModal({
                 <button
                   type="button"
                   onClick={() => onFormChange({ ...form, ownedBy: 'service_account' })}
-                  className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                  className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-colors ${
                     form.ownedBy === 'service_account'
-                      ? 'bg-card text-foreground border border-border'
+                      ? 'bg-card text-foreground border border-border/70'
                       : 'text-muted-foreground hover:text-foreground border border-transparent'
                   }`}
                 >
                   Service account
                 </button>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+              <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
                 {form.ownedBy === 'user'
                   ? 'This API key is tied to your user and can make requests against the selected project. If you are removed from the organization or project, this key will be disabled.'
                   : 'Service account keys belong to the project rather than an individual member, ideal for CI/CD and production servers.'}
               </p>
             </div>
 
-            {/* Name (Optional) */}
+            {/* Name Optional */}
             <div>
               <div className="flex items-center gap-1.5">
-                <Label htmlFor="secret-key-name" className="text-xs font-semibold text-foreground">
+                <Label htmlFor="secret-key-name" className="text-sm font-semibold text-foreground">
                   Name
                 </Label>
-                <span className="text-xs text-muted-foreground">Optional</span>
+                <span className="text-sm text-muted-foreground">Optional</span>
               </div>
               <Input
                 id="secret-key-name"
                 value={form.name}
                 onChange={(e) => onFormChange({ ...form, name: e.target.value })}
                 placeholder="My Test Key"
-                className="mt-1.5 h-10 rounded-xl border-border bg-background text-sm"
+                className="mt-2 h-11 rounded-xl border-border bg-background px-3.5 text-sm text-foreground placeholder:text-muted-foreground/80"
               />
             </div>
 
-            {/* Project Select */}
+            {/* Project Select with custom ChevronsUpDown */}
             <div>
-              <Label htmlFor="secret-key-project" className="text-xs font-semibold text-foreground">
+              <Label htmlFor="secret-key-project" className="text-sm font-semibold text-foreground">
                 Project
               </Label>
-              <select
-                id="secret-key-project"
-                value={form.project}
-                onChange={(e) => onFormChange({ ...form, project: e.target.value })}
-                className="mt-1.5 flex h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-              >
-                {PROJECTS.map((proj) => (
-                  <option key={proj} value={proj}>
-                    {proj}
-                  </option>
-                ))}
-              </select>
+              <div className="relative mt-2">
+                <select
+                  id="secret-key-project"
+                  value={form.project}
+                  onChange={(e) => onFormChange({ ...form, project: e.target.value })}
+                  className="appearance-none flex h-11 w-full rounded-xl border border-border bg-background pl-3.5 pr-10 text-sm text-foreground focus:border-primary focus:outline-none cursor-pointer"
+                >
+                  {PROJECTS.map((proj) => (
+                    <option key={proj} value={proj}>
+                      {proj}
+                    </option>
+                  ))}
+                </select>
+                <ChevronsUpDown
+                  className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  strokeWidth={1.75}
+                />
+              </div>
             </div>
 
-            {/* Expiration Select */}
+            {/* Expiration Select with custom ChevronsUpDown */}
             <div>
-              <Label htmlFor="secret-key-expiration" className="text-xs font-semibold text-foreground">
+              <Label htmlFor="secret-key-expiration" className="text-sm font-semibold text-foreground">
                 Expiration
               </Label>
-              <select
-                id="secret-key-expiration"
-                value={form.expiration}
-                onChange={(e) => onFormChange({ ...form, expiration: e.target.value })}
-                className="mt-1.5 flex h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-              >
-                {EXPIRATIONS.map((exp) => (
-                  <option key={exp} value={exp}>
-                    {exp}
-                  </option>
-                ))}
-              </select>
+              <div className="relative mt-2">
+                <select
+                  id="secret-key-expiration"
+                  value={form.expiration}
+                  onChange={(e) => onFormChange({ ...form, expiration: e.target.value })}
+                  className="appearance-none flex h-11 w-full rounded-xl border border-border bg-background pl-3.5 pr-10 text-sm text-foreground focus:border-primary focus:outline-none cursor-pointer"
+                >
+                  {EXPIRATIONS.map((exp) => (
+                    <option key={exp} value={exp}>
+                      {exp}
+                    </option>
+                  ))}
+                </select>
+                <ChevronsUpDown
+                  className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  strokeWidth={1.75}
+                />
+              </div>
             </div>
 
-            {/* Permissions segmented toggle */}
+            {/* Permissions segmented control */}
             <div>
-              <Label className="text-xs font-semibold text-foreground">Permissions</Label>
-              <div className="mt-2 inline-flex rounded-xl border border-border bg-secondary/70 p-1">
+              <Label className="text-sm font-semibold text-foreground">Permissions</Label>
+              <div className="mt-2 inline-flex rounded-xl bg-secondary/80 p-1">
                 {(
                   [
                     { id: 'all', label: 'All' },
@@ -210,9 +225,9 @@ export function CreateApiKeyModal({
                     key={perm.id}
                     type="button"
                     onClick={() => onFormChange({ ...form, permissions: perm.id })}
-                    className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
                       form.permissions === perm.id
-                        ? 'bg-card text-foreground border border-border'
+                        ? 'bg-card text-foreground border border-border/70'
                         : 'text-muted-foreground hover:text-foreground border border-transparent'
                     }`}
                   >
@@ -222,25 +237,24 @@ export function CreateApiKeyModal({
               </div>
             </div>
 
-            <DialogFooter className="flex flex-row justify-end gap-2 pt-2">
-              <Button
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
                 type="button"
-                variant="outline"
                 onClick={() => onOpenChange(false)}
-                className="rounded-xl border-border bg-secondary/60 text-foreground hover:bg-secondary h-10 px-4 text-sm font-medium"
+                className="inline-flex h-10 items-center justify-center rounded-xl bg-secondary px-4 text-sm font-medium text-foreground hover:bg-secondary/80 transition-colors"
               >
                 Cancel
-              </Button>
-              <Button
+              </button>
+              <button
                 type="button"
                 onClick={onSubmit}
                 disabled={creating}
-                className="rounded-xl bg-foreground text-background hover:opacity-90 h-10 px-5 text-sm font-medium"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-foreground px-5 text-sm font-medium text-background hover:opacity-90 transition-opacity disabled:opacity-50"
               >
-                {creating && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+                {creating && <Loader2 className="h-4 w-4 animate-spin" />}
                 Create secret key
-              </Button>
-            </DialogFooter>
+              </button>
+            </div>
           </div>
         )}
       </DialogContent>

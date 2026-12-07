@@ -50,6 +50,9 @@ import {
   Tag,
   Info,
   AudioLines,
+  FileText,
+  BarChart2,
+  Users,
 } from 'lucide-react'
 import { PicturaIcon } from '@/components/pictura/pictura-logo'
 import { DeveloperActivityCard } from '@/components/pictura/developer-activity-card'
@@ -813,220 +816,109 @@ export default function DeveloperDashboard() {
     { id: 'settings', label: 'Settings', icon: Settings },
   ]
 
-  // Organization Picker screen (matching Screenshot 3)
-  if (showOrgPicker) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col">
-        <header className="border-b border-border/60 bg-background">
-          <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-5">
-            <Link href="/" prefetch={false} className="inline-flex items-center gap-2.5 text-foreground">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <PicturaIcon size={15} />
-              </span>
-              <span className="text-[15px] font-semibold tracking-tight">
-                Pictura <span className="font-normal text-muted-foreground">Platform</span>
-              </span>
-            </Link>
+  const orgDropdownPanel = (
+    <div
+      role="menu"
+      aria-label="Organizations"
+      className="w-[260px] rounded-2xl border border-border bg-card p-2"
+    >
+      <p className="px-3 pt-1.5 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+        Organizations
+      </p>
+      <div className="space-y-0.5">
+        {organizations.map((org) => {
+          const isSelected = org.id === activeOrg.id
+          return (
             <button
+              key={org.id}
               type="button"
-              onClick={() => setShowOrgPicker(false)}
-              className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+              role="menuitem"
+              onClick={() => handleSelectOrg(org.id)}
+              className={`w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                isSelected
+                  ? 'bg-secondary font-semibold text-foreground'
+                  : 'text-foreground hover:bg-secondary/50'
+              }`}
             >
-              Back to Console
-            </button>
-          </div>
-        </header>
-
-        <main className="flex-1 flex items-center justify-center px-5 py-12">
-          <div className="w-full max-w-[440px]">
-            <div className="text-center">
-              <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground text-balance">
-                Choose an organization
-              </h1>
-              <p className="mt-3 text-sm text-muted-foreground">
-                Choose the API organization you want to continue with.
-              </p>
-            </div>
-
-            <div className="mt-8 overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border">
-              {organizations.map((org) => {
-                const isSelected = org.id === activeOrg.id
-                return (
-                  <button
-                    key={org.id}
-                    type="button"
-                    onClick={() => handleSelectOrg(org.id)}
-                    className="w-full flex items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-secondary/50"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <span
-                        className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-                          org.accent === 'dark'
-                            ? 'bg-foreground text-background'
-                            : 'bg-primary text-primary-foreground'
-                        }`}
-                      >
-                        {org.initial}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground truncate">
-                          {org.name}
-                          {isSelected && (
-                            <span className="ml-2 text-xs font-normal text-primary">· Current</span>
-                          )}
-                        </p>
-                        <p className="text-xs text-muted-foreground">{org.role}</p>
-                      </div>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                  </button>
-                )
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowCreateOrgModal(true)}
-              className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground text-sm font-medium text-background transition-opacity hover:opacity-90"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Create organization</span>
-            </button>
-
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-border" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase tracking-wider">
-                <span className="bg-background px-3 text-muted-foreground">OR</span>
-              </div>
-            </div>
-
-            <Link
-              href="/developers/login"
-              prefetch={false}
-              className="flex h-11 w-full items-center justify-center rounded-full border border-border bg-card text-sm font-medium text-foreground transition-colors hover:bg-secondary/60"
-            >
-              Use another account
-            </Link>
-          </div>
-        </main>
-
-        {/* Create Organization Modal accessible from Org Picker */}
-        <Dialog open={showCreateOrgModal} onOpenChange={setShowCreateOrgModal}>
-          <DialogContent className="sm:max-w-[420px] rounded-2xl border border-border bg-card p-6">
-            <DialogHeader className="text-left">
-              <DialogTitle className="text-lg font-semibold text-foreground">
-                Create organization
-              </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground">
-                Organize API keys, usage, and team workflows under a dedicated workspace.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-2">
-              <div>
-                <Label htmlFor="picker-org-name" className="text-xs font-semibold text-foreground">
-                  Organization name
-                </Label>
-                <Input
-                  id="picker-org-name"
-                  value={newOrgName}
-                  onChange={(e) => setNewOrgName(e.target.value)}
-                  placeholder="e.g., Acme Creative Studio"
-                  className="mt-1.5 h-10 rounded-xl border-border bg-background text-sm"
-                />
-              </div>
-              <div>
-                <Label htmlFor="picker-org-role" className="text-xs font-semibold text-foreground">
-                  Workspace type
-                </Label>
-                <select
-                  id="picker-org-role"
-                  value={newOrgRole}
-                  onChange={(e) => setNewOrgRole(e.target.value)}
-                  className="mt-1.5 flex h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-                >
-                  <option value="API organization">API organization</option>
-                  <option value="Studio team">Studio team</option>
-                  <option value="Production workspace">Production workspace</option>
-                  <option value="Enterprise">Enterprise</option>
-                </select>
-              </div>
-              <div>
-                <Label className="text-xs font-semibold text-foreground">Badge style</Label>
-                <div className="mt-1.5 inline-flex rounded-xl border border-border bg-secondary/70 p-1">
-                  <button
-                    type="button"
-                    onClick={() => setNewOrgAccent('dark')}
-                    className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
-                      newOrgAccent === 'dark'
-                        ? 'bg-card text-foreground border border-border'
-                        : 'text-muted-foreground border border-transparent'
-                    }`}
-                  >
-                    Espresso
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setNewOrgAccent('primary')}
-                    className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
-                      newOrgAccent === 'primary'
-                        ? 'bg-card text-foreground border border-border'
-                        : 'text-muted-foreground border border-transparent'
-                    }`}
-                  >
-                    Terracotta
-                  </button>
-                </div>
-              </div>
-            </div>
-            <DialogFooter className="flex flex-row justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setShowCreateOrgModal(false)}
-                className="rounded-xl border-border"
+              <span className="flex h-4 w-4 flex-shrink-0 items-center justify-center text-foreground">
+                {isSelected && <Check className="h-3.5 w-3.5" strokeWidth={2} />}
+              </span>
+              <span
+                className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                  org.accent === 'dark'
+                    ? 'bg-foreground text-background'
+                    : 'bg-primary text-primary-foreground'
+                }`}
               >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                onClick={handleCreateOrganization}
-                className="rounded-xl bg-foreground text-background hover:opacity-90"
-              >
-                Create organization
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+                {org.initial}
+              </span>
+              <span className="text-sm truncate">{org.name}</span>
+            </button>
+          )
+        })}
       </div>
-    )
-  }
+      <div className="mt-1.5 border-t border-border pt-1.5">
+        <button
+          type="button"
+          onClick={() => {
+            setShowOrgPicker(false)
+            setShowCreateOrgModal(true)
+          }}
+          className="w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-muted-foreground hover:bg-secondary/60 hover:text-foreground transition-colors"
+        >
+          <span className="flex h-4 w-4 flex-shrink-0 items-center justify-center" />
+          <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground">
+            <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </span>
+          <span>Create organization</span>
+        </button>
+      </div>
+    </div>
+  )
 
   return (
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
-      {/* Mobile Header matching Screenshot 1 & 5 */}
-      <header className="lg:hidden sticky top-0 z-40 flex h-14 items-center justify-between border-b border-border bg-card px-4">
+      {/* Click-outside backdrop for anchored Organizations popover */}
+      {showOrgPicker && (
         <button
           type="button"
-          onClick={() => setShowOrgPicker(true)}
-          className="inline-flex items-center gap-2.5 rounded-full py-1 pr-2 text-left transition-colors hover:bg-secondary/60"
-          aria-label="Switch organization"
-        >
-          <span
-            className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${
-              activeOrg.accent === 'dark'
-                ? 'bg-foreground text-background'
-                : 'bg-primary text-primary-foreground'
+          aria-label="Close organizations menu"
+          onClick={() => setShowOrgPicker(false)}
+          className="fixed inset-0 z-40 cursor-default bg-transparent"
+        />
+      )}
+
+      {/* Mobile Header matching Reference Screenshot 1 */}
+      <header className="lg:hidden sticky top-0 z-40 flex h-14 items-center justify-between border-b border-border/80 bg-secondary/45 px-4">
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setShowOrgPicker((prev) => !prev)}
+            aria-expanded={showOrgPicker}
+            className={`inline-flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2.5 text-left transition-colors ${
+              showOrgPicker ? 'bg-secondary' : 'hover:bg-secondary/70'
             }`}
+            aria-label="Switch organization"
           >
-            {activeOrg.initial}
-          </span>
-          <span className="text-sm font-medium text-foreground truncate max-w-[160px]">
-            {activeOrg.name}
-          </span>
-          <ChevronsUpDown className="h-3.5 w-3.5 text-muted-foreground" />
-        </button>
+            <span
+              className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${
+                activeOrg.accent === 'dark'
+                  ? 'bg-foreground text-background'
+                  : 'bg-primary text-primary-foreground'
+              }`}
+            >
+              {activeOrg.initial}
+            </span>
+            <span className="text-sm font-medium text-foreground truncate max-w-[160px]">
+              {activeOrg.name}
+            </span>
+            <ChevronsUpDown className="h-3.5 w-3.5 text-muted-foreground" strokeWidth={1.75} />
+          </button>
+
+          {showOrgPicker && (
+            <div className="absolute left-0 top-12 z-50">{orgDropdownPanel}</div>
+          )}
+        </div>
 
         {/* Minimal two-bar menu trigger matching reference */}
         <button
@@ -1119,18 +1011,18 @@ export default function DeveloperDashboard() {
             {!dismissedCreditsPromo && (
               <div className="mt-4 rounded-2xl border border-border bg-card p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm font-semibold text-foreground">Add credits</p>
+                  <p className="text-[15px] font-semibold text-foreground">Add credits</p>
                   <button
                     type="button"
                     onClick={() => setDismissedCreditsPromo(true)}
                     aria-label="Dismiss credits prompt"
                     className="text-muted-foreground hover:text-foreground"
                   >
-                    <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    <X className="h-4 w-4" strokeWidth={1.75} />
                   </button>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Run your next API request by adding credits to your balance.
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                  Run your next API request by adding credits.
                 </p>
                 <button
                   type="button"
@@ -1138,65 +1030,65 @@ export default function DeveloperDashboard() {
                     setActiveTab('billing')
                     setSidebarOpen(false)
                   }}
-                  className="mt-3 inline-flex h-8 w-fit items-center justify-center rounded-lg bg-foreground px-3.5 text-xs font-medium text-background transition-opacity hover:opacity-90"
+                  className="mt-3.5 inline-flex h-9 w-fit items-center justify-center rounded-full bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90"
                 >
                   Go to Billing
                 </button>
               </div>
             )}
 
-            <div className="mt-4 border-t border-border pt-3 space-y-1">
+            <div className="mt-4 pt-2 space-y-1">
               <Link
                 href="/api-docs"
                 prefetch={false}
                 onClick={() => setSidebarOpen(false)}
-                className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-foreground/80 hover:bg-secondary/50 transition-colors"
+                className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[15px] text-foreground/85 hover:bg-secondary/50 transition-colors"
               >
-                <BookOpenText className="h-4 w-4" strokeWidth={1.75} />
+                <BookOpenText className="h-[18px] w-[18px]" strokeWidth={1.75} />
                 <span>Developer Docs</span>
               </Link>
               <Link
                 href="/api-docs#quick-start"
                 prefetch={false}
                 onClick={() => setSidebarOpen(false)}
-                className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-foreground/80 hover:bg-secondary/50 transition-colors"
+                className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[15px] text-foreground/85 hover:bg-secondary/50 transition-colors"
               >
-                <Code2 className="h-4 w-4" strokeWidth={1.75} />
+                <Code2 className="h-[18px] w-[18px]" strokeWidth={1.75} />
                 <span>Cookbook</span>
               </Link>
               <Link
                 href="/models"
                 prefetch={false}
                 onClick={() => setSidebarOpen(false)}
-                className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm text-foreground/80 hover:bg-secondary/50 transition-colors"
+                className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[15px] text-foreground/85 hover:bg-secondary/50 transition-colors"
               >
-                <Layers className="h-4 w-4" strokeWidth={1.75} />
-                <span>Models</span>
+                <Users className="h-[18px] w-[18px]" strokeWidth={1.75} />
+                <span>Community</span>
               </Link>
             </div>
           </div>
 
-          <div className="border-t border-border bg-card p-4 space-y-3">
+          <div className="bg-background px-4 pb-5 pt-2 space-y-4">
             <Link
               href="/developers/playground"
               prefetch={false}
               onClick={() => setSidebarOpen(false)}
-              className="flex h-9 w-full items-center justify-center rounded-lg bg-foreground text-[13px] font-medium text-background transition-opacity hover:opacity-90"
+              className="flex h-11 w-full items-center justify-center rounded-xl bg-foreground text-sm font-semibold text-background transition-opacity hover:opacity-90"
             >
               Start building
             </Link>
 
-            <div className="flex items-center justify-between pt-1">
+            <div className="flex items-center justify-between px-1">
               <button
                 type="button"
                 onClick={() => {
                   setSidebarOpen(false)
                   setShowOrgPicker(true)
                 }}
-                className="flex items-center gap-2.5 text-left min-w-0"
+                className="flex items-center gap-3 text-left min-w-0"
               >
                 <span
-                  className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                  className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
                     activeOrg.accent === 'dark'
                       ? 'bg-foreground text-background'
                       : 'bg-primary text-primary-foreground'
@@ -1206,7 +1098,7 @@ export default function DeveloperDashboard() {
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-foreground truncate">{activeOrg.name}</p>
-                  <p className="text-[11px] text-muted-foreground">Organization</p>
+                  <p className="text-xs text-muted-foreground">Organization</p>
                 </div>
               </button>
 
@@ -1215,7 +1107,7 @@ export default function DeveloperDashboard() {
                 onClick={handleLogout}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
               >
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
                 <span>{isPreviewMode ? 'Sign in' : 'Sign out'}</span>
               </button>
             </div>
@@ -1225,14 +1117,17 @@ export default function DeveloperDashboard() {
 
       {/* Desktop Two-Column Shell */}
       <div className="flex min-h-screen">
-        {/* Desktop Sidebar matching Screenshot 5 */}
-        <aside className="hidden lg:flex w-[264px] flex-shrink-0 flex-col border-r border-border bg-card sticky top-0 h-screen">
-          {/* Top Org Switcher */}
-          <div className="flex h-14 items-center justify-between border-b border-border px-3.5">
+        {/* Desktop Sidebar matching Reference Screenshot 4 */}
+        <aside className="hidden lg:flex w-[264px] flex-shrink-0 flex-col border-r border-border bg-card sticky top-0 h-screen z-40">
+          {/* Top Org Switcher with anchored ORGANIZATIONS popover */}
+          <div className="relative flex h-14 items-center justify-between border-b border-border px-3.5">
             <button
               type="button"
-              onClick={() => setShowOrgPicker(true)}
-              className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-secondary/60 flex-1 min-w-0"
+              onClick={() => setShowOrgPicker((prev) => !prev)}
+              aria-expanded={showOrgPicker}
+              className={`flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors flex-1 min-w-0 ${
+                showOrgPicker ? 'bg-secondary' : 'hover:bg-secondary/60'
+              }`}
             >
               <span
                 className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
@@ -1246,8 +1141,12 @@ export default function DeveloperDashboard() {
               <span className="text-sm font-semibold text-foreground truncate flex-1">
                 {activeOrg.name}
               </span>
-              <ChevronsUpDown className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+              <ChevronsUpDown className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" strokeWidth={1.75} />
             </button>
+
+            {showOrgPicker && (
+              <div className="absolute left-3 top-14 z-50">{orgDropdownPanel}</div>
+            )}
           </div>
 
           {/* Primary Nav */}
@@ -1304,7 +1203,7 @@ export default function DeveloperDashboard() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('billing')}
-                  className="mt-3 inline-flex h-8 w-fit items-center justify-center rounded-lg bg-foreground px-3.5 text-xs font-medium text-background transition-opacity hover:opacity-90"
+                  className="mt-3 inline-flex h-8 w-fit items-center justify-center rounded-full bg-foreground px-4 text-xs font-medium text-background transition-opacity hover:opacity-90"
                 >
                   Go to Billing
                 </button>
@@ -1437,92 +1336,83 @@ export default function DeveloperDashboard() {
                       </button>
                     </div>
 
-                    <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-                      {/* 3 Numbered Steps */}
+                    <div className="rounded-3xl border border-border bg-card p-5 sm:p-6">
+                      {/* 3 Numbered Steps (Reference Screenshot 9 — airy, no chevron clutter) */}
                       <div className="space-y-2.5">
                         <button
                           type="button"
                           onClick={openCreateKeyModal}
-                          className="w-full flex items-center justify-between gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-secondary/50"
+                          className="w-full flex items-center justify-between gap-3 rounded-xl px-1.5 py-2 text-left transition-colors hover:bg-secondary/45"
                         >
                           <div className="flex items-center gap-3.5">
-                            <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-secondary text-foreground">
-                              <KeyRound className="h-4 w-4" strokeWidth={1.75} />
+                            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-secondary text-foreground">
+                              <KeyRound className="h-[18px] w-[18px]" strokeWidth={1.75} />
                             </span>
-                            <span className="text-sm font-medium text-foreground">
+                            <span className="text-[15px] font-medium text-foreground">
                               1. Create an API key
                             </span>
                           </div>
-                          <div className="flex items-center gap-2">
-                            {!isPreviewMode && onboardingStatus.hasApiKey && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-primary/12 px-2 py-0.5 text-[11px] font-medium text-primary">
-                                <Check className="h-3 w-3" />
-                                Done
-                              </span>
-                            )}
-                            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                          </div>
+                          {!isPreviewMode && onboardingStatus.hasApiKey && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-primary/12 px-2 py-0.5 text-[11px] font-medium text-primary">
+                              <Check className="h-3 w-3" />
+                              Done
+                            </span>
+                          )}
                         </button>
 
                         <Link
                           href="/developers/playground"
                           prefetch={false}
-                          className="w-full flex items-center justify-between gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-secondary/50"
+                          className="w-full flex items-center justify-between gap-3 rounded-xl px-1.5 py-2 text-left transition-colors hover:bg-secondary/45"
                         >
                           <div className="flex items-center gap-3.5">
-                            <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-secondary text-foreground">
-                              <Blocks className="h-4 w-4" strokeWidth={1.75} />
+                            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-secondary text-foreground">
+                              <Blocks className="h-[18px] w-[18px]" strokeWidth={1.75} />
                             </span>
-                            <span className="text-sm font-medium text-foreground">
+                            <span className="text-[15px] font-medium text-foreground">
                               2. Test models
                             </span>
                           </div>
-                          <div className="flex items-center gap-2">
-                            {!isPreviewMode && onboardingStatus.hasTestedModel && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-primary/12 px-2 py-0.5 text-[11px] font-medium text-primary">
-                                <Check className="h-3 w-3" />
-                                Done
-                              </span>
-                            )}
-                            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                          </div>
+                          {!isPreviewMode && onboardingStatus.hasTestedModel && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-primary/12 px-2 py-0.5 text-[11px] font-medium text-primary">
+                              <Check className="h-3 w-3" />
+                              Done
+                            </span>
+                          )}
                         </Link>
 
                         <button
                           type="button"
                           onClick={() => setShowPricingModal(true)}
-                          className="w-full flex items-center justify-between gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-secondary/50"
+                          className="w-full flex items-center justify-between gap-3 rounded-xl px-1.5 py-2 text-left transition-colors hover:bg-secondary/45"
                         >
                           <div className="flex items-center gap-3.5">
-                            <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-secondary text-foreground">
-                              <CircleDollarSign className="h-4 w-4" />
+                            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-secondary text-foreground">
+                              <CircleDollarSign className="h-[18px] w-[18px]" strokeWidth={1.75} />
                             </span>
-                            <span className="text-sm font-medium text-foreground">
+                            <span className="text-[15px] font-medium text-foreground">
                               3. Add credits
                             </span>
                           </div>
-                          <div className="flex items-center gap-2">
-                            {!isPreviewMode && onboardingStatus.hasCredits && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-primary/12 px-2 py-0.5 text-[11px] font-medium text-primary">
-                                <Check className="h-3 w-3" />
-                                Done
-                              </span>
-                            )}
-                            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                          </div>
+                          {!isPreviewMode && onboardingStatus.hasCredits && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-primary/12 px-2 py-0.5 text-[11px] font-medium text-primary">
+                              <Check className="h-3 w-3" />
+                              Done
+                            </span>
+                          )}
                         </button>
                       </div>
 
-                      {/* Quickstart Sub-Cards */}
-                      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                      {/* Quickstart Sub-Cards (Reference Screenshot 9) */}
+                      <div className="mt-6 grid gap-3 sm:grid-cols-2">
                         <Link
                           href="/api-docs"
                           prefetch={false}
-                          className="group rounded-xl border border-border bg-background p-4 transition-colors hover:border-primary/40"
+                          className="group rounded-2xl border border-border bg-background p-4 transition-colors hover:border-primary/40"
                         >
-                          <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                          <div className="flex items-center gap-1.5 text-[15px] font-medium text-foreground">
                             <span>Developer quickstart</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                            <ArrowUpRight className="h-4 w-4 text-foreground/75 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
                           </div>
                           <p className="mt-1 text-xs text-muted-foreground">
                             Make your first API request in minutes
@@ -1532,14 +1422,14 @@ export default function DeveloperDashboard() {
                         <Link
                           href="/developers/playground"
                           prefetch={false}
-                          className="group rounded-xl border border-border bg-background p-4 transition-colors hover:border-primary/40"
+                          className="group rounded-2xl border border-border bg-background p-4 transition-colors hover:border-primary/40"
                         >
-                          <div className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-                            <span>Start building with Playground</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                          <div className="flex items-center gap-1.5 text-[15px] font-medium text-foreground">
+                            <span>Start building with Next.js</span>
+                            <ArrowUpRight className="h-4 w-4 text-foreground/75 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
                           </div>
                           <p className="mt-1 text-xs text-muted-foreground">
-                            Test Pictura models and copy production snippets
+                            Test Pictura models and ship production routes
                           </p>
                         </Link>
                       </div>
@@ -1547,12 +1437,11 @@ export default function DeveloperDashboard() {
                   </section>
                 )}
 
-                {/* Timeframe Filter + Unified Metrics Stack (Screenshots 1 & 6) */}
+                {/* Timeframe Filter + Unified Metrics Stack (Reference Screenshot 9) */}
                 <section aria-label="Usage and credits overview">
-                  <div className="flex items-center justify-between gap-3 mb-3.5">
-                    <h2 className="text-lg font-semibold text-foreground">Activity</h2>
+                  <div className="flex items-center justify-end gap-3 mb-3.5">
                     <div
-                      className="inline-flex items-center rounded-full border border-border bg-secondary/60 p-0.5"
+                      className="inline-flex items-center rounded-full bg-secondary/80 p-1"
                       role="tablist"
                       aria-label="Usage timeframe"
                     >
@@ -1565,9 +1454,9 @@ export default function DeveloperDashboard() {
                             role="tab"
                             aria-selected={isSelected}
                             onClick={() => setTimeframe(tf)}
-                            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors tabular-nums ${
+                            className={`rounded-full px-3.5 py-1 text-xs font-medium transition-colors tabular-nums ${
                               isSelected
-                                ? 'bg-card text-foreground border border-border'
+                                ? 'bg-card text-foreground border border-border/80'
                                 : 'text-muted-foreground hover:text-foreground border border-transparent'
                             }`}
                           >
@@ -1652,18 +1541,37 @@ export default function DeveloperDashboard() {
                         key={model.id}
                         href={`/developers/playground?model=${encodeURIComponent(model.id)}`}
                         prefetch={false}
-                        className={`group rounded-2xl border p-5 transition-colors ${
+                        className={`group relative overflow-hidden rounded-2xl border p-6 transition-colors ${
                           model.featured
-                            ? 'md:col-span-2 border-[#2D2520] bg-[#1E1916] text-[#FAF8F5] hover:border-primary/60'
+                            ? 'md:col-span-2 border-[#2A221D] bg-[#161210] text-[#FAF8F5] hover:border-primary/70'
                             : 'border-border bg-card text-foreground hover:border-primary/50'
                         }`}
                       >
-                        <div className="flex items-start justify-between gap-3">
+                        {model.featured && (
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 360 180"
+                            className="pointer-events-none absolute right-0 top-0 h-full w-64 opacity-35"
+                          >
+                            <circle cx="240" cy="64" r="2.2" fill="#E8C9A4" />
+                            <circle cx="272" cy="82" r="1.5" fill="#C87941" />
+                            <circle cx="298" cy="54" r="1.8" fill="#FAF8F5" />
+                            <circle cx="322" cy="96" r="2" fill="#E8C9A4" />
+                            <circle cx="212" cy="94" r="1.4" fill="#FAF8F5" />
+                            <circle cx="260" cy="116" r="1.6" fill="#C87941" />
+                            <circle cx="310" cy="132" r="1.4" fill="#E8C9A4" />
+                            <circle cx="192" cy="52" r="1.2" fill="#C87941" />
+                            <line x1="240" y1="36" x2="240" y2="92" stroke="#E8C9A4" strokeWidth="0.9" opacity="0.65" />
+                            <line x1="212" y1="64" x2="268" y2="64" stroke="#E8C9A4" strokeWidth="0.9" opacity="0.65" />
+                            <circle cx="240" cy="64" r="18" fill="none" stroke="#C87941" strokeWidth="0.8" opacity="0.45" />
+                          </svg>
+                        )}
+                        <div className="relative flex items-start justify-between gap-3">
                           <div
                             className={`flex h-12 w-12 flex-col items-center justify-center rounded-xl border font-mono leading-none ${
                               model.featured
-                                ? 'border-white/15 bg-white/8 text-[#FAF8F5]'
-                                : 'border-border bg-[#1E1916] text-[#FAF8F5]'
+                                ? 'border-white/15 bg-white/10 text-[#FAF8F5]'
+                                : 'border-border bg-[#161210] text-[#FAF8F5]'
                             }`}
                           >
                             <span className="text-sm font-semibold">{model.badgeTop}</span>
@@ -1673,7 +1581,7 @@ export default function DeveloperDashboard() {
                           </div>
 
                           <span
-                            className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                            className={`rounded-md px-2.5 py-0.5 text-xs font-medium ${
                               model.featured
                                 ? 'bg-primary text-primary-foreground'
                                 : 'bg-primary/12 text-primary'
@@ -1683,9 +1591,9 @@ export default function DeveloperDashboard() {
                           </span>
                         </div>
 
-                        <h3 className="mt-4 text-base font-semibold">{model.name}</h3>
+                        <h3 className="relative mt-5 text-lg font-semibold tracking-tight">{model.name}</h3>
                         <p
-                          className={`mt-1.5 text-sm leading-relaxed ${
+                          className={`relative mt-1.5 text-sm leading-relaxed max-w-xl ${
                             model.featured ? 'text-[#D6CBC0]' : 'text-muted-foreground'
                           }`}
                         >
@@ -2098,26 +2006,27 @@ export default function DeveloperDashboard() {
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {/* Vertically stacked CTAs matching Reference Screenshots 6 & 10 */}
+                      <div className="flex flex-col items-start gap-2.5 pt-1">
                         <button
                           type="button"
                           onClick={() => setShowPricingModal(true)}
-                          className="inline-flex h-9 w-fit items-center justify-center rounded-lg bg-foreground px-4 text-[13px] font-medium text-background transition-opacity hover:opacity-90"
+                          className="inline-flex h-10 w-fit items-center justify-center rounded-xl bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-90"
                         >
                           Add payment details
                         </button>
                         <button
                           type="button"
                           onClick={() => setActiveTab('usage')}
-                          className="inline-flex h-9 w-fit items-center justify-center rounded-lg border border-border bg-card px-4 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary/60"
+                          className="inline-flex h-10 w-fit items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-secondary/60"
                         >
                           View usage and spend
                         </button>
                       </div>
                     </div>
 
-                    {/* 5 Icon-List Billing Settings Rows */}
-                    <div className="space-y-2.5 border-t border-border pt-6">
+                    {/* 5 Spacious Icon-List Billing Rows (Reference Screenshot 11 — 48px tiles, no trailing chevrons) */}
+                    <div className="space-y-4 pt-4">
                       {[
                         {
                           id: 'payment-methods',
@@ -2128,30 +2037,30 @@ export default function DeveloperDashboard() {
                         },
                         {
                           id: 'billing-history',
-                          icon: ReceiptText,
+                          icon: FileText,
                           title: 'Billing history',
                           description: 'View past and current invoices',
                           onClick: () => setBillingSubTab('billing-history'),
                         },
                         {
                           id: 'preferences',
-                          icon: SlidersHorizontal,
+                          icon: Settings,
                           title: 'Preferences',
                           description: 'Manage billing information',
                           onClick: () => setActiveTab('settings'),
                         },
                         {
                           id: 'usage-limits',
-                          icon: Gauge,
+                          icon: SlidersHorizontal,
                           title: 'Usage limits',
-                          description: `Set monthly spend limits (Current: ${formatCurrency(monthlySpendLimit)}/mo)`,
+                          description: `Set monthly spend limits (${formatCurrency(monthlySpendLimit)}/mo)`,
                           onClick: () => setShowUsageLimitsEditor((prev) => !prev),
                         },
                         {
                           id: 'pricing',
-                          icon: Tag,
+                          icon: BarChart2,
                           title: 'Pricing',
-                          description: 'View credit bundles, pricing, and FAQs',
+                          description: 'View pricing and FAQs',
                           onClick: () => setShowPricingModal(true),
                         },
                       ].map((row) => (
@@ -2159,20 +2068,17 @@ export default function DeveloperDashboard() {
                           key={row.id}
                           type="button"
                           onClick={row.onClick}
-                          className="w-full flex items-center justify-between gap-3.5 rounded-xl p-2 -mx-2 text-left transition-colors hover:bg-secondary/50"
+                          className="w-full flex items-center gap-4 rounded-xl py-1.5 px-1.5 -mx-1.5 text-left transition-colors hover:bg-secondary/45"
                         >
-                          <div className="flex items-center gap-3.5 min-w-0">
-                            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-border bg-card text-foreground">
-                              <row.icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
-                            </span>
-                            <div className="min-w-0">
-                              <p className="text-sm font-semibold text-foreground">{row.title}</p>
-                              <p className="mt-0.5 text-xs text-muted-foreground truncate">
-                                {row.description}
-                              </p>
-                            </div>
+                          <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl border border-border bg-secondary/45 text-foreground">
+                            <row.icon className="h-5 w-5" strokeWidth={1.75} />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[15px] font-semibold text-foreground">{row.title}</p>
+                            <p className="mt-0.5 text-sm text-muted-foreground truncate">
+                              {row.description}
+                            </p>
                           </div>
-                          <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" strokeWidth={1.75} />
                         </button>
                       ))}
                     </div>
@@ -2676,19 +2582,19 @@ export default function DeveloperDashboard() {
         </DialogContent>
       </Dialog>
 
-      {/* Buy Credits Modal (Flat, zero gradients/shadows) */}
+      {/* Add Payment Details Sheet (Reference Screenshot 2 Layout — clean flat sheet) */}
       <Dialog open={showPricingModal} onOpenChange={setShowPricingModal}>
-        <DialogContent className="sm:max-w-lg rounded-2xl border border-border bg-card p-0 overflow-hidden">
-          <div className="border-b border-border bg-secondary/40 px-5 py-4">
-            <DialogTitle className="text-base font-semibold text-foreground">
-              Add API credits
+        <DialogContent className="w-[calc(100%-1.5rem)] max-w-[460px] rounded-3xl sm:rounded-2xl border border-border bg-card p-6 sm:p-7">
+          <DialogHeader className="text-left space-y-2">
+            <DialogTitle className="text-[22px] font-semibold tracking-tight text-foreground">
+              Add payment details
             </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-              Choose a prepaid credit bundle. Credits never expire.
+            <DialogDescription className="text-sm leading-relaxed text-muted-foreground">
+              Choose a prepaid credit bundle to fund your Pictura API workspace via Paystack. Credits never expire and billing can be updated anytime.
             </DialogDescription>
-          </div>
+          </DialogHeader>
 
-          <div className="p-4 space-y-2 max-h-[52vh] overflow-y-auto">
+          <div className="space-y-2.5 py-2 max-h-[48vh] overflow-y-auto">
             {[
               { name: 'Starter', credits: 1000, price: 500, popular: false },
               { name: 'Growth', credits: 5000, price: 2000, popular: true },
@@ -2702,17 +2608,17 @@ export default function DeveloperDashboard() {
                   key={plan.name}
                   type="button"
                   onClick={() => setSelectedPlan(plan)}
-                  className={`w-full flex items-center justify-between p-3.5 rounded-xl border text-left transition-colors ${
+                  className={`w-full flex items-center justify-between px-4 py-3.5 rounded-xl border text-left transition-colors ${
                     isSelected
-                      ? 'border-primary bg-primary/[0.06]'
-                      : 'border-border bg-background hover:bg-secondary/40'
+                      ? 'border-foreground bg-secondary/80'
+                      : 'border-transparent bg-secondary/50 hover:bg-secondary/75'
                   }`}
                 >
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-semibold text-foreground">{plan.name}</span>
                       {plan.popular && (
-                        <span className="text-[11px] font-medium text-primary">· Recommended</span>
+                        <span className="text-[11px] font-medium text-primary">· Popular</span>
                       )}
                     </div>
                     <p className="text-xs text-muted-foreground tabular-nums">
@@ -2724,83 +2630,72 @@ export default function DeveloperDashboard() {
                       {CURRENCY_SYMBOLS[developer.currency] || '₦'}
                       {plan.price.toLocaleString()}
                     </span>
-                    {isSelected && <Check className="h-4 w-4 text-primary" />}
+                    {isSelected && <Check className="h-4 w-4 text-foreground" strokeWidth={2} />}
                   </div>
                 </button>
               )
             })}
           </div>
 
-          <div className="border-t border-border px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[11px] text-muted-foreground">
-              Secure checkout powered by Paystack
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowPricingModal(false)}
-                className="inline-flex h-9 items-center justify-center rounded-lg border border-border bg-background px-3.5 text-[13px] font-medium text-foreground hover:bg-secondary/60 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  if (!selectedPlan || !developer) return
-                  if (isPreviewMode) {
-                    toast.info('Sign in to purchase live API credits via Paystack.')
-                    window.location.href = '/developers/login'
-                    return
+          <div className="flex items-center justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowPricingModal(false)}
+              className="inline-flex h-10 items-center justify-center rounded-xl bg-secondary px-4 text-sm font-medium text-foreground hover:bg-secondary/80 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!selectedPlan || !developer) return
+                if (isPreviewMode) {
+                  toast.info('Sign in to purchase live API credits via Paystack.')
+                  window.location.href = '/developers/login'
+                  return
+                }
+                setProcessingPayment(true)
+                try {
+                  const res = await fetch('/api/paystack/initialize', {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      Authorization: `Bearer ${localStorage.getItem('pictura_session')}`,
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                      amount: selectedPlan.price,
+                      planName: selectedPlan.name,
+                      email: developer.email,
+                      name: developer.name,
+                    }),
+                  })
+                  const data = await res.json()
+                  if (data.success && data.authorizationUrl) {
+                    localStorage.setItem('pictura_pending_payment_url', data.authorizationUrl)
+                    setPendingPaymentUrl(data.authorizationUrl)
+                    window.location.href = data.authorizationUrl
+                  } else {
+                    toast.error(data.error || 'Payment initialization failed')
                   }
-                  setProcessingPayment(true)
-                  try {
-                    const res = await fetch('/api/paystack/initialize', {
-                      method: 'POST',
-                      headers: {
-                        'Content-Type': 'application/json',
-                        Authorization: `Bearer ${localStorage.getItem('pictura_session')}`,
-                      },
-                      credentials: 'include',
-                      body: JSON.stringify({
-                        amount: selectedPlan.price,
-                        planName: selectedPlan.name,
-                        email: developer.email,
-                        name: developer.name,
-                      }),
-                    })
-                    const data = await res.json()
-                    if (data.success && data.authorizationUrl) {
-                      localStorage.setItem('pictura_pending_payment_url', data.authorizationUrl)
-                      setPendingPaymentUrl(data.authorizationUrl)
-                      window.location.href = data.authorizationUrl
-                    } else {
-                      toast.error(data.error || 'Payment initialization failed')
-                    }
-                  } catch {
-                    toast.error('Payment initialization failed')
-                  } finally {
-                    setProcessingPayment(false)
-                  }
-                }}
-                disabled={!selectedPlan || processingPayment}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-foreground px-4 text-[13px] font-medium text-background hover:opacity-90 transition-opacity disabled:opacity-50"
-              >
-                {processingPayment ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Processing...
-                  </>
-                ) : selectedPlan ? (
-                  <>
-                    <Lock className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    Continue ({CURRENCY_SYMBOLS[developer.currency] || '₦'}
-                    {selectedPlan.price.toLocaleString()})
-                  </>
-                ) : (
-                  'Select a bundle'
-                )}
-              </button>
-            </div>
+                } catch {
+                  toast.error('Payment initialization failed')
+                } finally {
+                  setProcessingPayment(false)
+                }
+              }}
+              disabled={!selectedPlan || processingPayment}
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-foreground px-5 text-sm font-medium text-background hover:opacity-90 transition-opacity disabled:opacity-50"
+            >
+              {processingPayment ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                'Continue'
+              )}
+            </button>
           </div>
         </DialogContent>
       </Dialog>

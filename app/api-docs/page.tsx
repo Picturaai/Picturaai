@@ -171,29 +171,29 @@ export default function ApiDocsPage() {
               </p>
             </div>
 
-            {/* Developer Quickstart Card (Reference Screenshot 1 Layout) */}
-            <div className="rounded-3xl border border-border bg-card p-5 sm:p-8">
+            {/* Developer Quickstart Card (Reference Screenshot 5 Layout) */}
+            <div className="rounded-3xl bg-secondary/45 border border-border/80 p-5 sm:p-8">
               <div className="max-w-xl">
                 <h2 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
                   Developer quickstart
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Make your first API request in minutes. Ship image generation, edits, and PicturaSound audio straight from Next.js, TypeScript, Python, or cURL.
+                <p className="mt-2.5 text-[15px] leading-relaxed text-muted-foreground">
+                  Make your first API request in minutes. Learn the basics of the Pictura platform across Next.js, TypeScript, Python, or cURL.
                 </p>
 
                 {/* Crisp, content-fitted pill CTAs matching reference proportions */}
-                <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                <div className="mt-6 flex flex-wrap items-center gap-2.5">
                   <Link
                     href="/developers/playground"
                     prefetch={false}
-                    className="inline-flex h-9 items-center justify-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 whitespace-nowrap"
+                    className="inline-flex h-10 items-center justify-center rounded-full bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 whitespace-nowrap"
                   >
                     Get started
                   </Link>
                   <Link
-                    href={isLoggedIn ? '/developers/dashboard' : '/developers/dashboard'}
+                    href="/developers/dashboard"
                     prefetch={false}
-                    className="inline-flex h-9 items-center justify-center rounded-full bg-secondary px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80 whitespace-nowrap"
+                    className="inline-flex h-10 items-center justify-center rounded-full border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary whitespace-nowrap"
                   >
                     {isLoggedIn ? 'Open console' : 'Create API key'}
                   </Link>
@@ -205,21 +205,21 @@ export default function ApiDocsPage() {
               </div>
             </div>
 
-            {/* Next.js & App Router Integration Card (Reference Screenshot 2 Layout) */}
+            {/* Next.js & App Router Integration Card (Reference Screenshot 7 Layout) */}
             <div className="mt-6 rounded-3xl border border-border bg-card p-6 sm:p-8">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="max-w-2xl">
-                  <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                    Build with the Pictura API in Next.js
-                  </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    Keep your Bearer API key safely on the server with Next.js App Router Route Handlers or Server Actions. Stream generated images directly to your UI and deploy effortlessly on Vercel or AWS.
-                  </p>
-                </div>
+              <div className="max-w-2xl">
+                <h2 className="text-lg font-semibold tracking-tight text-foreground">
+                  Build with the Pictura API in Next.js and Node
+                </h2>
+                <p className="mt-2.5 text-[15px] leading-relaxed text-muted-foreground">
+                  Connect Next.js App Router Route Handlers or Server Actions directly to the Pictura Platform, keep Bearer API keys safe on the server, and generate images or audio effortlessly on Vercel and AWS.
+                </p>
+              </div>
+              <div className="mt-6">
                 <Link
                   href="/developers/playground"
                   prefetch={false}
-                  className="inline-flex h-10 w-full sm:w-auto items-center justify-center rounded-full bg-secondary px-6 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80 whitespace-nowrap shrink-0"
+                  className="inline-flex h-11 w-full sm:w-auto sm:min-w-[220px] items-center justify-center rounded-full bg-secondary px-6 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80 whitespace-nowrap"
                 >
                   Open Playground
                 </Link>
@@ -228,34 +228,31 @@ export default function ApiDocsPage() {
           </div>
         </section>
 
-        {/* Build Paths (Reference Screenshot 2 Layout) */}
+        {/* Build Paths (Reference Screenshot 7 Layout) */}
         <section className="py-8 sm:py-12">
           <div className="mx-auto max-w-5xl px-4 sm:px-6">
-            <h2 className="text-2xl font-semibold tracking-tight text-foreground mb-5">
+            <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground mb-6">
               Build paths
             </h2>
 
             <div className="grid gap-4 md:grid-cols-3">
               {[
                 {
-                  icon: ImageIcon,
                   title: 'Images API',
-                  desc: 'Generate photorealistic visuals, run image-to-image edits, remove backgrounds, and upscale assets up to 4x.',
+                  desc: 'Make direct model requests for photorealistic visuals, image edits, background removal, and 4x upscaling.',
                   cta: 'Start with Images API',
                   href: '/developers/playground?model=pi-1.5-turbo',
                 },
                 {
-                  icon: AudioLines,
                   title: 'PicturaSound API (Beta)',
                   desc: 'Generate full-arrangement vocals, Afrobeats, Amapiano, Highlife, and 44.1 kHz studio instrumentals from a prompt.',
                   cta: 'Start with Audio API',
                   href: '/models',
                 },
                 {
-                  icon: Layers,
-                  title: 'Batch & Next.js Pipelines',
-                  desc: 'Orchestrate asynchronous multi-prompt batch jobs inside Next.js Route Handlers with Bearer token auth.',
-                  cta: 'Open Developer Console',
+                  title: 'Next.js & Batch SDK',
+                  desc: 'Build server-first App Router pipelines that orchestrate multi-prompt batch generation with Bearer authentication.',
+                  cta: 'Start with Next.js',
                   href: '/developers/dashboard',
                 },
               ].map((path) => (
@@ -264,16 +261,13 @@ export default function ApiDocsPage() {
                   className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 transition-colors hover:border-primary/40"
                 >
                   <div>
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-background text-foreground">
-                      <path.icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
-                    </span>
-                    <h3 className="mt-4 text-base font-semibold text-foreground">{path.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{path.desc}</p>
+                    <h3 className="text-lg font-semibold text-foreground">{path.title}</h3>
+                    <p className="mt-2.5 text-[15px] leading-relaxed text-muted-foreground">{path.desc}</p>
                   </div>
                   <Link
                     href={path.href}
                     prefetch={false}
-                    className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors hover:text-primary"
+                    className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors hover:text-primary"
                   >
                     <span>{path.cta}</span>
                     <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />

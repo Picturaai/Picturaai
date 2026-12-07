@@ -416,19 +416,19 @@ export function QuickstartCodeBlock({
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border bg-background">
-      {/* Crisp reference-inspired top toolbar: filename + language select + copy button */}
-      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-        <span className="truncate font-mono text-xs text-muted-foreground">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card">
+      {/* Crisp reference-inspired top toolbar: subtle filename on desktop + language select + copy button */}
+      <div className="flex items-center justify-end sm:justify-between gap-2 border-b border-border/80 px-4 py-2.5">
+        <span className="hidden sm:inline truncate font-mono text-xs text-muted-foreground/80">
           {current.filename}
         </span>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <div className="relative inline-flex items-center">
             <select
               aria-label="Code language"
               value={lang}
               onChange={(e) => setLang(e.target.value as QuickstartLang)}
-              className="appearance-none rounded-lg border border-transparent bg-transparent py-1 pl-2.5 pr-7 text-xs font-medium text-foreground transition-colors hover:bg-secondary/70 focus:border-border focus:outline-none cursor-pointer"
+              className="appearance-none rounded-lg border border-transparent bg-transparent py-1 pl-2.5 pr-7 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary/70 focus:border-border focus:outline-none cursor-pointer"
             >
               {(Object.keys(QUICKSTART_SNIPPETS) as QuickstartLang[]).map((key) => (
                 <option key={key} value={key}>
@@ -445,7 +445,7 @@ export function QuickstartCodeBlock({
             type="button"
             onClick={handleCopy}
             aria-label="Copy quickstart code"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-foreground/80 transition-colors hover:bg-secondary/70 hover:text-foreground"
           >
             {copied ? (
               <Check className="h-4 w-4 text-primary" strokeWidth={1.75} />
@@ -458,8 +458,8 @@ export function QuickstartCodeBlock({
 
       {/* Numbered syntax-highlighted code lines */}
       <div
-        className={`overflow-x-auto font-mono leading-[1.7] ${
-          compact ? 'px-4 py-3.5 text-xs' : 'px-4 py-4 text-[12.5px] sm:text-[13px]'
+        className={`overflow-x-auto font-mono leading-[1.75] ${
+          compact ? 'px-4 py-3.5 text-xs' : 'px-4 py-4 text-[13px]'
         }`}
       >
         <div className="min-w-max">
