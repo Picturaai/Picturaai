@@ -205,47 +205,6 @@ const RECOMMENDED_MODELS = [
   },
 ]
 
-const SANDBOX_DEVELOPER: Developer = {
-  id: 'preview-workspace',
-  email: 'developer@picturaai.sbs',
-  name: 'Personal',
-  creditsBalance: 2.0,
-  currency: 'USD',
-  tier: 'free',
-  createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(),
-  lastLogin: new Date().toISOString(),
-  apiKeys: [
-    {
-      id: 'preview-key-1',
-      name: 'Production Web App',
-      keyPreview: 'pic_live_8a9f••••••••••••••••',
-      secret_key: null,
-      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 6).toISOString(),
-      lastUsed: new Date(Date.now() - 1000 * 60 * 42).toISOString(),
-      requestsCount: 148,
-      isActive: true,
-      project: 'Default project',
-      permissions: 'All',
-      ownedBy: 'You',
-    },
-  ],
-  usage: {
-    thisMonth: 148,
-    lastMonth: 92,
-    totalRequests: 240,
-  },
-  transactions: [
-    {
-      id: 'tx-welcome',
-      type: 'signup_bonus',
-      amount: 2.0,
-      description: 'Welcome developer starter credits',
-      balanceAfter: 2.0,
-      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString(),
-    },
-  ],
-}
-
 type ActiveTab = 'home' | 'api-keys' | 'usage' | 'billing' | 'settings'
 type BillingSubTab = 'overview' | 'payment-methods' | 'billing-history'
 
@@ -319,7 +278,6 @@ function UsageSparkline({ series }: { series: number[] }) {
 
 export default function DeveloperDashboard() {
   const [developer, setDeveloper] = useState<Developer | null>(null)
-  const [isPreviewMode, setIsPreviewMode] = useState(false)
   const [loading, setLoading] = useState(true)
   const [showOrgPicker, setShowOrgPicker] = useState(false)
   const [activeOrgId, setActiveOrgId] = useState<string>('personal')
@@ -408,7 +366,7 @@ export default function DeveloperDashboard() {
         headers['Authorization'] = `Bearer ${localToken}`
       }
 
-      // Pre-check session cleanly (returns 200) so unauthenticated preview mode avoids 401 console errors
+      // Verify active developer session before loading private workspace
       const sessionRes = await fetch('/api/developers/auth/session', {
         credentials: 'include',
         headers,
@@ -420,12 +378,7 @@ export default function DeveloperDashboard() {
           localStorage.removeItem('pictura_session')
           localStorage.removeItem('pictura_developer')
         }
-        setIsPreviewMode(true)
-        setDeveloper(SANDBOX_DEVELOPER)
-        const savedOrg = localStorage.getItem('pictura_selected_org')
-        if (savedOrg) {
-          setActiveOrgId(savedOrg)
-        }
+        window.location.replace('/developers/login')
         return
       }
 
@@ -438,29 +391,20 @@ export default function DeveloperDashboard() {
         if (res.status === 401) {
           localStorage.removeItem('pictura_session')
           localStorage.removeItem('pictura_developer')
-          setIsPreviewMode(true)
-          setDeveloper(SANDBOX_DEVELOPER)
-          const savedOrg = localStorage.getItem('pictura_selected_org')
-          if (savedOrg) {
-            setActiveOrgId(savedOrg)
-          }
+          window.location.replace('/developers/login')
           return
         }
         const errorData = await res.json().catch(() => ({}))
         toast.error(errorData.error || 'Failed to load developer platform')
-        setIsPreviewMode(true)
-        setDeveloper(SANDBOX_DEVELOPER)
+        window.location.replace('/developers/login')
         return
       }
 
       const data = await res.json()
-      setIsPreviewMode(false)
       setDeveloper(data)
-    } catch {
-      setIsPreviewMode(true)
-      setDeveloper(SANDBOX_DEVELOPER)
-    } finally {
       setLoading(false)
+    } catch {
+      window.location.replace('/developers/login')
     }
   }, [])
 
@@ -557,11 +501,6 @@ export default function DeveloperDashboard() {
 
   const handleUpdateName = async () => {
     if (!editableName.trim() || !developer || editableName.trim() === developer.name) return
-    if (isPreviewMode) {
-      setDeveloper({ ...developer, name: editableName.trim() })
-      toast.success('Profile updated in workspace preview')
-      return
-    }
     setSavingName(true)
     try {
       const token = localStorage.getItem('pictura_session')
@@ -589,10 +528,6 @@ export default function DeveloperDashboard() {
   }
 
   const handleLogout = async () => {
-    if (isPreviewMode) {
-      window.location.href = '/developers/login'
-      return
-    }
     try {
       const localToken = localStorage.getItem('pictura_session')
       const headers: HeadersInit = {}
@@ -611,11 +546,6 @@ export default function DeveloperDashboard() {
   }
 
   const handleDeleteAccount = async () => {
-    if (isPreviewMode) {
-      toast.info('Sign in to manage a live developer account')
-      setShowDeleteAccountDialog(false)
-      return
-    }
     setDeletingAccount(true)
     try {
       const localToken = localStorage.getItem('pictura_session')
@@ -650,35 +580,6 @@ export default function DeveloperDashboard() {
     const resolvedName =
       keyForm.name.trim() ||
       (keyForm.ownedBy === 'service_account' ? 'Service account key' : 'Secret key')
-
-    const permissionLabel =
-      keyForm.permissions === 'all'
-        ? 'All'
-        : keyForm.permissions === 'restricted'
-          ? 'Restricted'
-          : 'Read only'
-
-    if (isPreviewMode && developer) {
-      const previewSecret = `pic_live_${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 10)}`
-      const created: ApiKey = {
-        id: `preview-${Date.now()}`,
-        name: resolvedName,
-        keyPreview: `${previewSecret.slice(0, 12)}••••••••••••••••`,
-        secret_key: previewSecret,
-        createdAt: new Date().toISOString(),
-        lastUsed: null,
-        requestsCount: 0,
-        isActive: true,
-        project: keyForm.project,
-        permissions: permissionLabel,
-        ownedBy: keyForm.ownedBy === 'service_account' ? 'Service account' : 'You',
-        expiration: keyForm.expiration,
-      }
-      setDeveloper({ ...developer, apiKeys: [created, ...developer.apiKeys] })
-      setNewlyCreatedKey(previewSecret)
-      toast.success('Secret key created in workspace preview.')
-      return
-    }
 
     setCreatingKey(true)
     try {
@@ -717,16 +618,6 @@ export default function DeveloperDashboard() {
 
   const handleDeleteKey = async () => {
     if (!keyToDelete) return
-
-    if (isPreviewMode && developer) {
-      setDeveloper({
-        ...developer,
-        apiKeys: developer.apiKeys.filter((k) => k.id !== keyToDelete.id),
-      })
-      toast.success('API key removed')
-      setKeyToDelete(null)
-      return
-    }
 
     setDeletingKey(true)
     try {
@@ -1108,7 +999,7 @@ export default function DeveloperDashboard() {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
               >
                 <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span>{isPreviewMode ? 'Sign in' : 'Sign out'}</span>
+                <span>Sign out</span>
               </button>
             </div>
           </div>
@@ -1256,8 +1147,8 @@ export default function DeveloperDashboard() {
               <button
                 type="button"
                 onClick={handleLogout}
-                title={isPreviewMode ? 'Sign in' : 'Sign out'}
-                aria-label={isPreviewMode ? 'Sign in' : 'Sign out'}
+                title="Sign out"
+                aria-label="Sign out"
                 className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-foreground transition-colors"
               >
                 <LogOut className="h-3.5 w-3.5" />
@@ -1268,34 +1159,6 @@ export default function DeveloperDashboard() {
 
         {/* Main Workspace Content */}
         <main className="flex-1 min-w-0">
-          {/* Subtle top bar when viewing preview workspace without session */}
-          {isPreviewMode && (
-            <div className="border-b border-border bg-secondary/40 px-4 py-2 sm:px-8">
-              <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2 text-xs">
-                <p className="text-muted-foreground">
-                  Exploring <strong className="font-medium text-foreground">Pictura Platform</strong> workspace preview. Sign in to issue live API keys and manage billing.
-                </p>
-                <div className="flex items-center gap-2">
-                  <Link
-                    href="/developers/login"
-                    prefetch={false}
-                    className="font-medium text-primary hover:underline whitespace-nowrap"
-                  >
-                    Sign in
-                  </Link>
-                  <span aria-hidden="true" className="text-border">·</span>
-                  <Link
-                    href="/developers/signup"
-                    prefetch={false}
-                    className="font-medium text-foreground hover:underline whitespace-nowrap"
-                  >
-                    Create account
-                  </Link>
-                </div>
-              </div>
-            </div>
-          )}
-
           <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-9">
             {/* HOME TAB (Screenshots 1, 4, 6) */}
             {activeTab === 'home' && (
@@ -1352,7 +1215,7 @@ export default function DeveloperDashboard() {
                               1. Create an API key
                             </span>
                           </div>
-                          {!isPreviewMode && onboardingStatus.hasApiKey && (
+                          {onboardingStatus.hasApiKey && (
                             <span className="inline-flex items-center gap-1 rounded-md bg-primary/12 px-2 py-0.5 text-[11px] font-medium text-primary">
                               <Check className="h-3 w-3" />
                               Done
@@ -1373,7 +1236,7 @@ export default function DeveloperDashboard() {
                               2. Test models
                             </span>
                           </div>
-                          {!isPreviewMode && onboardingStatus.hasTestedModel && (
+                          {onboardingStatus.hasTestedModel && (
                             <span className="inline-flex items-center gap-1 rounded-md bg-primary/12 px-2 py-0.5 text-[11px] font-medium text-primary">
                               <Check className="h-3 w-3" />
                               Done
@@ -1394,7 +1257,7 @@ export default function DeveloperDashboard() {
                               3. Add credits
                             </span>
                           </div>
-                          {!isPreviewMode && onboardingStatus.hasCredits && (
+                          {onboardingStatus.hasCredits && (
                             <span className="inline-flex items-center gap-1 rounded-md bg-primary/12 px-2 py-0.5 text-[11px] font-medium text-primary">
                               <Check className="h-3 w-3" />
                               Done
@@ -2633,11 +2496,6 @@ export default function DeveloperDashboard() {
               type="button"
               onClick={async () => {
                 if (!selectedPlan || !developer) return
-                if (isPreviewMode) {
-                  toast.info('Sign in to purchase live API credits via Paystack.')
-                  window.location.href = '/developers/login'
-                  return
-                }
                 setProcessingPayment(true)
                 try {
                   const res = await fetch('/api/paystack/initialize', {
