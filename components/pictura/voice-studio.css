@@ -251,3 +251,11 @@
   .voice-avatar-feature > button { padding-inline: 0; flex-shrink: 0; transform: scale(.85); transform-origin: right center; }
   .voice-avatar-feature p { max-width: 150px; }
 }
+
+/* Notifications are portalled outside the workspace by the shared app layout.
+   Keep studio feedback flat without changing other app surfaces. */
+body:has(.voice-studio) [data-sonner-toast] {
+  box-shadow: none;
+  background: var(--card);
+  backdrop-filter: none;
+}

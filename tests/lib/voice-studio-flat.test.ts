@@ -10,7 +10,7 @@ describe('Pictura studio visual contract', () => {
     const source = readFileSync(resolve(directory, name), 'utf8')
     expect(source).not.toMatch(/(?:bg-gradient-|(?:linear|radial|conic)-gradient\(|<(?:linear|radial)Gradient)/)
     expect(source).not.toMatch(/(?:^|\s)(?:[\w-]+:)?(?:drop-)?shadow(?:-|\s|["'])/)
-    expect(source).not.toMatch(/(?:box-shadow|text-shadow|drop-shadow)\s*[:(]/)
+    expect(source).not.toMatch(/(?:box-shadow|text-shadow)\s*:(?!\s*none\b)|drop-shadow\s*\(/)
     // Tailwind rings are also implemented with box-shadow, even without blur.
     expect(source).not.toMatch(/(?:^|\s)(?:[\w-]+:)?ring-(?:\d|primary|card|background|offset)/)
   })

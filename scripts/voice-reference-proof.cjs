@@ -23,7 +23,7 @@ fs.mkdirSync(out, { recursive: true })
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
       const measurement = await page.evaluate(() => {
         const visible = el => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0
-        const nodes = [...document.querySelectorAll('.voice-studio,.voice-studio *,.voice-dialog,.voice-dialog *,.voice-player,.voice-player *')].filter(visible)
+        const nodes = [...document.querySelectorAll('.voice-studio,.voice-studio *,.voice-dialog,.voice-dialog *,.voice-player,.voice-player *,[data-sonner-toast],[data-sonner-toast] *')].filter(visible)
         return {
           overflow: document.documentElement.scrollWidth > innerWidth,
           effects: nodes.filter(el => {
