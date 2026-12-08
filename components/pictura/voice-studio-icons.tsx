@@ -202,6 +202,15 @@ export const EmotionIcon = icon('emotion', <>
   <Spark x={18.25} y={18} r={2.75} />
 </>)
 
+export const VolumeX = icon('volume-x', <>
+  <path d="M11 5.25 6.75 9H4.25v6h2.5L11 18.75z" />
+  <path d="m16 9.5 5 5M21 9.5l-5 5" />
+</>)
+
+export const Maximize2 = icon('maximize', <path d="M14.75 4.25h5v5M9.25 19.75h-5v-5M19.75 4.25l-6 6M4.25 19.75l6-6" />)
+
+export const Minimize2 = icon('minimize', <path d="M19.75 9.25h-5v-5M4.25 14.75h5v5M14.75 9.25l6-6M9.25 14.75l-6 6" />)
+
 /** Six-dot drag handle: reorder a voice track. */
 export const DragDotsIcon = icon('drag-dots', <>
   {[8.5, 12, 15.5].flatMap((y) => [9.5, 14.5].map((x) => (

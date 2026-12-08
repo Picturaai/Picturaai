@@ -4,13 +4,18 @@ import { describe, expect, it } from 'vitest'
 
 const directory = resolve(process.cwd(), 'components/pictura')
 const files = readdirSync(directory).filter(name => /^voice-.*\.(tsx|css)$/.test(name))
+// Shared components the studio renders: its video preview and its sign-in gate.
+const studioRendered = ['video-preview-player.tsx', 'auth-modals.tsx']
+const flatFiles = [...files, ...studioRendered]
 
 describe('Pictura studio visual contract', () => {
-  it.each(files)('%s uses flat fills, without shadow utilities or gradient paint', name => {
+  it.each(flatFiles)('%s uses flat fills, without shadow utilities or gradient paint', name => {
     const source = readFileSync(resolve(directory, name), 'utf8')
     expect(source).not.toMatch(/(?:bg-gradient-|(?:linear|radial|conic)-gradient\(|<(?:linear|radial)Gradient)/)
     expect(source).not.toMatch(/(?:^|\s)(?:[\w-]+:)?(?:drop-)?shadow(?:-|\s|["'])/)
     expect(source).not.toMatch(/(?:box-shadow|text-shadow)\s*:(?!\s*none\b)|drop-shadow\s*\(/)
+    // Tailwind drop-shadow utilities (drop-shadow-xs, drop-shadow-[...]) are filters that paint shadows.
+    expect(source).not.toMatch(/(?:^|[\s"'`])(?:[\w-]+:)*drop-shadow(?:-[\w/.\[\]()#,%-]+)?(?=[\s"'`])/)
     // Tailwind rings are also implemented with box-shadow, even without blur.
     expect(source).not.toMatch(/(?:^|\s)(?:[\w-]+:)?ring-(?:\d|primary|card|background|offset)/)
   })
@@ -24,7 +29,7 @@ describe('Pictura studio visual contract', () => {
     expect(source).toContain('Developer platform')
   })
 
-  it.each(files.filter(name => name.endsWith('.tsx')))('%s draws icons from the studio set, not lucide', name => {
+  it.each([...files.filter(name => name.endsWith('.tsx')), 'video-preview-player.tsx'])('%s draws icons from the studio set, not lucide', name => {
     const source = readFileSync(resolve(directory, name), 'utf8')
     expect(source).not.toMatch(/from ['"]lucide-react['"]/)
   })
