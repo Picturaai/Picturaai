@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { VOICE_SHOWCASE_PRESETS, computeDotWaveMetrics, getVoiceShowcasePreset } from '@/lib/voice-showcase-presets'
+import { VOICE_SHOWCASE_PRESETS, getVoiceShowcasePreset } from '@/lib/voice-showcase-presets'
 import sitemap from '@/app/sitemap'
 
 describe('Nigerian voice showcase', () => {
@@ -31,14 +31,8 @@ describe('Nigerian voice showcase', () => {
     for (const id of ['unknown', '../narrator', '', null, undefined]) expect(getVoiceShowcasePreset(id)).toBeNull()
   })
 
-  it('keeps idle meters calm and animated meters bounded', () => {
-    expect(computeDotWaveMetrics(9, 18, false, 0)).toMatchObject({ offsetY: 0, scale: 1 })
-    for (let i = 0; i < 18; i++) {
-      const metric = computeDotWaveMetrics(i, 18, true, 1.2)
-      expect(Math.abs(metric.offsetY)).toBeLessThanOrEqual(7)
-      expect(metric.scale).toBeGreaterThanOrEqual(1)
-      expect(metric.scale).toBeLessThanOrEqual(1.5)
-    }
+  it('labels every voice with its accent chip', () => {
+    for (const preset of VOICE_SHOWCASE_PRESETS) expect(preset.accent).toBe('Nigerian English')
   })
 
   it('excludes the recording page from the sitemap and explicitly disables indexing', () => {
