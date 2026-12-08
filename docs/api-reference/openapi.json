@@ -3,7 +3,7 @@
   "info": {
     "title": "Pictura API",
     "version": "2.5.0",
-    "description": "REST API for Pictura image generation (pi-1.5-turbo, pi-2.0-pro, pi-atelier, pi-1.0), PicturaGen HD video synthesis, batch jobs, and real-time Pictura Voice S3 Pro synthesis, voice cloning, and transcription."
+    "description": "Image generation, batch jobs and image utilities with developer API keys, plus session-backed video and voice studio endpoints. Authentication and output formats vary by endpoint."
   },
   "servers": [
     {
@@ -17,6 +17,12 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "API Key (pic_...)"
+      },
+      "developerSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "pictura_session",
+        "description": "Signed-in developer session. Voice routes also accept a Bearer developer session token (not a pic_ API key)."
       }
     }
   },
@@ -36,15 +42,54 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["prompt"],
+                "required": [
+                  "prompt"
+                ],
                 "properties": {
-                  "prompt": { "type": "string", "maxLength": 2000, "example": "Warm travertine courtyard pavilion at golden hour, architectural photography" },
-                  "model": { "type": "string", "enum": ["pi-1.5-turbo", "pi-2.0-pro", "pi-atelier", "pi-1.0"], "default": "pi-1.5-turbo" },
-                  "size": { "type": "string", "example": "1024x1024" },
-                  "width": { "type": "integer", "minimum": 256, "maximum": 2048, "default": 1024 },
-                  "height": { "type": "integer", "minimum": 256, "maximum": 2048, "default": 1024 },
-                  "style": { "type": "string", "example": "photorealistic" },
-                  "negative_prompt": { "type": "string", "example": "blurry, watermark, distorted text" }
+                  "prompt": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "example": "Warm travertine courtyard pavilion at golden hour, architectural photography"
+                  },
+                  "model": {
+                    "type": "string",
+                    "enum": [
+                      "pi-1.5-turbo",
+                      "pi-2.0-pro",
+                      "pi-atelier",
+                      "pi-1.0"
+                    ],
+                    "default": "pi-1.5-turbo"
+                  },
+                  "size": {
+                    "type": "string",
+                    "example": "1024x1024",
+                    "description": "WIDTHxHEIGHT in pixels. Used when explicit width and height are absent."
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 256,
+                    "maximum": 2048,
+                    "default": 1024
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 256,
+                    "maximum": 2048,
+                    "default": 1024
+                  },
+                  "style": {
+                    "type": "string",
+                    "example": "photorealistic"
+                  },
+                  "negative_prompt": {
+                    "type": "string",
+                    "example": "blurry, watermark, distorted text"
+                  },
+                  "style_preset": {
+                    "type": "string",
+                    "description": "Alias for style. Used only when style is absent."
+                  }
                 }
               }
             }
@@ -58,14 +103,31 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean" },
-                    "id": { "type": "string" },
-                    "url": { "type": "string", "format": "uri" },
-                    "model": { "type": "string" },
-                    "width": { "type": "integer" },
-                    "height": { "type": "integer" },
-                    "credits_used": { "type": "number" },
-                    "credits_remaining": { "type": "number" }
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "model": {
+                      "type": "string"
+                    },
+                    "width": {
+                      "type": "integer"
+                    },
+                    "height": {
+                      "type": "integer"
+                    },
+                    "credits_used": {
+                      "type": "number"
+                    },
+                    "credits_remaining": {
+                      "type": "number"
+                    }
                   }
                 }
               }
@@ -84,12 +146,55 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["prompts"],
+                "required": [
+                  "prompts"
+                ],
                 "properties": {
-                  "prompts": { "type": "array", "items": { "type": "string" } },
-                  "model": { "type": "string", "enum": ["pi-1.5-turbo", "pi-2.0-pro", "pi-atelier", "pi-1.0"], "default": "pi-1.5-turbo" },
-                  "size": { "type": "string", "default": "1024x1024" },
-                  "style": { "type": "string" }
+                  "prompts": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": [
+                      "A warm travertine pavilion at golden hour"
+                    ],
+                    "description": "Non-empty prompts of up to 2,000 characters each. Maximum batch size: free 10, pro 20, enterprise 50."
+                  },
+                  "model": {
+                    "type": "string",
+                    "enum": [
+                      "pi-1.5-turbo",
+                      "pi-2.0-pro",
+                      "pi-atelier",
+                      "pi-1.0"
+                    ],
+                    "default": "pi-1.5-turbo"
+                  },
+                  "size": {
+                    "type": "string",
+                    "default": "1024x1024"
+                  },
+                  "style": {
+                    "type": "string"
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 256,
+                    "maximum": 2048,
+                    "default": 1024,
+                    "description": "Explicit width or height takes precedence over size."
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 256,
+                    "maximum": 2048,
+                    "default": 1024,
+                    "description": "Explicit width or height takes precedence over size."
+                  },
+                  "style_preset": {
+                    "type": "string",
+                    "description": "Alias for style. Used only when style is absent."
+                  }
                 }
               }
             }
@@ -103,10 +208,18 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean" },
-                    "jobId": { "type": "string" },
-                    "status": { "type": "string" },
-                    "status_url": { "type": "string" }
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "jobId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "status_url": {
+                      "type": "string"
+                    }
                   }
                 }
               }
@@ -117,20 +230,35 @@
     },
     "/api/generate/video": {
       "post": {
-        "summary": "Generate HD Video (PicturaGen v2.5)",
-        "description": "Render smooth 1280x720 24fps animated or cinematic video clips from a single prompt using PicturaGen v2.5.",
+        "summary": "Generate Video",
+        "description": "Generate a video from a prompt with an optional reference image. This studio endpoint uses a browser session and daily video limits, not a developer API key. Output characteristics depend on the provider; style, duration and aspect_ratio are not accepted controls.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["prompt"],
+                "required": [
+                  "prompt"
+                ],
                 "properties": {
-                  "prompt": { "type": "string", "maxLength": 1500, "example": "Hand-painted animated floating sandstone island city drifting above apricot sunset clouds with a brass airship gliding past" },
-                  "style": { "type": "string", "enum": ["animated", "cinematic", "editorial"], "default": "cinematic" },
-                  "duration": { "type": "integer", "minimum": 4, "maximum": 15, "default": 6 },
-                  "aspect_ratio": { "type": "string", "enum": ["16:9", "9:16", "1:1"], "default": "16:9" }
+                  "prompt": {
+                    "type": "string",
+                    "description": "Non-empty scene description.",
+                    "example": "A sandstone pavilion at sunset, slow camera pan"
+                  },
+                  "imageUrl": {
+                    "type": "string",
+                    "description": "Optional reference image URL."
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "description": "Optional client request identifier, echoed in the response."
+                  },
+                  "model": {
+                    "type": "string",
+                    "description": "Optional model preference. Provider fallback may select a different model."
+                  }
                 }
               }
             }
@@ -138,43 +266,116 @@
         },
         "responses": {
           "200": {
-            "description": "Generated HD MP4 clip metadata and stream URL",
+            "description": "JSON containing the video URL and studio usage information.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "success": { "type": "boolean" },
-                    "id": { "type": "string" },
-                    "url": { "type": "string", "format": "uri" },
-                    "model": { "type": "string" },
-                    "resolution": { "type": "string" },
-                    "fps": { "type": "integer" }
+                    "url": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "Generated video URL."
+                    },
+                    "prompt": {
+                      "type": "string",
+                      "description": "Trimmed input prompt."
+                    },
+                    "type": {
+                      "type": "string",
+                      "description": "Media type, text-to-video."
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "description": "Client identifier, when provided."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "description": "ISO creation timestamp."
+                    },
+                    "rateLimitInfo": {
+                      "type": "object",
+                      "description": "Updated daily video allowance."
+                    },
+                    "galleryPersisted": {
+                      "type": "boolean",
+                      "description": "Whether the video was added to the session gallery."
+                    }
                   }
                 }
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/api/voice/tts": {
       "post": {
-        "summary": "Text to Speech (S3 Pro)",
-        "description": "Synthesize expressive, emotionally controllable speech using Pictura Voice S3 Pro, S2.1 Pro, or S1. Supports inline tags such as (happy), (calm), (excited), and (whisper).",
+        "summary": "Text to Speech",
+        "description": "Synthesize expressive, emotionally controllable speech using Pictura Voice S3 Pro, S2.1 Pro, or S1. Supports inline tags such as (happy), (calm), (excited), and (whisper). Requires a valid developer session; developer API keys are not accepted.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["text"],
+                "required": [
+                  "text"
+                ],
                 "properties": {
-                  "text": { "type": "string", "maxLength": 4000, "example": "Welcome to Pictura Voice. (excited) Every pause and breath comes through naturally." },
-                  "referenceId": { "type": "string", "description": "Optional studio voice model ID or cloned voice reference." },
-                  "model": { "type": "string", "enum": ["s3-pro", "s3-pro-free", "s2.1-pro", "s1"], "default": "s3-pro" },
-                  "format": { "type": "string", "enum": ["mp3", "wav", "opus"], "default": "mp3" },
-                  "speed": { "type": "number", "minimum": 0.5, "maximum": 2.0, "default": 1.0 }
+                  "text": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "example": "Welcome to Pictura Voice. (excited) Every pause and breath comes through naturally."
+                  },
+                  "referenceId": {
+                    "type": "string",
+                    "description": "Optional voice reference ID: 4\u2013128 letters, digits, underscores or hyphens. Invalid IDs are ignored."
+                  },
+                  "model": {
+                    "type": "string",
+                    "enum": [
+                      "s3-pro",
+                      "s3-pro-free",
+                      "s2.1-pro",
+                      "s2.1-pro-free",
+                      "s2-pro",
+                      "s1"
+                    ],
+                    "default": "s3-pro"
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "mp3",
+                      "wav",
+                      "opus"
+                    ],
+                    "default": "mp3"
+                  },
+                  "speed": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 2.0,
+                    "default": 1.0,
+                    "description": "Clamped to the supported range."
+                  },
+                  "volume": {
+                    "type": "number",
+                    "minimum": -20,
+                    "maximum": 20,
+                    "default": 0,
+                    "description": "Volume adjustment, rounded to an integer and clamped to the supported range."
+                  },
+                  "latency": {
+                    "type": "string",
+                    "enum": [
+                      "normal",
+                      "balanced"
+                    ],
+                    "default": "normal"
+                  }
                 }
               }
             }
@@ -184,24 +385,43 @@
           "200": {
             "description": "Binary audio stream (audio/mpeg, audio/wav, or audio/ogg)"
           }
-        }
+        },
+        "security": [
+          {
+            "developerSession": []
+          }
+        ]
       }
     },
     "/api/voice/clone": {
       "post": {
         "summary": "Instant Voice Cloning",
-        "description": "Upload a clean 15–30 second audio sample to create a reusable private voice reference ID.",
+        "description": "Upload a clean audio sample (10\u201330 seconds recommended, up to 15 MB) to create a private voice reference. Requires a signed-in developer session.",
         "requestBody": {
           "required": true,
           "content": {
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": ["title", "voice"],
+                "required": [
+                  "title",
+                  "voice"
+                ],
                 "properties": {
-                  "title": { "type": "string", "example": "Studio Narrator" },
-                  "description": { "type": "string", "example": "Warm conversational narrator voice" },
-                  "voice": { "type": "string", "format": "binary" }
+                  "title": {
+                    "type": "string",
+                    "example": "Studio Narrator",
+                    "description": "Voice name, at least 2 characters; stored with a 64-character limit."
+                  },
+                  "description": {
+                    "type": "string",
+                    "example": "Warm conversational narrator voice"
+                  },
+                  "voice": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "MP3, WAV, WebM, OGG, M4A or FLAC; up to 15 MB."
+                  }
                 }
               }
             }
@@ -211,23 +431,37 @@
           "200": {
             "description": "Cloned voice metadata and referenceId"
           }
-        }
+        },
+        "security": [
+          {
+            "developerSession": []
+          }
+        ]
       }
     },
     "/api/voice/stt": {
       "post": {
         "summary": "Speech to Text (Transcribe 2 Pro)",
-        "description": "Transcribe audio recordings up to 15 MB with accurate punctuation and timestamps via Pictura Transcribe 2 Pro.",
+        "description": "Transcribe audio recordings up to 15 MB with accurate punctuation and timestamps via Pictura Transcribe 2 Pro. Requires a valid developer session; developer API keys are not accepted.",
         "requestBody": {
           "required": true,
           "content": {
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": ["audio"],
+                "required": [
+                  "audio"
+                ],
                 "properties": {
-                  "audio": { "type": "string", "format": "binary" },
-                  "language": { "type": "string", "example": "en" }
+                  "audio": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "MP3, WAV, WebM, OGG, M4A or FLAC; up to 15 MB."
+                  },
+                  "language": {
+                    "type": "string",
+                    "example": "en"
+                  }
                 }
               }
             }
@@ -236,6 +470,214 @@
         "responses": {
           "200": {
             "description": "Structured JSON transcript with segments and timestamps"
+          }
+        },
+        "security": [
+          {
+            "developerSession": []
+          }
+        ]
+      }
+    },
+    "/api/v1/enhance-prompt": {
+      "post": {
+        "summary": "Enhance Prompt",
+        "description": "Expand an image prompt with lighting, composition and style detail.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "prompt"
+                ],
+                "properties": {
+                  "prompt": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "Non-empty image prompt.",
+                    "example": "A warm travertine pavilion"
+                  },
+                  "style": {
+                    "type": "string",
+                    "description": "Optional visual direction."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation (selected response fields).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enhanced_prompt": {
+                      "type": "string",
+                      "description": "Expanded prompt."
+                    },
+                    "suggestions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Suggested improvements."
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "credits_used": {
+                      "type": "number",
+                      "description": "Credits charged for the operation."
+                    },
+                    "credits_remaining": {
+                      "type": "number",
+                      "description": "Remaining developer balance."
+                    },
+                    "currency": {
+                      "type": "string",
+                      "description": "Balance currency."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/upscale": {
+      "post": {
+        "summary": "Upscale Image",
+        "description": "Upscale an image using the available provider chain. Requested scale may vary by fallback provider.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "image_url": {
+                    "type": "string",
+                    "description": "Public HTTP(S) image URL or supported base64 image data URL. Either image_url or image is required.",
+                    "example": "https://example.com/your-image.png"
+                  },
+                  "image": {
+                    "type": "string",
+                    "description": "Alias for image_url; used only when image_url is absent."
+                  },
+                  "scale": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "maximum": 4,
+                    "default": 2
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation (selected response fields).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "description": "Upscaled image URL."
+                    },
+                    "scale": {
+                      "type": "integer",
+                      "description": "Requested scale factor."
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "credits_used": {
+                      "type": "number",
+                      "description": "Credits charged for the operation."
+                    },
+                    "credits_remaining": {
+                      "type": "number",
+                      "description": "Remaining developer balance."
+                    },
+                    "currency": {
+                      "type": "string",
+                      "description": "Balance currency."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/remove-background": {
+      "post": {
+        "summary": "Remove Background",
+        "description": "Remove the background from an image and return the processed image URL.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "image_url": {
+                    "type": "string",
+                    "description": "Public HTTP(S) image URL or supported base64 image data URL. Either image_url or image is required.",
+                    "example": "https://example.com/your-image.png"
+                  },
+                  "image": {
+                    "type": "string",
+                    "description": "Alias for image_url; used only when image_url is absent."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation (selected response fields).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "description": "Processed image URL."
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "credits_used": {
+                      "type": "number",
+                      "description": "Credits charged for the operation."
+                    },
+                    "credits_remaining": {
+                      "type": "number",
+                      "description": "Remaining developer balance."
+                    },
+                    "currency": {
+                      "type": "string",
+                      "description": "Balance currency."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

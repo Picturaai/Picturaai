@@ -1,21 +1,25 @@
 ---
 title: "Generate Video"
 openapi: "POST /api/generate/video"
-description: "Create a 1280×720 24fps animated or cinematic MP4 video clip using PicturaGen v2.5."
+description: "Generate a video with a prompt and optional reference image using the studio browser session."
 ---
 
+This studio route uses a browser session and daily video limits, not a developer API key.
+
 <ParamField body="prompt" type="string" required>
-  Scene and camera-motion description up to 1,500 characters.
+  Non-empty scene description.
 </ParamField>
 
-<ParamField body="style" type="string" default="cinematic">
-  Visual direction preset: `animated`, `cinematic`, or `editorial`.
+<ParamField body="imageUrl" type="string">
+  Optional reference image URL.
 </ParamField>
 
-<ParamField body="duration" type="integer" default="6">
-  Clip length in seconds between `4` and `15`.
+<ParamField body="requestId" type="string">
+  Optional client identifier, echoed in the response.
 </ParamField>
 
-<ParamField body="aspect_ratio" type="string" default="16:9">
-  Output framing: `16:9`, `9:16`, or `1:1`.
+<ParamField body="model" type="string">
+  Optional provider model preference. Fallback may select a different model.
 </ParamField>
+
+The handler does not expose style, duration or aspect_ratio controls. Output characteristics depend on the provider.
