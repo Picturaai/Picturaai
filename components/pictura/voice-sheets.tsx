@@ -51,7 +51,7 @@ export function MoreActionsSheet({
   if (!item) return null
 
   return (
-    <VoiceSheet open={true} onClose={onClose} title="More actions" className="sm:max-w-md rounded-t-[28px] sm:rounded-[28px] bg-card text-foreground p-6 space-y-2 shadow-xl">
+    <VoiceSheet open={true} onClose={onClose} title="More actions" className="sm:max-w-md overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-card text-foreground p-6 space-y-2 shadow-xl">
         <div className="flex items-center justify-between pb-2">
           <h3 className="text-lg font-semibold tracking-tight text-foreground">More actions</h3>
           <button

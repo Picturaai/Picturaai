@@ -720,9 +720,9 @@ export function VoiceWorkbench({
 
       {/* VOICE CLONING WORKBENCH */}
       {tab === 'clone' && (
-        <form onSubmit={handleCloneSubmit} className="rounded-[26px] border border-border bg-card p-5 sm:p-7 space-y-5">
+        <form onSubmit={handleCloneSubmit} className="voice-clone rounded-[26px] border border-border bg-card p-5 sm:p-7 space-y-5">
           <div className="rounded-2xl border border-border bg-secondary/35 p-4 space-y-2">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
               <span className="font-medium text-foreground">Original reading script</span>
               <span>15–30 seconds recommended</span>
             </div>
@@ -761,7 +761,7 @@ export function VoiceWorkbench({
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
             {!isRecordingClone ? (
               <button
                 type="button"
@@ -794,10 +794,10 @@ export function VoiceWorkbench({
             </label>
 
             {cloneFile && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground min-w-0">
                 <FileAudio className="h-4 w-4 text-primary shrink-0" />
-                <span className="truncate text-foreground font-medium">{cloneFile.name}</span>
-                <span>({Math.max(1, Math.round(cloneFile.size / 1024))} KB)</span>
+                <span className="min-w-0 flex-1 break-words text-foreground font-medium">{cloneFile.name}</span>
+                <span className="basis-full pl-6 whitespace-nowrap">({Math.max(1, Math.round(cloneFile.size / 1024))} KB)</span>
               </div>
             )}
           </div>
@@ -833,8 +833,8 @@ export function VoiceWorkbench({
 
       {/* SPEECH TO TEXT WORKBENCH */}
       {tab === 'stt' && (
-        <form onSubmit={handleTranscribe} className="rounded-[26px] border border-border bg-card p-5 sm:p-7 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <form onSubmit={handleTranscribe} className="voice-transcribe rounded-[26px] border border-border bg-card p-5 sm:p-7 space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <label className="inline-flex items-center justify-center gap-2 rounded-full border border-border bg-background px-5 h-11 text-sm font-medium text-foreground hover:bg-secondary/60 cursor-pointer transition-colors whitespace-nowrap shrink-0">
                 <Upload className="h-4 w-4 text-muted-foreground" />
@@ -891,8 +891,8 @@ export function VoiceWorkbench({
           </div>
 
           {sttFile ? (
-            <div className="flex items-center justify-between rounded-xl border border-border bg-secondary/35 px-4 py-3">
-              <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-border bg-secondary/35 px-4 py-3">
+              <div className="flex items-start gap-2.5 min-w-0">
                 <FileAudio className="h-4 w-4 text-primary shrink-0" />
                 <span className="text-sm font-medium text-foreground truncate">{sttFile.name}</span>
                 <span className="text-xs text-muted-foreground shrink-0">
@@ -902,7 +902,7 @@ export function VoiceWorkbench({
               <button
                 type="button"
                 onClick={() => setSttFile(null)}
-                className="text-xs text-muted-foreground hover:text-foreground"
+                className="self-end sm:self-auto shrink-0 whitespace-nowrap text-xs text-muted-foreground hover:text-foreground"
               >
                 Remove
               </button>

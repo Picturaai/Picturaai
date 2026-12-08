@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import {
   Search,
   ChevronDown,
@@ -74,7 +74,7 @@ export function VoiceMethodPicker({
             <svg
               aria-hidden="true"
               viewBox="0 0 280 120"
-              className="w-64 h-28"
+              className="w-64 max-w-full h-28"
               fill="none"
             >
               <defs>
@@ -146,9 +146,9 @@ export function VoiceMethodPicker({
             </p>
           </div>
 
-          <div className="flex items-center justify-center gap-4 py-2">
-            <div className="space-y-3">
-              <div className="flex items-center gap-3 rounded-2xl border border-border bg-secondary/50 px-3.5 py-2.5 w-36">
+          <div className="flex items-center justify-center gap-3 py-2">
+            <div className="space-y-3 min-w-0">
+              <div className="flex items-center gap-3 rounded-2xl border border-border bg-secondary/50 px-3.5 py-2.5 w-28 sm:w-36 max-w-full">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-card border border-border text-xs font-semibold text-foreground">
                   T
                 </span>
@@ -829,6 +829,12 @@ export function GenerationHistoryView({
     mode === 'library' ? 'saved' : 'all'
   )
   const [gridView, setGridView] = useState(false)
+
+  // These two drawer destinations share the same mounted component. Do not
+  // carry Library's forced "saved" filter into Generation History.
+  useEffect(() => {
+    setSourceFilter(mode === 'library' ? 'saved' : 'all')
+  }, [mode])
 
   const effectiveSource = mode === 'library' ? 'saved' : sourceFilter
   const groups = filterAndGroupGenerations(items, query, typeFilter, effectiveSource)

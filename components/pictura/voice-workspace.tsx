@@ -1024,7 +1024,7 @@ export function VoiceWorkspace() {
           {section === 'home' && (
             <>
               {/* 2x2 Tool Grid */}
-              <div className="grid grid-cols-2 gap-3.5 sm:gap-5">
+              <div className="voice-home-tools grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5">
                 {[
                   { id: 'tts' as const, title: 'Text to Speech', icon: AudioLines },
                   { id: 'clone-picker' as const, title: 'Voice Cloning', icon: Mic },
@@ -1037,13 +1037,13 @@ export function VoiceWorkspace() {
                       key={card.id}
                       type="button"
                       onClick={() => navigateSection(card.id)}
-                      className="relative overflow-hidden text-left rounded-[22px] border border-border bg-card p-5 sm:p-6 hover:border-primary transition-colors min-h-[120px] sm:min-h-[140px] flex flex-col justify-between"
+                      className="relative overflow-hidden text-left rounded-[22px] border border-border bg-card p-5 sm:p-6 hover:border-primary transition-colors min-h-[88px] sm:min-h-[140px] flex items-center sm:items-start gap-4 sm:gap-0 sm:flex-col justify-start sm:justify-between"
                     >
                       <SubtleWaveLines className="absolute right-0 bottom-2 w-44 h-20" />
                       <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-foreground">
                         <Icon className="h-4 w-4 text-primary" />
                       </div>
-                      <p className="relative z-10 text-sm sm:text-base font-semibold text-foreground mt-4">
+                      <p className="relative z-10 text-sm sm:text-base font-semibold text-foreground sm:mt-4">
                         {card.title}
                       </p>
                     </button>
@@ -1169,10 +1169,13 @@ export function VoiceWorkspace() {
                           type="button"
                           onClick={() => setCarouselIdx(idx)}
                           aria-label={`Show highlight ${idx + 1}`}
-                          className={`h-1.5 rounded-full transition-all ${
+                          aria-pressed={carouselIdx === idx}
+                          className="flex h-11 w-11 items-center justify-center rounded-full"
+                        >
+                          <span aria-hidden="true" className={`h-1.5 rounded-full transition-all ${
                             carouselIdx === idx ? 'w-6 bg-white' : 'w-2.5 bg-white/55'
-                          }`}
-                        />
+                          }`} />
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -1589,7 +1592,7 @@ export function VoiceWorkspace() {
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-1">
                 <div className="flex flex-wrap items-center gap-4">
                   {/* Individual / Team & Enterprise Segmented Switcher */}
-                  <div className="inline-flex rounded-full border border-border bg-secondary p-1">
+                  <div className="voice-billing-scope inline-flex rounded-full border border-border bg-secondary p-1">
                     <button
                       type="button"
                       onClick={() => setBillingScope('individual')}
@@ -1622,7 +1625,7 @@ export function VoiceWorkspace() {
                       aria-checked={billedAnnually}
                       aria-label="Toggle annual billing"
                       onClick={() => setBilledAnnually((prev) => !prev)}
-                      className={`relative h-6 w-11 rounded-full transition-colors ${
+                      className={`voice-annual-toggle relative h-6 w-11 rounded-full transition-colors ${
                         billedAnnually ? 'bg-foreground' : 'bg-secondary border border-border'
                       }`}
                     >
