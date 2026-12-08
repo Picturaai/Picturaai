@@ -24,6 +24,8 @@ import {
   ExternalLink,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { VoiceLipSyncStudio } from '@/components/pictura/voice-lip-sync-studio'
+import type { StudioGenerationItem } from '@/lib/voice-studio-utils'
 import {
   CONSISTENT_AFRICAN_AVATARS,
   type ConsistentAvatar,
@@ -129,7 +131,8 @@ const INITIAL_SHOWCASE_HISTORY: MediaGenerationRecord[] = [
   },
 ]
 
-export function VoiceImageVideoStudio() {
+export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: StudioGenerationItem[] }) {
+  const [lipSyncCapability, setLipSyncCapability] = useState<{ credits: number } | null>(null)
   const [activeTab, setActiveTab] = useState<ExploreTab>('explore')
   const [composerMode, setComposerMode] = useState<ComposerMode>('image')
   const [prompt, setPrompt] = useState('')
@@ -155,6 +158,23 @@ export function VoiceImageVideoStudio() {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const modelMenuRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const token = localStorage.getItem('pictura_session')
+    fetch('/api/generate/lip-sync?capabilities=1', {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      signal: controller.signal,
+      cache: 'no-store',
+    }).then(async response => {
+      if (!response.ok) return
+      const data = await response.json()
+      if (data.configured === true && typeof data.credits === 'number') {
+        setLipSyncCapability({ credits: data.credits })
+      }
+    }).catch(() => { /* Fail closed: unavailable capability never shows controls. */ })
+    return () => controller.abort()
+  }, [])
 
   useEffect(() => {
     const onOutsideClick = (e: MouseEvent) => {
@@ -250,7 +270,7 @@ export function VoiceImageVideoStudio() {
     const requestId = `iv-${Date.now()}`
 
     try {
-      if (composerMode === 'video' || composerMode === 'lipsync') {
+      if (composerMode === 'video') {
         const res = await fetch('/api/generate/video', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -370,6 +390,10 @@ export function VoiceImageVideoStudio() {
     }
   }
 
+  if (composerMode === 'lipsync' && lipSyncCapability) {
+    return <VoiceLipSyncStudio audioHistory={audioHistory} credits={lipSyncCapability.credits} onBack={() => setComposerMode('image')} />
+  }
+
   return (
     <div className="voice-media-layout w-full pb-6">
       {/* Upper Warm Light Canvas Card (Explore / History + Quick Chips + Avatars) */}
@@ -482,6 +506,10 @@ export function VoiceImageVideoStudio() {
           <>
             {/* Quick Preset + Chips */}
             <div className="voice-media-chips flex items-center gap-2">
+              {lipSyncCapability && <button type="button" onClick={() => setComposerMode('lipsync')}
+                className="inline-flex h-11 items-center gap-1.5 rounded-full bg-secondary px-3.5 text-xs font-medium text-foreground hover:text-primary">
+                <Plus className="h-3.5 w-3.5 text-primary" /> Lip sync
+              </button>}
               {QUICK_CHIPS.filter((chip) => chip.mode !== 'lipsync').map((chip) => (
                 <button
                   key={chip.label}

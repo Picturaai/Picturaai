@@ -15,12 +15,14 @@ export function VideoPreviewPlayer({
   poster,
   label,
   durationLabel,
+  resolutionLabel = '1280×720 HD',
 }: {
   src: string
   poster: string
   seed?: string
   label?: string
   durationLabel?: string
+  resolutionLabel?: string | null
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -162,9 +164,9 @@ export function VideoPreviewPlayer({
           )}
           {durationLabel && <span className="text-white/75 font-mono text-[11px]">{durationLabel}</span>}
         </div>
-        <span className="text-[11px] font-mono tracking-wide text-white/80 drop-shadow-xs">
-          1280×720 HD
-        </span>
+        {resolutionLabel && <span className="text-[11px] font-mono tracking-wide text-white/80 drop-shadow-xs">
+          {resolutionLabel}
+        </span>}
       </div>
 
       {/* Center Play trigger — only visible when paused */}
