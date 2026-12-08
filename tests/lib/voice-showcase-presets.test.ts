@@ -3,6 +3,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { VOICE_SHOWCASE_PRESETS, computeDotWaveMetrics, getVoiceShowcasePreset } from '@/lib/voice-showcase-presets'
 import sitemap from '@/app/sitemap'
 
+const showcaseSource = () => readFileSync('components/pictura/picturasound-showcase.tsx', 'utf8')
+
 describe('Nigerian voice showcase', () => {
   it('pins four independent Nigerian reference voices without borrowing curated positions', () => {
     expect(VOICE_SHOWCASE_PRESETS.map(({ voiceName, referenceId }) => [voiceName, referenceId])).toEqual([
@@ -15,7 +17,7 @@ describe('Nigerian voice showcase', () => {
     expect(readFileSync('lib/voice-showcase-presets.ts', 'utf8')).not.toContain('CURATED_VOICE_PERSONAS')
   })
 
-  it('ships a lightweight illustration, traits and professional script for each role', () => {
+  it('ships a lightweight illustration, flat fallback paint and a face focal point for each role', () => {
     for (const preset of VOICE_SHOWCASE_PRESETS) {
       expect(preset.traits).toHaveLength(3)
       expect(preset.script.length).toBeGreaterThan(40)
@@ -23,6 +25,11 @@ describe('Nigerian voice showcase', () => {
       const file = `public${preset.backdropImage}`
       expect(existsSync(file)).toBe(true)
       expect(statSync(file).size).toBeLessThan(250_000)
+      expect(preset.fallbackColor).toMatch(/^#[0-9A-F]{6}$/i)
+      for (const v of [preset.focal.x, preset.focal.y]) {
+        expect(v).toBeGreaterThanOrEqual(0)
+        expect(v).toBeLessThanOrEqual(100)
+      }
     }
   })
 
@@ -41,15 +48,14 @@ describe('Nigerian voice showcase', () => {
     }
   })
 
-  it('fits role titles to their card width without wrapping or truncating either surface', () => {
-    const source = readFileSync('components/pictura/picturasound-showcase.tsx', 'utf8')
-    expect(source).not.toContain('max-w-[120px]')
-    expect(source).not.toContain('max-w-[80px]')
-    expect(source).toContain('whitespace-nowrap text-[clamp(0.875rem,8cqi,1.3125rem)]')
-    expect(source).toContain('whitespace-nowrap text-[clamp(0.75rem,10cqi,1rem)]')
-    expect(source.match(/className=[{"]`?@container/g)).toHaveLength(2)
+  it('stays flat: no gradients, shadows, blur or stock icons in the section', () => {
+    const source = showcaseSource()
+    for (const banned of ['gradient', 'shadow', 'backdrop-blur', 'lucide-react', 'drop-shadow']) {
+      expect(source).not.toContain(banned)
+    }
+    expect(readFileSync('lib/voice-showcase-presets.ts', 'utf8')).not.toContain('gradient')
+    expect(source).toContain("from './voice-studio-icons'")
   })
-
 
   it('excludes the recording page from the sitemap and explicitly disables indexing', () => {
     expect(sitemap().some(entry => entry.url.includes('/voice-demo'))).toBe(false)

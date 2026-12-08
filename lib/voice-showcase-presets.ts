@@ -12,7 +12,10 @@ export interface VoiceShowcasePreset {
   referenceId: string
   script: string
   backdropImage: string
-  fallbackGradient: string
+  /** Flat paint shown behind the illustration while it loads. */
+  fallbackColor: string
+  /** Where the face sits in the illustration (object-position, %), so narrow crops keep it. */
+  focal: { x: number; y: number }
   dotCount: number
 }
 
@@ -28,8 +31,8 @@ export const VOICE_SHOWCASE_PRESETS: VoiceShowcasePreset[] = [
     script:
       "I can see your order is already in transit, and I've upgraded it to priority delivery at no extra cost. You'll receive a live update the moment it reaches your street.",
     backdropImage: '/images/voice/voice_card_support_nigerian.jpg',
-    fallbackGradient:
-      'linear-gradient(135deg, #F5E6DC 0%, #E7C6B3 48%, #EFE2D6 100%)',
+    fallbackColor: '#F9F5EC',
+    focal: { x: 67, y: 14 },
     dotCount: 18,
   },
   {
@@ -41,8 +44,8 @@ export const VOICE_SHOWCASE_PRESETS: VoiceShowcasePreset[] = [
     script:
       'The harmattan breeze drifted across the courtyard as the city lamps flickered awake, carrying the quiet rhythm of an evening about to change everything.',
     backdropImage: '/images/voice/voice_card_narrator_nigerian.jpg',
-    fallbackGradient:
-      'linear-gradient(135deg, #F4ECE4 0%, #DECBC0 52%, #EDE4DC 100%)',
+    fallbackColor: '#FBF2E9',
+    focal: { x: 64, y: 16 },
     dotCount: 18,
   },
   {
@@ -54,8 +57,8 @@ export const VOICE_SHOWCASE_PRESETS: VoiceShowcasePreset[] = [
     script:
       "Welcome back to Creative Currents. Today we're talking about how independent studios across Lagos and London are scoring entire episodes in minutes.",
     backdropImage: '/images/voice/voice_card_podcast_nigerian.jpg',
-    fallbackGradient:
-      'linear-gradient(135deg, #F6EBDC 0%, #E5C79C 50%, #F2E2CE 100%)',
+    fallbackColor: '#F9F0E6',
+    focal: { x: 61, y: 13 },
     dotCount: 18,
   },
   {
@@ -67,8 +70,8 @@ export const VOICE_SHOWCASE_PRESETS: VoiceShowcasePreset[] = [
     script:
       "Hi there! I've checked tomorrow's calendar and reserved the 2:30 PM studio session for your team. Would you like me to send the confirmation now?",
     backdropImage: '/images/voice/voice_card_agent_nigerian.jpg',
-    fallbackGradient:
-      'linear-gradient(135deg, #F2EDE6 0%, #D8C9BC 50%, #E7D5C7 100%)',
+    fallbackColor: '#F9F1E6',
+    focal: { x: 63, y: 15 },
     dotCount: 18,
   },
 ]

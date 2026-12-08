@@ -19,7 +19,7 @@ test('provides 4 distinct voice archetype presets with backdrops, traits, and sc
     assert.equal(preset.traits.length, 3)
     assert.ok(preset.script.length >= 40)
     assert.ok(preset.backdropImage.startsWith('/images/voice/voice_card_'))
-    assert.ok(preset.fallbackGradient.includes('linear-gradient'))
+    assert.match(preset.fallbackColor, /^#[0-9A-F]{6}$/i)
   }
 })
 
