@@ -2,23 +2,25 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Maximize2, Minimize2, Pause, Play, Volume2, VolumeX } from 'lucide-react'
-import { PicturaIcon } from './pictura-logo'
-import { clampSeekTime, formatMediaTime, frameAtTime, playbackRatio } from '@/lib/media'
-
-const FPS = 24
+import { clampSeekTime, formatMediaTime, playbackRatio } from '@/lib/media'
 
 /**
- * Autoplaying, scrubbable preview of a PicturaGen clip. Plays muted once it scrolls
- * into view, pauses when it leaves, and hands control to the visitor on first tap.
+ * Clean, cinema-grade autoplaying preview of a PicturaGen HD reel.
+ * Plays muted once scrolled into view, pauses when off-screen, and gives
+ * visitors immediate scrub, mute, play/pause, and fullscreen controls with
+ * unobstructed visual framing.
  */
 export function VideoPreviewPlayer({
   src,
   poster,
-  seed,
+  label,
+  durationLabel,
 }: {
   src: string
   poster: string
-  seed: string
+  seed?: string
+  label?: string
+  durationLabel?: string
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -32,7 +34,7 @@ export function VideoPreviewPlayer({
 
   const play = useCallback(() => {
     videoRef.current?.play().catch(() => {
-      /* autoplay can be refused by the browser; the poster and play button stay visible */
+      /* browser autoplay policy may pause until interaction */
     })
   }, [])
 
@@ -72,7 +74,7 @@ export function VideoPreviewPlayer({
     }
   }, [])
 
-  // Autoplay while in view, pause on the way out — unless the visitor paused it.
+  // Autoplay while in view, pause when scrolled away
   useEffect(() => {
     const container = containerRef.current
     const video = videoRef.current
@@ -87,14 +89,14 @@ export function VideoPreviewPlayer({
           video.pause()
         }
       },
-      { threshold: 0.4 }
+      { threshold: 0.35 }
     )
 
     observer.observe(container)
     return () => observer.disconnect()
   }, [play])
 
-  // Reload and autoplay cleanly whenever the visitor switches to another reel
+  // Reload and autoplay smoothly whenever the visitor switches reels
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
@@ -108,7 +110,6 @@ export function VideoPreviewPlayer({
     }
   }, [src])
 
-  // Metadata can land before hydration attaches the event handlers.
   useEffect(() => {
     const video = videoRef.current
     if (!video) return
@@ -119,16 +120,19 @@ export function VideoPreviewPlayer({
   }, [])
 
   useEffect(() => {
-    const onFullscreenChange = () => setFullscreen(document.fullscreenElement === containerRef.current)
+    const onFullscreenChange = () =>
+      setFullscreen(document.fullscreenElement === containerRef.current)
     document.addEventListener('fullscreenchange', onFullscreenChange)
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange)
   }, [])
 
   const ratio = playbackRatio(currentTime, duration)
-  const { frame, total } = frameAtTime(currentTime, duration, FPS)
 
   return (
-    <div ref={containerRef} className="relative aspect-video overflow-hidden bg-secondary/30">
+    <div
+      ref={containerRef}
+      className="group/player relative aspect-video w-full overflow-hidden bg-[#12100E]"
+    >
       <video
         ref={videoRef}
         src={src}
@@ -137,7 +141,7 @@ export function VideoPreviewPlayer({
         loop
         playsInline
         preload="metadata"
-        aria-label="PicturaGen video preview"
+        aria-label={label ? `${label} video preview` : 'PicturaGen video preview'}
         className="h-full w-full cursor-pointer object-cover"
         onClick={toggle}
         onPlay={() => setPlaying(true)}
@@ -147,52 +151,48 @@ export function VideoPreviewPlayer({
         onDurationChange={(e) => setDuration(e.currentTarget.duration)}
       />
 
-      {/* Subtle flat dark bottom edge for legibility without gradients */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-black/25" />
-
-      {/* Top-left: playback status chip */}
-      <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-2.5 py-1 text-[10px] font-medium text-white sm:left-4 sm:top-4">
-        {playing ? `Playing · frame ${frame} / ${total}` : `Paused · frame ${frame} / ${total}`}
+      {/* Top measured cinema scrim with quiet unboxed metadata */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/60 via-black/20 to-transparent px-4 pt-3.5 pb-8 sm:px-6 sm:pt-4">
+        <div className="flex items-center gap-2 text-xs font-medium text-white/95 drop-shadow-xs">
+          {label && <span>{label}</span>}
+          {label && durationLabel && (
+            <span className="text-white/50" aria-hidden="true">
+              ·
+            </span>
+          )}
+          {durationLabel && <span className="text-white/75 font-mono text-[11px]">{durationLabel}</span>}
+        </div>
+        <span className="text-[11px] font-mono tracking-wide text-white/80 drop-shadow-xs">
+          1280×720 HD
+        </span>
       </div>
 
-      {/* Top-right: quality + seed chips */}
-      <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-1.5 sm:right-4 sm:top-4">
-        <div className="rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">
-          HD · 1280×720
-        </div>
-        <div className="hidden rounded-full bg-black/60 px-2 py-0.5 font-mono text-[10px] text-white/85 sm:block">
-          seed {seed}
-        </div>
-      </div>
-
-      {/* Center play button — only while paused */}
+      {/* Center Play trigger — only visible when paused */}
       <button
         type="button"
         onClick={toggle}
         aria-label={playing ? 'Pause preview' : 'Play preview'}
-        className={`absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-white/95 text-foreground transition-all hover:scale-105 ${
+        className={`absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/92 text-[#1A1614] shadow-lg backdrop-blur-md transition-all duration-200 hover:scale-105 ${
           playing ? 'pointer-events-none scale-90 opacity-0' : 'scale-100 opacity-100'
         }`}
       >
         <Play className="h-6 w-6 translate-x-0.5 fill-current" />
       </button>
 
-      {/* Pictura watermark */}
-      <div className="pointer-events-none absolute bottom-[68px] right-3 flex items-center gap-1.5 rounded-md bg-black/40 px-2 py-1 backdrop-blur-md sm:right-4">
-        <PicturaIcon size={10} className="text-white" />
-        <span className="text-[10px] font-medium text-white/90">Pictura</span>
-      </div>
-
-      {/* Controls */}
-      <div className="absolute inset-x-3 bottom-3 rounded-xl border border-white/10 bg-black/50 px-3 py-2 backdrop-blur-md sm:inset-x-4 sm:bottom-4">
-        <div className="flex items-center gap-2.5">
+      {/* Bottom measured cinema scrim & sleek transport controls */}
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-4 pt-10 pb-3.5 sm:px-6 sm:pb-4">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={toggle}
             aria-label={playing ? 'Pause' : 'Play'}
-            className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
+            className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-white/12 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
           >
-            {playing ? <Pause className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5 fill-current" />}
+            {playing ? (
+              <Pause className="h-3.5 w-3.5 fill-current" />
+            ) : (
+              <Play className="h-3.5 w-3.5 translate-x-px fill-current" />
+            )}
           </button>
 
           <input
@@ -203,11 +203,13 @@ export function VideoPreviewPlayer({
             value={currentTime}
             onChange={(e) => seek(Number(e.target.value))}
             aria-label="Seek video"
-            className="h-1 flex-1 cursor-pointer appearance-none rounded-full bg-white/20 outline-none [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white"
-            style={{ backgroundImage: `linear-gradient(to right, #fff ${ratio * 100}%, transparent ${ratio * 100}%)` }}
+            className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-white/25 outline-none [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white"
+            style={{
+              backgroundImage: `linear-gradient(to right, #C87941 ${ratio * 100}%, transparent ${ratio * 100}%)`,
+            }}
           />
 
-          <span className="flex-shrink-0 font-mono text-[10px] text-white/80">
+          <span className="flex-shrink-0 font-mono text-[11px] tabular-nums text-white/85">
             {formatMediaTime(currentTime)} / {formatMediaTime(duration)}
           </span>
 
@@ -215,18 +217,18 @@ export function VideoPreviewPlayer({
             type="button"
             onClick={toggleMuted}
             aria-label={muted ? 'Unmute' : 'Mute'}
-            className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/15 hover:text-white"
+            className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white"
           >
-            {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+            {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </button>
 
           <button
             type="button"
             onClick={toggleFullscreen}
             aria-label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-            className="hidden h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/15 hover:text-white sm:flex"
+            className="hidden h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white sm:flex"
           >
-            {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
         </div>
       </div>

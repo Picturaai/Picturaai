@@ -463,18 +463,20 @@ export function VoiceWorkspace() {
               </span>
             )}
           </button>
-          <button
-            type="button"
-            onClick={() => navigateSection('billing')}
-            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
-              section === 'billing'
-                ? 'bg-secondary text-foreground'
-                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
-            }`}
-          >
-            <CreditCard className="h-4 w-4 shrink-0" />
-            <span>Billing</span>
-          </button>
+          {developer && (
+            <button
+              type="button"
+              onClick={() => navigateSection('billing')}
+              className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                section === 'billing'
+                  ? 'bg-secondary text-foreground'
+                  : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+              }`}
+            >
+              <CreditCard className="h-4 w-4 shrink-0" />
+              <span>Billing</span>
+            </button>
+          )}
           <Link
             href="/docs"
             prefetch={false}
@@ -494,12 +496,12 @@ export function VoiceWorkspace() {
             if (developer) {
               navigateSection('billing')
             } else {
-              openAuthPopup('Log in to unlock unlimited studio voices')
+              openAuthPopup('Log in to save custom voices and access API billing')
             }
           }}
           className="w-full h-10 rounded-full border border-border bg-secondary text-foreground text-xs font-semibold tracking-wide uppercase hover:bg-primary hover:text-primary-foreground hover:border-primary transition-colors"
         >
-          {developer ? 'Manage Credits' : 'Upgrade & Unlock'}
+          {developer ? 'Billing & Usage' : 'Log in / Sign up'}
         </button>
       </div>
     </div>
@@ -635,17 +637,16 @@ export function VoiceWorkspace() {
                       <p className="text-xs text-muted-foreground truncate">{developer.email}</p>
                     </div>
 
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-foreground">Voice Credits</span>
-                        <span className="font-mono tabular-nums text-muted-foreground">
-                          9,000 / 9,000
-                        </span>
+                    {typeof developer.credits === 'number' && (
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-medium text-foreground">Account Balance</span>
+                          <span className="font-mono tabular-nums text-muted-foreground">
+                            {developer.credits.toLocaleString('en-US')}
+                          </span>
+                        </div>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
-                        <div className="h-full w-full rounded-full bg-foreground" />
-                      </div>
-                    </div>
+                    )}
 
                     <div className="space-y-1 border-t border-border pt-2">
                       <button
@@ -1131,113 +1132,129 @@ export function VoiceWorkspace() {
             </div>
           )}
 
-          {/* BILLING VIEW — MATCHING SCREENSHOT 3 */}
+          {/* BILLING VIEW — Strictly gated to signed-in developer accounts */}
           {section === 'billing' && (
-            <div className="space-y-5 max-w-3xl w-full">
-              <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-                {developer?.name || 'My Workspace'}
-              </h2>
-
-              {/* Current Plan Card */}
-              <div className="rounded-[22px] border border-border bg-card p-5 sm:p-6 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm font-semibold text-foreground">Current Plan</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!developer) {
-                        openAuthPopup('Log in to manage your plan and credits')
-                      } else {
-                        toast.info('Contact support@picturaai.sbs or visit Developer Dashboard to top up credits.')
-                      }
-                    }}
-                    className="h-9 rounded-full bg-foreground px-4 text-xs font-semibold text-background hover:opacity-90 transition-opacity whitespace-nowrap"
-                  >
-                    Upgrade
-                  </button>
-                </div>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-semibold text-foreground">Free</span>
-                  <span className="text-sm text-muted-foreground">Monthly</span>
-                </div>
-                <p className="text-xs sm:text-sm text-muted-foreground">
-                  Upgrade for higher rate limits, custom voice slots, and faster streaming priority.
+            !developer ? (
+              <div className="max-w-lg w-full rounded-2xl border border-border bg-card p-6 sm:p-8 space-y-4">
+                <h2 className="text-xl font-semibold tracking-tight text-foreground">
+                  Sign in to view billing &amp; usage
+                </h2>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Billing details and account balances are only available after signing in to your Pictura developer account.
                 </p>
-              </div>
-
-              {/* Balance Card */}
-              <div className="rounded-[22px] border border-border bg-card p-5 sm:p-6 space-y-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-sm font-semibold text-foreground">Balance</p>
-                  <Link
-                    href="/developers/dashboard"
-                    prefetch={false}
-                    className="inline-flex h-9 items-center rounded-full bg-secondary border border-border px-4 text-xs font-semibold text-foreground hover:bg-secondary/80 transition-colors whitespace-nowrap"
-                  >
-                    Buy more credits
-                  </Link>
-                </div>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-semibold font-mono tabular-nums text-foreground">
-                    9,000
-                  </span>
-                  <span className="text-sm text-muted-foreground">Credits Remaining</span>
-                </div>
-                <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
-                  <div className="h-full w-full rounded-full bg-foreground" />
-                </div>
-                <p className="text-xs sm:text-sm text-muted-foreground">
-                  Monthly starter allowance refreshes automatically for active accounts.
-                </p>
-              </div>
-
-              {/* Individual / Team Switcher + Annual Toggle */}
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                <div className="inline-flex rounded-full border border-border bg-secondary/60 p-1">
+                <div className="flex flex-wrap items-center gap-3 pt-1">
                   <button
                     type="button"
-                    onClick={() => setBillingScope('individual')}
-                    className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-                      billingScope === 'individual'
-                        ? 'bg-card text-foreground border border-border'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
+                    onClick={() => openAuthPopup('Log in to access your billing and API usage')}
+                    className="inline-flex h-10 items-center justify-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
                   >
-                    Individual
+                    Log in / Sign up
                   </button>
                   <button
                     type="button"
-                    onClick={() => setBillingScope('team')}
-                    className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-                      billingScope === 'team'
-                        ? 'bg-card text-foreground border border-border'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
+                    onClick={() => navigateSection('tts')}
+                    className="inline-flex h-10 items-center justify-center rounded-full border border-border bg-background px-5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"
                   >
-                    Team &amp; Enterprise
+                    Back to Text to Speech
                   </button>
                 </div>
+              </div>
+            ) : (
+              <div className="space-y-5 max-w-3xl w-full">
+                <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+                  {developer.name || 'My Workspace'}
+                </h2>
 
-                <label className="inline-flex items-center gap-2.5 cursor-pointer text-xs font-medium text-foreground">
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={billedAnnually}
-                    onClick={() => setBilledAnnually((prev) => !prev)}
-                    className={`relative h-6 w-11 rounded-full transition-colors ${
-                      billedAnnually ? 'bg-foreground' : 'bg-secondary border border-border'
-                    }`}
-                  >
-                    <span
-                      className={`block h-4 w-4 rounded-full bg-card transition-transform ${
-                        billedAnnually ? 'translate-x-6' : 'translate-x-1'
+                {/* Current Plan Card */}
+                <div className="rounded-[22px] border border-border bg-card p-5 sm:p-6 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm font-semibold text-foreground">Current Plan</p>
+                    <Link
+                      href="/developers/dashboard"
+                      prefetch={false}
+                      className="inline-flex h-9 items-center rounded-full bg-foreground px-4 text-xs font-semibold text-background hover:opacity-90 transition-opacity whitespace-nowrap"
+                    >
+                      Open Developer Dashboard
+                    </Link>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-3xl font-semibold text-foreground">Pay-As-You-Go</span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    Billed per successful API request with automatic local currency conversion.
+                  </p>
+                </div>
+
+                {/* Balance Card */}
+                <div className="rounded-[22px] border border-border bg-card p-5 sm:p-6 space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm font-semibold text-foreground">Account Balance</p>
+                    <Link
+                      href="/developers/dashboard"
+                      prefetch={false}
+                      className="inline-flex h-9 items-center rounded-full bg-secondary border border-border px-4 text-xs font-semibold text-foreground hover:bg-secondary/80 transition-colors whitespace-nowrap"
+                    >
+                      Manage in Dashboard
+                    </Link>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-3xl font-semibold font-mono tabular-nums text-foreground">
+                      {typeof developer.credits === 'number'
+                        ? developer.credits.toLocaleString('en-US')
+                        : '0'}
+                    </span>
+                    <span className="text-sm text-muted-foreground">Available Balance</span>
+                  </div>
+                </div>
+
+                {/* Individual / Team Switcher + Annual Toggle */}
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+                  <div className="inline-flex rounded-full border border-border bg-secondary/60 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setBillingScope('individual')}
+                      className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                        billingScope === 'individual'
+                          ? 'bg-card text-foreground border border-border'
+                          : 'text-muted-foreground hover:text-foreground'
                       }`}
-                    />
-                  </button>
-                  <span>Billed Annually</span>
-                </label>
+                    >
+                      Individual
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBillingScope('team')}
+                      className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                        billingScope === 'team'
+                          ? 'bg-card text-foreground border border-border'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      Team &amp; Enterprise
+                    </button>
+                  </div>
+
+                  <label className="inline-flex items-center gap-2.5 cursor-pointer text-xs font-medium text-foreground">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={billedAnnually}
+                      onClick={() => setBilledAnnually((prev) => !prev)}
+                      className={`relative h-6 w-11 rounded-full transition-colors ${
+                        billedAnnually ? 'bg-foreground' : 'bg-secondary border border-border'
+                      }`}
+                    >
+                      <span
+                        className={`block h-4 w-4 rounded-full bg-card transition-transform ${
+                          billedAnnually ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                    <span>Billed Annually</span>
+                  </label>
+                </div>
               </div>
-            </div>
+            )
           )}
         </main>
       </div>

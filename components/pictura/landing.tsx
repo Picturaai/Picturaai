@@ -413,117 +413,67 @@ export function Landing() {
             variants={fadeUp}
             className="mx-auto max-w-2xl text-center"
           >
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-medium text-primary">
-              <span className="rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground">v2.5</span>
-              Now in Studio
-            </span>
-            <h2 className="mt-5 text-3xl font-bold tracking-tight text-foreground md:text-4xl text-balance">
-              Animated &amp; cinematic <span className="text-primary">video</span>, from a single sentence
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+              PicturaGen v2.5 · Text to Video
+            </p>
+            <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground md:text-5xl text-balance">
+              Cinematic &amp; animated <span className="text-primary">video</span>, from a single sentence
             </h2>
             <p className="mt-4 text-base leading-relaxed text-muted-foreground text-pretty">
-              Describe a hand-painted animated world or a live-action tracking shot and PicturaGen renders smooth 1280×720 HD video directly inside Studio.
+              Describe a bustling live-action street scene or a warm hand-painted animated world and render fluid 1280×720 HD video directly inside Studio.
             </p>
           </motion.div>
 
-          {/* Studio mockup — mirrors the real Studio chrome */}
+          {/* Immersive Widescreen Cinema Stage */}
           <motion.div
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: '-50px' }}
             custom={1}
             variants={fadeUp}
-            className="mx-auto mt-12 max-w-5xl"
+            className="mx-auto mt-12 max-w-6xl"
           >
-            <div className="relative rounded-2xl border border-border bg-card overflow-hidden">
-              {/* Window chrome — matches Studio header */}
-              <div className="flex items-center justify-between gap-2 border-b border-border/60 bg-secondary/30 px-3 py-2.5 sm:px-4 sm:py-3">
-                {/* Left: brand + model picker */}
-                <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/15">
-                    <PicturaIcon size={12} className="text-primary" />
-                  </div>
-                  <span className="hidden text-xs font-medium text-foreground sm:inline">Pictura</span>
-                  <span className="hidden h-4 w-px bg-border/60 sm:inline-block" />
-                  {/* Model tag */}
-                  <div className="flex items-center gap-1 rounded-lg border border-border bg-card px-1.5 py-1 text-[10px] font-medium text-foreground sm:gap-1.5 sm:px-2 sm:text-[11px]">
-                    <span className="truncate">PicturaGen</span>
-                    <span className="rounded bg-primary/10 px-1 py-px text-[8px] font-bold uppercase tracking-wide text-primary sm:text-[9px]">v2.5</span>
-                    <ChevronDown className="h-3 w-3 text-muted-foreground" />
-                  </div>
-                </div>
-
-                {/* Center: URL bar */}
-                <div className="hidden items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1 md:flex">
-                  <Lock className="h-3 w-3 text-muted-foreground/60" />
-                  <span className="text-[11px] text-muted-foreground">picturaai.sbs/studio</span>
-                </div>
-
-                {/* Right: active reel badge */}
-                <div className="flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[10px] font-medium text-foreground sm:text-[11px]">
-                  <span className="text-primary font-semibold">{activeVideoReel.label}</span>
-                  <span className="hidden text-muted-foreground sm:inline">· {activeVideoReel.duration}</span>
-                </div>
-              </div>
-
-              {/* Mode tabs — exactly mirrors the Studio mode switcher */}
-              <div className="flex items-center justify-between gap-2 border-b border-border/50 px-3 py-2.5 sm:px-4">
-                <div className="flex items-center gap-1 rounded-lg bg-secondary/60 p-0.5 overflow-x-auto">
-                  <span className="rounded-md px-2.5 py-1 text-[11px] font-medium text-muted-foreground sm:px-3 whitespace-nowrap">Text to Image</span>
-                  <span className="rounded-md px-2.5 py-1 text-[11px] font-medium text-muted-foreground sm:px-3 whitespace-nowrap">Image to Image</span>
-                  <span className="rounded-md border border-border bg-background px-2.5 py-1 text-[11px] font-semibold text-foreground sm:px-3 whitespace-nowrap">Text to Video</span>
-                </div>
-                <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">picturagen-v2.5</span>
-              </div>
-
-              {/* Output area — real, playable animated & cinematic HD video preview */}
+            <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+              {/* Full-bleed HD Video Canvas */}
               <VideoPreviewPlayer
                 src={activeVideoReel.src}
                 poster={activeVideoReel.poster}
-                seed={activeVideoReel.seed}
+                label={activeVideoReel.label}
+                durationLabel={activeVideoReel.duration}
               />
 
-              {/* Prompt input — synced with active reel */}
-              <div className="border-t border-border/60 bg-card p-3 sm:p-4">
-                <div className="flex items-center gap-2 rounded-2xl border border-border bg-background px-3 py-2.5">
-                  <Clapperboard className="h-4 w-4 flex-shrink-0 text-primary" />
-                  <span className="flex-1 truncate text-xs text-foreground sm:text-sm">
-                    {activeVideoReel.prompt}
-                  </span>
-                  <Link
-                    href={`/studio?mode=video&prompt=${encodeURIComponent(activeVideoReel.prompt)}`}
-                    prefetch={false}
-                    aria-label="Try this video prompt in Studio"
-                    className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground hover:opacity-90 transition-opacity"
-                  >
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </div>
-
-                {/* Sub-row: rotating suggestion + open in studio */}
-                <div className="mt-2 flex items-center gap-2">
-                  <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-dashed border-border/60 px-3 py-1.5">
-                    <Lightbulb className="h-3 w-3 flex-shrink-0 text-muted-foreground/70" />
-                    <span className="truncate text-[11px] text-muted-foreground">
-                      {activeVideoReel.suggestion}
+              {/* Integrated Editorial Director's Prompt Bar */}
+              <div className="flex flex-col gap-4 border-t border-border bg-card px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <h3 className="text-base font-semibold tracking-tight text-foreground">
+                      {activeVideoReel.title}
+                    </h3>
+                    <span className="text-xs text-muted-foreground">
+                      {activeVideoReel.label} · {activeVideoReel.duration}
                     </span>
                   </div>
-                  <Link
-                    href="/studio"
-                    prefetch={false}
-                    className="hidden flex-shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-[11px] font-medium text-foreground hover:bg-secondary transition-colors sm:flex"
-                  >
-                    <Wand2 className="h-3 w-3 text-primary" />
-                    <span>Open Studio</span>
-                  </Link>
+                  <p className="text-sm leading-relaxed text-muted-foreground line-clamp-2">
+                    &ldquo;{activeVideoReel.prompt}&rdquo;
+                  </p>
                 </div>
+
+                <Link
+                  href={`/studio?mode=video&prompt=${encodeURIComponent(activeVideoReel.prompt)}`}
+                  prefetch={false}
+                  className="group inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                >
+                  <span>Try this prompt</span>
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </Link>
               </div>
             </div>
 
-            {/* Interactive 4-Reel Selector — spacious 2-col on mobile, 4-col on desktop */}
+            {/* Interactive 4-Scene Cinema Filmstrip */}
             <div
               role="tablist"
               aria-label="PicturaGen showcase reels"
-              className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3"
+              className="mt-4 grid grid-cols-2 gap-3.5 lg:grid-cols-4"
             >
               {VIDEO_REELS.map((reel, idx) => {
                 const isSelected = idx === activeVideoReelIdx
@@ -534,81 +484,68 @@ export function Landing() {
                     role="tab"
                     aria-selected={isSelected}
                     onClick={() => setActiveVideoReelIdx(idx)}
-                    className={`group overflow-hidden rounded-2xl border p-2 text-left transition-colors ${
+                    className={`group relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#12100E] text-left transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                       isSelected
-                        ? 'border-primary bg-primary/5'
-                        : 'border-border bg-card hover:border-primary/40'
+                        ? 'ring-2 ring-primary ring-offset-2 ring-offset-background'
+                        : 'border border-border/70 opacity-85 hover:opacity-100'
                     }`}
                   >
-                    <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-secondary/40">
-                      <img
-                        src={reel.poster}
-                        alt={`${reel.title} — ${reel.label} preview`}
-                        className="h-full w-full object-cover"
-                      />
-                      <span
-                        className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                          isSelected
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-black/65 text-white'
-                        }`}
-                      >
-                        {reel.label}
-                      </span>
-                    </div>
-                    <div className="mt-2 px-1 space-y-0.5">
-                      <p className="truncate text-xs font-semibold text-foreground">
+                    <img
+                      src={reel.poster}
+                      alt={`${reel.title} — ${reel.label} preview`}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+                    <div className="absolute inset-x-3.5 bottom-3 space-y-0.5">
+                      <p className="truncate text-sm font-semibold text-white leading-tight">
                         {reel.title}
                       </p>
-                      <p className="font-mono text-[10px] text-muted-foreground">
-                        {reel.duration}
+                      <p className="text-[11px] text-white/75">
+                        {reel.label} · <span className="font-mono">{reel.duration}</span>
                       </p>
                     </div>
+                    {isSelected && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-0 h-1 bg-primary"
+                      />
+                    )}
                   </button>
                 )
               })}
             </div>
-
-            {/* Caption */}
-            <p className="mt-4 text-center text-xs text-muted-foreground">
-              Interactive HD showcase · Click any reel above to switch between Live Action, Editorial, Cinema Reel, and Animated scenes
-            </p>
           </motion.div>
 
-          {/* Feature highlights — replaces the old "two model cards" with three concise points */}
-          <div className="mx-auto mt-14 grid max-w-5xl gap-3 sm:grid-cols-3">
+          {/* Editorial 3-Column Capability Strip (hairline-separated, warm typography) */}
+          <div className="mx-auto mt-14 grid max-w-6xl gap-8 border-t border-border/60 pt-10 sm:grid-cols-3">
             {[
               {
-                Icon: Clapperboard,
-                title: 'Cinematic motion',
-                desc: 'Smart camera moves, scene continuity, and natural lighting baked in.',
+                num: '01',
+                title: 'Fluid 24fps motion',
+                desc: 'Natural camera tracks, realistic human expression, and coherent lighting across every frame.',
               },
               {
-                Icon: Maximize2,
-                title: 'HD output',
-                desc: '1280×720 video clips up to 15 seconds, downloadable instantly.',
+                num: '02',
+                title: '1280×720 HD output',
+                desc: 'Sharp widescreen clips up to 15 seconds, ready to preview or download in one click.',
               },
               {
-                Icon: Wand2,
-                title: 'Same Studio',
-                desc: 'Same prompt box, history, and gallery you already know.',
+                num: '03',
+                title: 'Unified Studio flow',
+                desc: 'Generate stills, refine prompts, and render motion scenes inside the exact same workspace.',
               },
-            ].map((f, i) => (
-              <motion.div
-                key={f.title}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, margin: '-30px' }}
-                custom={i + 2}
-                variants={fadeUp}
-                className="rounded-2xl border border-border/50 bg-card p-5 transition-colors hover:border-primary/30"
-              >
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
-                  <f.Icon className="h-4 w-4 text-primary" />
-                </div>
-                <p className="mt-4 text-sm font-semibold text-foreground">{f.title}</p>
-                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{f.desc}</p>
-              </motion.div>
+            ].map((item) => (
+              <div key={item.num} className="space-y-2">
+                <span className="font-mono text-xs font-semibold text-primary">
+                  {item.num}
+                </span>
+                <h3 className="text-base font-semibold tracking-tight text-foreground">
+                  {item.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {item.desc}
+                </p>
+              </div>
             ))}
           </div>
 
@@ -617,16 +554,16 @@ export function Landing() {
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true, margin: '-30px' }}
-            custom={5}
+            custom={3}
             variants={fadeUp}
             className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row"
           >
             <Link
-              href="/studio"
+              href="/studio?mode=video"
               prefetch={false}
               className="group inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
             >
-              Open Studio
+              Open Video Studio
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
             <Link

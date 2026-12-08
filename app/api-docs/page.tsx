@@ -243,7 +243,7 @@ export default function ApiDocsPage() {
               Transparent <span className="text-primary">pay-as-you-go</span> pricing
             </h2>
             <p className="text-sm text-muted-foreground">
-              Automatically localized for {country.flag} {country.name} ({country.currency}). Pay only for successful generations. Credits never expire.
+              Automatically localized for {country.flag} {country.name} ({country.currency}). Pay only for successful generations with no subscriptions.
             </p>
           </div>
 
@@ -257,12 +257,6 @@ export default function ApiDocsPage() {
                 </span>
               </p>
               <ul className="mt-4 space-y-2 text-xs text-muted-foreground">
-                <li className="flex items-center gap-2">
-                  <Check className="h-3.5 w-3.5 text-primary shrink-0" />
-                  <span>
-                    Pictura Audio &amp; Voice: {formatModelPrice('picturasound-v1')} per audio
-                  </span>
-                </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 text-primary shrink-0" />
                   <span>
@@ -300,7 +294,7 @@ export default function ApiDocsPage() {
               <ul className="mt-4 space-y-2 text-xs text-muted-foreground">
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 text-primary shrink-0" />
-                  <span>Prepaid balance in {country.currency} never expires</span>
+                  <span>Pay-as-you-go local billing in {country.currency}</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 text-primary shrink-0" />

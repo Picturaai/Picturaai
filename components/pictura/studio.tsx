@@ -58,11 +58,6 @@ const TOUR_STEPS = [
     target: 'model',
   },
   {
-    title: 'Your Daily Credits',
-    description: 'Image generation is unlimited. This shows your active generation availability.',
-    target: 'credits',
-  },
-  {
     title: 'Type Your Prompt',
     description: 'Describe what you want to create. Be specific! Example: "A sunset over mountains with a lake reflection"',
     target: 'prompt',
@@ -439,6 +434,22 @@ export function Studio() {
   const [modelOpen, setModelOpen] = useState(false)
   const [loadingProgress, setLoadingProgress] = useState(8)
   const [isPoorNetwork, setIsPoorNetwork] = useState(false)
+  const [isSignedIn, setIsSignedIn] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    fetch('/api/developers/auth/session', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active) setIsSignedIn(Boolean(data?.authenticated))
+      })
+      .catch(() => {
+        if (active) setIsSignedIn(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   // auto-switch model with mode
   useEffect(() => {
@@ -1443,35 +1454,37 @@ export function Studio() {
           </div>
         </div>
 
-        {/* Right: credits + gallery + about */}
+        {/* Right: signed-in status + gallery + about */}
         <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* Credits display */}
-          <div data-tour="credits" className="flex items-center gap-1.5 rounded-full border border-border/50 bg-card px-2 py-1 sm:gap-2 sm:px-3 sm:py-1.5">
-            <div className="relative h-[18px] w-[18px] flex-shrink-0">
-              <svg viewBox="0 0 36 36" className="h-[18px] w-[18px] -rotate-90" aria-hidden="true">
-                <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" strokeWidth="3" className="text-secondary" />
-                <circle
-                  cx="18" cy="18" r="15" fill="none" strokeWidth="3"
-                  stroke="currentColor"
-                  strokeDasharray={`${(1 - creditsFraction) * 94.25} 94.25`}
-                  strokeLinecap="round"
-                  className={creditsFraction >= 1 ? 'text-destructive' : 'text-primary'}
-                  style={{ transition: 'stroke-dasharray 0.4s ease' }}
-                />
-              </svg>
+          {/* Credits indicator only shown for signed-in accounts */}
+          {isSignedIn && (
+            <div data-tour="credits" className="flex items-center gap-1.5 rounded-full border border-border/50 bg-card px-2 py-1 sm:gap-2 sm:px-3 sm:py-1.5">
+              <div className="relative h-[18px] w-[18px] flex-shrink-0">
+                <svg viewBox="0 0 36 36" className="h-[18px] w-[18px] -rotate-90" aria-hidden="true">
+                  <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" strokeWidth="3" className="text-secondary" />
+                  <circle
+                    cx="18" cy="18" r="15" fill="none" strokeWidth="3"
+                    stroke="currentColor"
+                    strokeDasharray={`${(1 - creditsFraction) * 94.25} 94.25`}
+                    strokeLinecap="round"
+                    className={creditsFraction >= 1 ? 'text-destructive' : 'text-primary'}
+                    style={{ transition: 'stroke-dasharray 0.4s ease' }}
+                  />
+                </svg>
+              </div>
+              {hasUnlimited ? (
+                <>
+                  <span className="hidden text-[10px] font-semibold text-primary sm:inline">Unlimited</span>
+                  <span className="text-[10px] text-muted-foreground">∞</span>
+                </>
+              ) : (
+                <>
+                  <span className="text-xs font-semibold text-foreground">{currentLimitInfo.remaining}</span>
+                  <span className="hidden text-[10px] text-muted-foreground sm:inline">left</span>
+                </>
+              )}
             </div>
-            {hasUnlimited ? (
-              <>
-                <span className="hidden text-[10px] font-semibold text-primary sm:inline">Unlimited</span>
-                <span className="text-[10px] text-muted-foreground">∞</span>
-              </>
-            ) : (
-              <>
-                <span className="text-xs font-semibold text-foreground">{currentLimitInfo.remaining}</span>
-                <span className="hidden text-[10px] text-muted-foreground sm:inline">left</span>
-              </>
-            )}
-          </div>
+          )}
 
           {/* Gallery button */}
           {images.length > 0 && (
@@ -2098,7 +2111,7 @@ export function Studio() {
             )}
 
             <div className="flex items-center gap-3">
-              {!hasUnlimited && (mode === 'video' ? videoRateLimit.remaining : rateLimit.remaining) <= 2 && (mode === 'video' ? videoRateLimit.remaining : rateLimit.remaining) > 0 && (
+              {isSignedIn && !hasUnlimited && (mode === 'video' ? videoRateLimit.remaining : rateLimit.remaining) <= 2 && (mode === 'video' ? videoRateLimit.remaining : rateLimit.remaining) > 0 && (
                 <span className="text-[11px] font-medium text-accent-foreground">
                   {mode === 'video' ? videoRateLimit.remaining : rateLimit.remaining} left today
                 </span>
@@ -2157,7 +2170,7 @@ export function Studio() {
               </div>
 
               <h3 className="text-xl font-bold text-foreground">
-                {"Oops! You've used all your credits"}
+                Daily video limit reached
               </h3>
               <p className="mx-auto mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
                 {mode === 'video'
