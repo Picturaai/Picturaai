@@ -69,7 +69,7 @@ async function noOverflow(page, width) {
 ;(async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] })
   const checks = []
-  for (const width of [390, 1280]) {
+  for (const width of [320, 360, 390, 430, 768, 1280]) {
     const context = await browser.newContext({ viewport: { width, height: 1000 }, deviceScaleFactor: 2, reducedMotion: 'reduce' })
     const page = await context.newPage()
     const service = await mocks(page)
