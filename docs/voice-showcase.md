@@ -23,7 +23,7 @@ Public availability is not an independent rights or consent audit.
 
 ## Design
 Purpose: a clean phone-first recording surface for WhatsApp / short-form social, without adding a destination to the public navigation.
-Content order: Pictura lockup → Nigerian voice headline → featured player for the selected voice → strip of four voice tiles → discreet website credit.
+Content order: Pictura lockup → Nigerian voice headline → four illustrated, playable roles → current script/progress → discreet website credit.
 
 Direction: retain the site's warm editorial foundation rather than reskin it. Cream `#FAF7F2`, terracotta `#C87941`, soft peach and dark brown derive from the existing voice cards and user brief.
 Illustrations are generated text-free gouache portraits of contemporary Nigerian professionals: headset support, book narration, podcast mic, phone assistant. One consistent style, quiet upper-left space and a pale lower strip.
@@ -37,11 +37,3 @@ References: the existing homepage voice section supplies frosted controls / warm
 Open `/voice-demo` on a phone, start screen recording with device/media audio enabled, then tap a sample. Each play control supports pause/resume, only one sample plays at a time, and the selected script stays visible.
 Enable Do Not Disturb before recording. Browser autoplay restrictions require a user tap.
 This route is not a video exporter and does not post to social platforms.
-
-## Player (v2, 2026-12-08)
-- One featured player for the selected voice (Amara by default, no audio fetched until a tap): illustration, name, role, accent + trait chips, waveform, clock, script, play/pause, link to the studio.
-- Homepage selector: swipe/snap rail on phones, 2x2 on tablets, vertical list beside the player from `lg`. Roles never wrap (`whitespace-nowrap`), checked at 320/390/768/1280.
-- Waveform: peaks decoded from the actual sample with Web Audio (`computePeaks` in `lib/voice-showcase-audio.ts`); a flat dotted line until audio exists. It is a seek slider (click, arrows ±2s, Home/End).
-- Transcript highlighting is an estimate: words are spread over the clip by length plus punctuation pauses (`buildTranscriptTiming`). The provider returns no word timestamps.
-- Motion: illustration cross-fade, equaliser bars and word colour changes; all off under `prefers-reduced-motion` (playhead then updates on `timeupdate`).
-- Errors from `/api/voice/showcase-preview` show inline in the player (`role="alert"`); another voice is never substituted.
