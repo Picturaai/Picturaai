@@ -82,6 +82,8 @@ describe('API key form', () => {
     await render(<CreateApiKeyModal {...props} newlyCreatedKey="pic_fixture_not_a_real_secret" />)
     const dialog = document.querySelector('[role="dialog"]')!
     expect(dialog.textContent).toContain('will not be shown again')
+    expect(dialog.querySelector('textarea')?.value).toBe('pic_fixture_not_a_real_secret')
+    expect(dialog.querySelector('textarea')?.readOnly).toBe(true)
     await act(async () => (dialog.querySelector('[aria-label="Copy secret key"]') as HTMLButtonElement).click())
     expect(props.onCopyKey).toHaveBeenCalledWith('pic_fixture_not_a_real_secret')
   })

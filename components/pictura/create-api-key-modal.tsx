@@ -35,9 +35,9 @@ export function CreateApiKeyModal({ open, onOpenChange, form, onFormChange, crea
         {newlyCreatedKey ? (
           <div className="space-y-5 pt-3">
             <div className="rounded-2xl bg-secondary p-4">
-              <Label className="text-xs font-medium">Secret key</Label>
+              <Label htmlFor="created-secret-key" className="text-xs font-medium">Secret key</Label>
               <div className="mt-2 flex items-start gap-2">
-                <code className="min-w-0 flex-1 break-all select-text text-xs leading-relaxed" style={{ userSelect: 'text' }}>{newlyCreatedKey}</code>
+                <textarea id="created-secret-key" readOnly rows={3} value={newlyCreatedKey} onFocus={(event) => event.currentTarget.select()} className="min-w-0 flex-1 resize-none break-all bg-transparent font-mono text-xs leading-relaxed outline-none" style={{ userSelect: 'text' }} />
                 <button type="button" onClick={() => onCopyKey(newlyCreatedKey)} aria-label="Copy secret key" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-card focus-visible:ring-2 focus-visible:ring-primary">{copiedKey ? <Check size={18} /> : <Copy size={18} />}</button>
               </div>
             </div>
