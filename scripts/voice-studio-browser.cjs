@@ -2,12 +2,14 @@
 // Synthetic session only. All generation calls are intercepted; no paid API use.
 const assert = require('node:assert/strict')
 const { chromium } = require('playwright')
+const { auditMobile } = require('./voice-mobile-audit.cjs')
 const base = process.env.BASE_URL || 'http://localhost:3000'
 
 ;(async () => {
   const browser = await chromium.launch({ args: ['--no-sandbox'] })
+  await auditMobile(browser, base)
   const checks = []
-  for (const width of [390, 768]) {
+  for (const width of [320, 360, 390, 430, 768]) {
     const context = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: 'reduce' })
     const page = await context.newPage()
     await page.route('**/api/developers/auth/session', route => route.fulfill({

@@ -54,3 +54,54 @@ Browser captures use a single synthetic session response (Studio Creator,
 creator@example.com, 9,000 credits), not a production login. API generation
 requests are separately intercepted for payload assertions, not passed to a
 paid provider. See the PR for baseline/head checks and screenshot proof.
+
+## Narrow-screen audit (2026-12-08)
+
+The first mobile pass still squeezed the audiobook sample/title rows and
+Home's two-column tool cards. Reproduced against PR #63 head `c635256`.
+At 320px, Generate also overlapped the chapter-history control.
+
+- Phones now get single-column Home tool rows; tablet grids remain.
+- Audiobook titles and category labels wrap in full, with avatars, actions
+  and sample attribution on their own rows where needed. Reduced nested
+  phone padding preserves the existing copper surfaces without a new palette.
+- The workspace header uses the full story title, not the pre-abbreviated
+  `shortTitle`. Chapter controls and the sticky story toolbar wrap.
+- Studio/sheet controls are at least 44×44px. Carousel indicators and the
+  billing switch retain their small visual marks inside larger actual buttons.
+- Avatar selection and story performance cues use the existing focus-trapped,
+  viewport-bounded, scrollable sheet. Avatar rows keep their intrinsic height
+  so names and descriptions are not clipped. Audio waveforms, file names,
+  native players, reference controls and billing headers fit narrow widths.
+- Switching from Asset Library to Generation History resets the saved-only
+  source filter; otherwise that drawer path incorrectly appeared empty.
+
+### Reproduce
+
+Start the local dev server, then run:
+
+```sh
+NODE_PATH=/path/to/playwright/node_modules \
+AUDIT_OUT=/tmp/voice-mobile-proof \
+node scripts/voice-studio-browser.cjs
+```
+
+The script walks actual drawer controls at **320, 360, 390, 430 and 768px**.
+It writes `matrix.md` (every screen × width), `audit.json` (measurements),
+and screenshots. It fails on document overflow, sub-44px controls,
+ellipsis-clipped labels, out-of-viewport dialog bounds and clipped avatar
+captions. Existing keyboard/focus, payload/error, authentication-gate and
+tag-insertion checks run at all five widths too.
+
+The audit covers every drawer destination, both populated and empty asset
+views, Create Voice and its upload form, saved/new audio jobs and story
+controls, TTS settings/history/nested picker/guide, procedural sound-effect
+and stem results, transcription file selection, media modes/history/
+references/frame/model/avatars, both billing scopes, balance explanation,
+management/account menus and logout confirmation.
+
+Only synthetic session/file fixtures and existing local procedural audio are
+used. All API requests in the mobile matrix are intercepted; there are no
+paid synthesis, cloning, transcription, image, video or lip-sync calls.
+Production sign-in, checkout, real microphone permissions, provider output
+and mobile Safari/Android hardware are not verified by this Chromium audit.

@@ -2,7 +2,9 @@ import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TtsSettingsSheet, VoicePickerSheet, ExpressionGuideSheet } from '@/components/pictura/voice-sheets'
-import { VoiceMethodPicker } from '@/components/pictura/voice-creative-views'
+import { VoiceMethodPicker, GenerationHistoryView } from '@/components/pictura/voice-creative-views'
+import { VoiceAudiobooksStudio } from '@/components/pictura/voice-audiobooks-studio'
+import { AFRICAN_STORY_TEMPLATES } from '@/lib/african-story-samples'
 import { VoiceSignal } from '@/components/pictura/voice-studio-primitives'
 import { CURATED_VOICE_PERSONAS } from '@/lib/fish-audio'
 
@@ -113,5 +115,19 @@ describe('mobile voice studio controls', () => {
     render(<VoiceSignal label="Opening your voice studio…" />)
     expect(host.querySelector('[role="status"]')?.textContent).toBe('Opening your voice studio…')
     expect(host.querySelector('[aria-hidden="true"]')?.children).toHaveLength(7)
+  })
+  it('uses the complete audiobook title in the wrapping workspace header', () => {
+    const onTitle = vi.fn()
+    render(<VoiceAudiobooksStudio voices={CURATED_VOICE_PERSONAS} userProjects={[]}
+      onUpdateProjects={vi.fn()} onGenerationSaved={vi.fn()} onActiveProjectTitleChange={onTitle} />)
+    click(`Open ${AFRICAN_STORY_TEMPLATES[0].title} in Story Studio`)
+    expect(onTitle).toHaveBeenLastCalledWith(AFRICAN_STORY_TEMPLATES[0].title)
+    expect(onTitle).not.toHaveBeenLastCalledWith(AFRICAN_STORY_TEMPLATES[0].shortTitle)
+  })
+  it('does not hide Generation History behind the Library saved-only filter', () => {
+    const props = { items: [], onOpenPlayer: vi.fn(), onOpenMore: vi.fn(), onNavigateTts: vi.fn() }
+    render(<GenerationHistoryView {...props} mode="library" />)
+    render(<GenerationHistoryView {...props} mode="history" />)
+    expect((host.querySelector('[aria-label="Filter by source"]') as HTMLSelectElement).value).toBe('all')
   })
 })

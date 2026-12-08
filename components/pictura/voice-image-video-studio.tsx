@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
+import { VoiceSheet } from './voice-studio-primitives'
 import {
   Plus,
   HelpCircle,
@@ -528,7 +529,7 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
             </div>
 
             {/* Avatars Feature Card (3 overlapping African portraits in warm light card) */}
-            <div className="rounded-[22px] bg-secondary/60 p-5 sm:p-6 flex items-center justify-between gap-4 overflow-hidden">
+            <div className="rounded-[22px] bg-secondary/60 p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="space-y-2.5 min-w-0">
                 <div className="flex items-center gap-2">
                   <UserRound className="h-5 w-5 text-primary" />
@@ -553,7 +554,7 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
                 type="button"
                 onClick={() => setAvatarsModalOpen(true)}
                 aria-label="Open African avatars gallery"
-                className="relative flex items-center justify-end shrink-0 py-2 pr-1 group"
+                className="relative flex items-center justify-end self-end sm:self-auto shrink-0 py-2 pr-1 group"
               >
                 <img
                   src="/images/african/tunde.jpg"
@@ -906,15 +907,10 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
 
       {/* Consistent African Avatars Modal (Warm Light Card) */}
       {avatarsModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-foreground/45 p-4 backdrop-blur-xs"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setAvatarsModalOpen(false)
-          }}
-        >
-          <div className="w-full max-w-2xl rounded-[26px] border border-border bg-card text-foreground p-5 sm:p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <div>
+        <VoiceSheet open onClose={() => setAvatarsModalOpen(false)} title="Consistent African Avatars"
+          className="voice-avatar-sheet sm:max-w-2xl flex flex-col overflow-hidden p-5 sm:p-6 gap-4">
+            <div className="flex shrink-0 items-start justify-between gap-2">
+              <div className="min-w-0">
                 <h3 className="text-lg font-semibold text-foreground">Consistent African Avatars</h3>
                 <p className="text-xs text-muted-foreground">
                   Tap any character to attach their @handle into your prompt
@@ -930,7 +926,7 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="min-h-0 overflow-y-auto grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 gap-3">
               {CONSISTENT_AFRICAN_AVATARS.map((av) => (
                 <button
                   key={av.id}
@@ -947,21 +943,20 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
                     />
                   </div>
                   <div className="p-3 space-y-0.5">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-semibold text-foreground truncate">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <span className="text-xs font-semibold text-foreground break-words">
                         {av.name}
                       </span>
                       <span className="font-mono text-[10px] font-semibold text-primary">
                         {av.handle}
                       </span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground truncate">{av.style}</p>
+                    <p className="text-[11px] text-muted-foreground break-words">{av.style}</p>
                   </div>
                 </button>
               ))}
             </div>
-          </div>
-        </div>
+        </VoiceSheet>
       )}
     </div>
   )
