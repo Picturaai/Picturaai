@@ -41,6 +41,16 @@ describe('Nigerian voice showcase', () => {
     }
   })
 
+  it('fits role titles to their card width without wrapping or truncating either surface', () => {
+    const source = readFileSync('components/pictura/picturasound-showcase.tsx', 'utf8')
+    expect(source).not.toContain('max-w-[120px]')
+    expect(source).not.toContain('max-w-[80px]')
+    expect(source).toContain('whitespace-nowrap text-[clamp(0.875rem,8cqi,1.3125rem)]')
+    expect(source).toContain('whitespace-nowrap text-[clamp(0.75rem,10cqi,1rem)]')
+    expect(source.match(/className=[{"]`?@container/g)).toHaveLength(2)
+  })
+
+
   it('excludes the recording page from the sitemap and explicitly disables indexing', () => {
     expect(sitemap().some(entry => entry.url.includes('/voice-demo'))).toBe(false)
     const source = readFileSync('app/voice-demo/page.tsx', 'utf8')

@@ -265,10 +265,10 @@ export function PicturaSoundShowcase({ demo = false }: { demo?: boolean } = {}) 
             const playing = activeId === preset.id && isPlaying
             const loading = loadingId === preset.id
             return (
-              <article key={preset.id} className="relative flex h-[154px] flex-col justify-between overflow-hidden rounded-2xl p-3" style={{ backgroundImage: preset.fallbackGradient }}>
+              <article key={preset.id} className="@container relative flex h-[154px] flex-col justify-between overflow-hidden rounded-2xl p-3" style={{ backgroundImage: preset.fallbackGradient }}>
                 <img src={preset.backdropImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
                 <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-[#FAF7F2]/70 via-transparent to-[#FAF7F2]/30" />
-                <h2 className="relative max-w-[80px] text-base font-semibold leading-tight">{preset.title}</h2>
+                <h2 className="relative whitespace-nowrap text-[clamp(0.75rem,10cqi,1rem)] font-semibold leading-tight tracking-tight">{preset.title}</h2>
                 <div className="relative flex items-center justify-between gap-1 rounded-full bg-[#FAF7F2]/90 py-1 pl-3 pr-1 backdrop-blur-md">
                   <span className="truncate text-xs font-medium">{preset.voiceName}</span>
                   <button
@@ -358,7 +358,7 @@ export function PicturaSoundShowcase({ demo = false }: { demo?: boolean } = {}) 
               <article
                 key={preset.id}
                 style={{ backgroundImage: preset.fallbackGradient }}
-                className={`group relative flex h-[212px] sm:h-[228px] flex-col justify-between overflow-hidden rounded-[22px] border p-4 sm:p-5 transition-all duration-300 ${
+                className={`@container group relative flex h-[212px] sm:h-[228px] flex-col justify-between overflow-hidden rounded-[22px] border p-4 sm:p-5 transition-all duration-300 ${
                   isActive
                     ? 'border-primary/70 shadow-sm'
                     : 'border-border/80 hover:border-primary/45'
@@ -381,7 +381,7 @@ export function PicturaSoundShowcase({ demo = false }: { demo?: boolean } = {}) 
 
                 {/* Top-Left Archetype Title */}
                 <div className="relative z-10 flex items-start justify-between gap-2">
-                  <h3 className="max-w-[120px] text-[20px] sm:text-[21px] font-medium tracking-tight text-[#1E1712] leading-snug">
+                  <h3 className="whitespace-nowrap text-[clamp(0.875rem,8cqi,1.3125rem)] font-medium tracking-tight text-[#1E1712] leading-snug">
                     {preset.title}
                   </h3>
                   {isCardPlaying && (
