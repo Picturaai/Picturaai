@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  FEATURE_CYCLE_MS,
   buildTranscriptTiming,
+  liveBarHeight,
+  nextFeaturedIndex,
+  placeholderPeaks,
+  restBarHeight,
   clampSeek,
   computePeaks,
   formatClock,
@@ -55,5 +60,34 @@ describe('voice showcase audio helpers', () => {
     expect(clampSeek(-3, 10)).toBe(0)
     expect(clampSeek(14, 10)).toBe(10)
     expect(clampSeek(4, 0)).toBe(0)
+  })
+})
+
+describe('featured cycle and waveform helpers', () => {
+  it('wraps the featured index', () => {
+    expect(nextFeaturedIndex(0, 4)).toBe(1)
+    expect(nextFeaturedIndex(3, 4)).toBe(0)
+    expect(nextFeaturedIndex(0, 0)).toBe(0)
+    expect(FEATURE_CYCLE_MS).toBeGreaterThanOrEqual(5000)
+  })
+
+  it('gives each voice its own stable placeholder outline within bounds', () => {
+    const a = placeholderPeaks('bd08f3f4161b43258d7e02fcc0234382', 48)
+    expect(a).toHaveLength(48)
+    expect(placeholderPeaks('bd08f3f4161b43258d7e02fcc0234382', 48)).toEqual(a)
+    expect(placeholderPeaks('502e143036d64df082b70b626058d9ed', 48)).not.toEqual(a)
+    for (const v of a) {
+      expect(v).toBeGreaterThan(0)
+      expect(v).toBeLessThanOrEqual(1)
+    }
+  })
+
+  it('keeps live and resting bars visible and bounded', () => {
+    expect(restBarHeight(0)).toBeCloseTo(0.14)
+    expect(restBarHeight(1)).toBe(1)
+    expect(liveBarHeight(0, 0)).toBeCloseTo(0.14)
+    expect(liveBarHeight(1, 1)).toBe(1)
+    expect(liveBarHeight(0.5, 1)).toBeGreaterThan(liveBarHeight(0.5, 0))
+    expect(liveBarHeight(NaN, 2)).toBeLessThanOrEqual(1)
   })
 })

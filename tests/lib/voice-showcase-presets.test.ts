@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { VOICE_SHOWCASE_PRESETS, getVoiceShowcasePreset } from '@/lib/voice-showcase-presets'
+import { VOICE_SHOWCASE_PRESETS, computeDotWaveMetrics, getVoiceShowcasePreset } from '@/lib/voice-showcase-presets'
 import sitemap from '@/app/sitemap'
+
+const showcaseSource = () => readFileSync('components/pictura/picturasound-showcase.tsx', 'utf8')
 
 describe('Nigerian voice showcase', () => {
   it('pins four independent Nigerian reference voices without borrowing curated positions', () => {
@@ -15,7 +17,7 @@ describe('Nigerian voice showcase', () => {
     expect(readFileSync('lib/voice-showcase-presets.ts', 'utf8')).not.toContain('CURATED_VOICE_PERSONAS')
   })
 
-  it('ships a lightweight illustration, traits and professional script for each role', () => {
+  it('ships a lightweight illustration, flat fallback paint and a face focal point for each role', () => {
     for (const preset of VOICE_SHOWCASE_PRESETS) {
       expect(preset.traits).toHaveLength(3)
       expect(preset.script.length).toBeGreaterThan(40)
@@ -23,6 +25,11 @@ describe('Nigerian voice showcase', () => {
       const file = `public${preset.backdropImage}`
       expect(existsSync(file)).toBe(true)
       expect(statSync(file).size).toBeLessThan(250_000)
+      expect(preset.fallbackColor).toMatch(/^#[0-9A-F]{6}$/i)
+      for (const v of [preset.focal.x, preset.focal.y]) {
+        expect(v).toBeGreaterThanOrEqual(0)
+        expect(v).toBeLessThanOrEqual(100)
+      }
     }
   })
 
@@ -31,8 +38,23 @@ describe('Nigerian voice showcase', () => {
     for (const id of ['unknown', '../narrator', '', null, undefined]) expect(getVoiceShowcasePreset(id)).toBeNull()
   })
 
-  it('labels every voice with its accent chip', () => {
-    for (const preset of VOICE_SHOWCASE_PRESETS) expect(preset.accent).toBe('Nigerian English')
+  it('keeps idle meters calm and animated meters bounded', () => {
+    expect(computeDotWaveMetrics(9, 18, false, 0)).toMatchObject({ offsetY: 0, scale: 1 })
+    for (let i = 0; i < 18; i++) {
+      const metric = computeDotWaveMetrics(i, 18, true, 1.2)
+      expect(Math.abs(metric.offsetY)).toBeLessThanOrEqual(7)
+      expect(metric.scale).toBeGreaterThanOrEqual(1)
+      expect(metric.scale).toBeLessThanOrEqual(1.5)
+    }
+  })
+
+  it('stays flat: no gradients, shadows, blur or stock icons in the section', () => {
+    const source = showcaseSource()
+    for (const banned of ['gradient', 'shadow', 'backdrop-blur', 'lucide-react', 'drop-shadow']) {
+      expect(source).not.toContain(banned)
+    }
+    expect(readFileSync('lib/voice-showcase-presets.ts', 'utf8')).not.toContain('gradient')
+    expect(source).toContain("from './voice-studio-icons'")
   })
 
   it('excludes the recording page from the sitemap and explicitly disables indexing', () => {

@@ -1,19 +1,30 @@
 'use client'
 
-import React, { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, Loader2, Pause, Play } from 'lucide-react'
+import { MotionConfig, motion, type Variants } from 'framer-motion'
+import { toast } from 'sonner'
 import {
-  VOICE_SHOWCASE_PRESETS,
-  type VoiceShowcasePreset,
-  type VoiceShowcasePresetId,
-} from '@/lib/voice-showcase-presets'
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Copy,
+  Loader2,
+  Pause,
+  Play,
+} from './voice-studio-icons'
+import { VOICE_SHOWCASE_PRESETS, type VoiceShowcasePreset, type VoiceShowcasePresetId } from '@/lib/voice-showcase-presets'
 import {
+  FEATURE_CYCLE_MS,
   buildTranscriptTiming,
-  clampSeek,
   computePeaks,
   formatClock,
   getActiveWordIndex,
+  liveBarHeight,
+  nextFeaturedIndex,
+  placeholderPeaks,
+  restBarHeight,
 } from '@/lib/voice-showcase-audio'
 
 /**
@@ -73,692 +84,722 @@ export const SOUND_TRACKS: SoundTrack[] = [
   },
 ]
 
-/** Bars drawn in the waveform; peaks are computed from the decoded sample. */
-const PEAK_BARS = 64
-const SEEK_STEP_SECONDS = 2
+const BARS = 48
+const EASE = [0.22, 0.8, 0.24, 1] as const
 
-type PlaybackStatus = 'idle' | 'loading' | 'playing' | 'paused'
+type AnalyserGraph = { ctx: AudioContext; analyser: AnalyserNode; data: Uint8Array<ArrayBuffer> }
 
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(false)
-  useEffect(() => {
-    const query = window.matchMedia?.('(prefers-reduced-motion: reduce)')
-    if (!query) return
-    setReduced(query.matches)
-    const onChange = (event: MediaQueryListEvent) => setReduced(event.matches)
-    query.addEventListener?.('change', onChange)
-    return () => query.removeEventListener?.('change', onChange)
-  }, [])
-  return reduced
-}
-
-/** Three bars that bounce while a voice plays; static when motion is reduced. */
-function EqBars({ className = '' }: { className?: string }) {
-  return (
-    <span aria-hidden="true" className={`pictura-eq inline-flex h-3.5 items-end gap-[2px] ${className}`}>
-      <span className="w-[3px] rounded-full bg-current" />
-      <span className="w-[3px] rounded-full bg-current" />
-      <span className="w-[3px] rounded-full bg-current" />
-    </span>
-  )
-}
-
-function Waveform({
-  peaks,
-  progress,
-  status,
-  currentTime,
-  duration,
-  label,
-  onSeek,
-}: {
-  peaks: number[] | undefined
-  progress: number
-  status: PlaybackStatus
-  currentTime: number
-  duration: number
-  label: string
-  onSeek: (seconds: number) => void
-}) {
-  const ready = Boolean(peaks) && duration > 0
-  const bars = peaks ?? Array.from({ length: PEAK_BARS }, () => 0)
-  const height = 48
-
-  const seekFromPointer = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!ready) return
-    const rect = event.currentTarget.getBoundingClientRect()
-    const fraction = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0
-    onSeek(clampSeek(fraction * duration, duration))
-  }
-
-  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!ready) return
-    const map: Record<string, number> = {
-      ArrowRight: currentTime + SEEK_STEP_SECONDS,
-      ArrowUp: currentTime + SEEK_STEP_SECONDS,
-      ArrowLeft: currentTime - SEEK_STEP_SECONDS,
-      ArrowDown: currentTime - SEEK_STEP_SECONDS,
-      Home: 0,
-      End: duration,
-    }
-    if (event.key in map) {
-      event.preventDefault()
-      onSeek(clampSeek(map[event.key], duration))
-    }
-  }
-
-  return (
-    <div
-      role="slider"
-      tabIndex={ready ? 0 : -1}
-      aria-label={label}
-      aria-disabled={!ready}
-      aria-valuemin={0}
-      aria-valuemax={ready ? Math.round(duration) : 0}
-      aria-valuenow={ready ? Math.round(currentTime) : 0}
-      aria-valuetext={ready ? `${formatClock(currentTime)} of ${formatClock(duration)}` : 'Not loaded'}
-      onPointerDown={seekFromPointer}
-      onKeyDown={onKeyDown}
-      data-ready={ready}
-      className={`relative h-12 w-full touch-none select-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
-        ready ? 'cursor-pointer' : ''
-      } ${status === 'loading' ? 'motion-safe:animate-pulse' : ''}`}
-    >
-      <svg
-        aria-hidden="true"
-        viewBox={`0 0 ${bars.length * 4} ${height}`}
-        preserveAspectRatio="none"
-        className="h-full w-full"
-      >
-        {bars.map((peak, i) => {
-          const barHeight = ready ? Math.max(3, peak * (height - 4)) : 3
-          const played = ready && (i + 0.5) / bars.length <= progress
-          return (
-            <rect
-              key={i}
-              x={i * 4 + 0.8}
-              y={(height - barHeight) / 2}
-              width={2.4}
-              height={barHeight}
-              rx={1.2}
-              className={played ? 'fill-primary' : ready ? 'fill-foreground/20' : 'fill-foreground/12'}
-            />
-          )
-        })}
-      </svg>
-      {ready && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 w-[2px] -translate-x-1/2 rounded-full bg-primary"
-          style={{ left: `${progress * 100}%` }}
-        />
-      )}
-    </div>
-  )
-}
-
-function Transcript({ script, progress, started }: { script: string; progress: number; started: boolean }) {
-  const words = useMemo(() => buildTranscriptTiming(script), [script])
-  const active = started ? getActiveWordIndex(words, progress) : -1
-
-  return (
-    <blockquote className="text-[15px] leading-[1.65] sm:text-base" aria-label={`Script: ${script}`}>
-      <span aria-hidden="true">
-        {words.map((word, i) => {
-          const tone = !started
-            ? 'text-foreground/80'
-            : i < active
-              ? 'text-foreground'
-              : i === active
-                ? 'rounded-[4px] bg-primary/12 text-primary'
-                : 'text-foreground/35'
-          return (
-            <Fragment key={i}>
-              <span
-                data-word-state={!started ? 'idle' : i < active ? 'spoken' : i === active ? 'current' : 'upcoming'}
-                className={`transition-colors duration-200 motion-reduce:transition-none ${tone}`}
-              >
-                {word.text}
-              </span>{' '}
-            </Fragment>
-          )
-        })}
-      </span>
-    </blockquote>
-  )
-}
-
-function StatusPill({ status, voiceName }: { status: PlaybackStatus; voiceName: string }) {
-  const text =
-    status === 'loading'
-      ? `Generating ${voiceName}'s sample`
-      : status === 'playing'
-        ? 'Now playing'
-        : status === 'paused'
-          ? 'Paused'
-          : 'Ready to play'
-  return (
-    <p
-      aria-live="polite"
-      className={`inline-flex items-center gap-2 text-xs font-semibold ${
-        status === 'playing' || status === 'loading' ? 'text-primary' : 'text-muted-foreground'
-      }`}
-    >
-      {status === 'loading' ? (
-        <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
-      ) : status === 'playing' ? (
-        <EqBars />
-      ) : (
-        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
-      )}
-      {text}
-    </p>
-  )
-}
-
-function VoiceChips({ preset }: { preset: VoiceShowcasePreset }) {
-  return (
-    <ul aria-label="Voice details" className="flex flex-wrap gap-1.5">
-      <li className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-        {preset.accent}
-      </li>
-      {preset.traits.map((trait) => (
-        <li key={trait} className="rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground">
-          {trait}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-/** All four illustrations stacked so switching voices cross-fades instead of popping. */
-function StageArt({
-  selectedId,
-  playing,
-  className,
-  imageClassName = 'object-[66%_0%]',
-  children,
-}: {
-  selectedId: VoiceShowcasePresetId
-  playing: boolean
-  className: string
-  imageClassName?: string
-  children?: React.ReactNode
-}) {
-  const selected = VOICE_SHOWCASE_PRESETS.find((p) => p.id === selectedId) ?? VOICE_SHOWCASE_PRESETS[0]
-  return (
-    <div className={`relative overflow-hidden ${className}`} style={{ backgroundImage: selected.fallbackGradient }}>
-      {VOICE_SHOWCASE_PRESETS.map((preset, i) => (
-        <img
-          key={preset.id}
-          src={preset.backdropImage}
-          alt=""
-          loading={i === 0 ? 'eager' : 'lazy'}
-          className={`absolute inset-0 h-full w-full object-cover ${imageClassName} transition-opacity duration-500 ease-out motion-reduce:transition-none ${
-            preset.id === selectedId ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
-      ))}
-      {playing && (
-        <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-card/90 px-2.5 py-1 text-[11px] font-semibold text-primary shadow-sm backdrop-blur">
-          <EqBars className="h-3" />
-          Live
-        </span>
-      )}
-      {children}
-    </div>
-  )
-}
-
-export function PicturaSoundShowcase({ demo = false }: { demo?: boolean } = {}) {
-  const [selectedId, setSelectedId] = useState<VoiceShowcasePresetId>(VOICE_SHOWCASE_PRESETS[0].id)
-  const [loadedId, setLoadedId] = useState<VoiceShowcasePresetId | null>(null)
+/** Shared playback: fetch once per preset, one sample at a time, live analyser for the meter. */
+function useShowcasePlayer(reducedMotion: boolean) {
+  const [activeId, setActiveId] = useState<VoiceShowcasePresetId | null>(null)
   const [loadingId, setLoadingId] = useState<VoiceShowcasePresetId | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
-  const [currentTime, setCurrentTime] = useState(0)
-  const [duration, setDuration] = useState(0)
-  const [peaks, setPeaks] = useState<Partial<Record<VoiceShowcasePresetId, number[]>>>({})
+  const [progress, setProgress] = useState(0)
+  const [duration, setDuration] = useState<number | null>(null)
   const [error, setError] = useState<{ id: VoiceShowcasePresetId; message: string } | null>(null)
-  const reducedMotion = usePrefersReducedMotion()
+  const [peaks, setPeaks] = useState<Partial<Record<VoiceShowcasePresetId, number[]>>>({})
 
   const audioRef = useRef<HTMLAudioElement | null>(null)
-  const audioCacheRef = useRef<Map<VoiceShowcasePresetId, string>>(new Map())
-  const requestRef = useRef(0)
-  const rafRef = useRef<number | null>(null)
-
-  const selected = VOICE_SHOWCASE_PRESETS.find((p) => p.id === selectedId) ?? VOICE_SHOWCASE_PRESETS[0]
-  const selectedLoaded = loadedId === selected.id
-  const progress = selectedLoaded && duration > 0 ? Math.min(1, currentTime / duration) : 0
-  const status: PlaybackStatus =
-    loadingId === selected.id
-      ? 'loading'
-      : selectedLoaded && isPlaying
-        ? 'playing'
-        : selectedLoaded && currentTime > 0
-          ? 'paused'
-          : 'idle'
-
-  // Follow the playhead every frame while playing so the waveform and transcript move smoothly.
-  useEffect(() => {
-    if (!isPlaying || reducedMotion) return
-    const tick = () => {
-      if (audioRef.current) setCurrentTime(audioRef.current.currentTime)
-      rafRef.current = requestAnimationFrame(tick)
-    }
-    rafRef.current = requestAnimationFrame(tick)
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current)
-      rafRef.current = null
-    }
-  }, [isPlaying, reducedMotion])
+  const cacheRef = useRef<Map<VoiceShowcasePresetId, string>>(new Map())
+  const graphRef = useRef<AnalyserGraph | null>(null)
 
   useEffect(() => {
-    const cache = audioCacheRef.current
+    const cache = cacheRef.current
     return () => {
-      if (audioRef.current) {
-        audioRef.current.pause()
-        audioRef.current.removeAttribute('src')
-      }
+      audioRef.current?.pause()
+      if (audioRef.current) audioRef.current.src = ''
       cache.forEach((url) => URL.revokeObjectURL(url))
       cache.clear()
+      graphRef.current?.ctx.close().catch(() => {})
     }
   }, [])
 
-  const getAudio = useCallback(() => {
+  const getAudio = () => {
     if (audioRef.current) return audioRef.current
     const audio = new Audio()
     audio.preload = 'auto'
     audio.addEventListener('play', () => setIsPlaying(true))
     audio.addEventListener('pause', () => setIsPlaying(false))
-    audio.addEventListener('timeupdate', () => setCurrentTime(audio.currentTime))
     audio.addEventListener('loadedmetadata', () => {
-      setDuration(Number.isFinite(audio.duration) ? audio.duration : 0)
+      setDuration(Number.isFinite(audio.duration) ? audio.duration : null)
+    })
+    audio.addEventListener('timeupdate', () => {
+      if (audio.duration && Number.isFinite(audio.duration)) {
+        setProgress(Math.min(1, audio.currentTime / audio.duration))
+      }
     })
     audio.addEventListener('ended', () => {
       setIsPlaying(false)
-      audio.currentTime = 0
-      setCurrentTime(0)
+      setProgress(0)
     })
     audioRef.current = audio
     return audio
-  }, [])
+  }
 
-  const decodePeaks = useCallback(async (id: VoiceShowcasePresetId, blob: Blob) => {
-    const Ctx =
-      typeof window !== 'undefined'
-        ? window.AudioContext ||
-          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-        : undefined
-    if (!Ctx) return
-    const context = new Ctx()
+  /** Route the element through an analyser so the playing card's bars follow the voice. */
+  const ensureGraph = (audio: HTMLAudioElement) => {
+    if (graphRef.current || reducedMotion || typeof window === 'undefined') return graphRef.current
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!Ctx) return null
     try {
-      const buffer = await context.decodeAudioData(await blob.arrayBuffer())
-      const values = computePeaks(buffer.getChannelData(0), PEAK_BARS)
-      setPeaks((prev) => ({ ...prev, [id]: values }))
+      const ctx = new Ctx()
+      const source = ctx.createMediaElementSource(audio)
+      const analyser = ctx.createAnalyser()
+      analyser.fftSize = 256
+      analyser.smoothingTimeConstant = 0.72
+      source.connect(analyser)
+      analyser.connect(ctx.destination)
+      graphRef.current = { ctx, analyser, data: new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount)) }
     } catch {
-      // Playback still works without a drawn waveform.
-    } finally {
-      void context.close?.()
+      graphRef.current = null
     }
-  }, [])
+    return graphRef.current
+  }
 
-  const loadAndPlay = async (preset: VoiceShowcasePreset) => {
-    const request = ++requestRef.current
-    const audio = getAudio()
-    audio.pause()
-    setError(null)
-    setSelectedId(preset.id)
-    setLoadingId(preset.id)
-    setCurrentTime(0)
-    setDuration(0)
-
+  const decodePeaks = async (id: VoiceShowcasePresetId, blob: Blob) => {
+    if (typeof window === 'undefined' || typeof blob.arrayBuffer !== 'function') return
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!Ctx) return
     try {
-      let objectUrl = audioCacheRef.current.get(preset.id)
-      if (!objectUrl) {
-        const res = await fetch(`/api/voice/showcase-preview?preset=${encodeURIComponent(preset.id)}`, {
-          method: 'GET',
-        })
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}))
-          if (request === requestRef.current) {
-            setError({ id: preset.id, message: body?.error || 'Could not load this voice sample right now.' })
-          }
-          return
-        }
-        const blob = await res.blob()
-        objectUrl = URL.createObjectURL(blob)
-        audioCacheRef.current.set(preset.id, objectUrl)
-        void decodePeaks(preset.id, blob)
-      }
-      if (request !== requestRef.current) return
-
-      audio.src = objectUrl
-      audio.currentTime = 0
-      setLoadedId(preset.id)
-      await audio.play()
+      const ctx = graphRef.current?.ctx ?? new Ctx()
+      const decoded = await ctx.decodeAudioData(await blob.arrayBuffer())
+      setPeaks((prev) => ({ ...prev, [id]: computePeaks(decoded.getChannelData(0), BARS) }))
+      if (!graphRef.current) ctx.close().catch(() => {})
     } catch {
-      if (request === requestRef.current) {
-        setError({ id: preset.id, message: 'Tap play again to start the sample.' })
-      }
-    } finally {
-      if (request === requestRef.current) setLoadingId(null)
+      /* keep the placeholder outline */
     }
   }
 
-  const togglePreset = (preset: VoiceShowcasePreset) => {
-    const audio = audioRef.current
-    if (loadingId === preset.id) return
-    if (audio && loadedId === preset.id && audio.src) {
-      setSelectedId(preset.id)
-      if (audio.paused) {
-        setError(null)
-        audio.play().catch(() => setError({ id: preset.id, message: 'Tap play again to start the sample.' }))
-      } else {
+  const toggle = async (preset: VoiceShowcasePreset) => {
+    setError(null)
+    const audio = getAudio()
+
+    if (activeId === preset.id && audio.src) {
+      if (!audio.paused) {
         audio.pause()
+        return
+      }
+      try {
+        await graphRef.current?.ctx.resume()
+        await audio.play()
+      } catch {
+        setError({ id: preset.id, message: 'Tap play again to start the sample.' })
       }
       return
     }
-    void loadAndPlay(preset)
+
+    audio.pause()
+    setProgress(0)
+    setDuration(null)
+    setActiveId(preset.id)
+    setLoadingId(preset.id)
+    // Create the analyser inside the tap so browsers allow the audio context to start.
+    const graph = ensureGraph(audio)
+
+    try {
+      let url = cacheRef.current.get(preset.id)
+      if (!url) {
+        const res = await fetch(`/api/voice/showcase-preview?preset=${encodeURIComponent(preset.id)}`, { method: 'GET' })
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}))
+          setError({ id: preset.id, message: body?.error || 'Could not load this voice sample right now.' })
+          setActiveId(null)
+          return
+        }
+        const blob = await res.blob()
+        url = URL.createObjectURL(blob)
+        cacheRef.current.set(preset.id, url)
+        void decodePeaks(preset.id, blob)
+      }
+      audio.src = url
+      audio.currentTime = 0
+      await graph?.ctx.resume().catch(() => {})
+      await audio.play()
+    } catch {
+      setError({ id: preset.id, message: 'Network error while loading this voice sample.' })
+      setActiveId(null)
+    } finally {
+      setLoadingId(null)
+    }
   }
 
-  const seek = (seconds: number) => {
-    const audio = audioRef.current
-    if (!audio || !selectedLoaded) return
-    audio.currentTime = seconds
-    setCurrentTime(seconds)
-  }
+  const pause = () => audioRef.current?.pause()
 
-  const stageError = error?.id === selected.id ? error.message : null
-  const playLabel = `${status === 'loading' ? 'Loading' : status === 'playing' ? 'Pause' : 'Play'} ${selected.title} voice sample`
+  return { activeId, loadingId, isPlaying, progress, duration, error, peaks, toggle, pause, audioRef, graphRef }
+}
 
-  const playButton = (size: 'md' | 'lg') => (
-    <button
-      type="button"
-      onClick={() => togglePreset(selected)}
-      aria-label={playLabel}
-      aria-busy={status === 'loading'}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_8px_20px_-8px_var(--primary)] transition-transform duration-200 hover:scale-[1.04] active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
-        size === 'lg' ? 'h-14 w-14' : 'h-12 w-12'
-      }`}
-    >
-      {status === 'loading' ? (
-        <Loader2 className="h-5 w-5 animate-spin" />
-      ) : status === 'playing' ? (
-        <Pause className="h-5 w-5 fill-current" />
-      ) : (
-        <Play className="ml-0.5 h-5 w-5 fill-current" />
-      )}
-    </button>
-  )
+/** Waveform for the featured card: recorded peaks at rest, live analyser levels while playing. */
+function VoiceWaveform({
+  presetId,
+  peaks,
+  progress,
+  live,
+  audioRef,
+  graphRef,
+  reducedMotion,
+}: {
+  presetId: string
+  peaks: number[]
+  progress: number
+  live: boolean
+  audioRef: React.MutableRefObject<HTMLAudioElement | null>
+  graphRef: React.MutableRefObject<AnalyserGraph | null>
+  reducedMotion: boolean
+}) {
+  const barsRef = useRef<Array<HTMLSpanElement | null>>([])
 
-  const waveform = (
-    <div className="space-y-1.5">
-      <Waveform
-        peaks={selectedLoaded ? peaks[selected.id] : undefined}
-        progress={progress}
-        status={status}
-        currentTime={currentTime}
-        duration={selectedLoaded ? duration : 0}
-        label={`Seek in ${selected.voiceName}'s sample`}
-        onSeek={seek}
-      />
-      <div className="flex justify-between text-[11px] font-medium tabular-nums text-muted-foreground">
-        <span>{formatClock(selectedLoaded ? currentTime : 0)}</span>
-        <span>{selectedLoaded && duration > 0 ? formatClock(duration) : '--:--'}</span>
-      </div>
+  useEffect(() => {
+    const bars = barsRef.current
+    if (!live || reducedMotion) return
+    let raf = 0
+    let t = 0
+    const tick = () => {
+      t += 1
+      const audio = audioRef.current
+      const graph = graphRef.current
+      const played = audio && audio.duration ? audio.currentTime / audio.duration : 0
+      if (graph) graph.analyser.getByteFrequencyData(graph.data)
+      for (let i = 0; i < bars.length; i++) {
+        const bar = bars[i]
+        if (!bar) continue
+        const level = graph
+          ? graph.data[2 + Math.floor((i / BARS) * 64)] / 255
+          : 0.5 + 0.5 * Math.sin(t * 0.18 + i * 0.6)
+        bar.style.transform = `scaleY(${liveBarHeight(peaks[i] ?? 0, level)})`
+        bar.dataset.played = String((i + 0.5) / BARS <= played)
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      bars.forEach((bar, i) => {
+        if (bar) bar.style.transform = `scaleY(${restBarHeight(peaks[i] ?? 0)})`
+      })
+    }
+  }, [live, reducedMotion, peaks, audioRef, graphRef])
+
+  return (
+    <div aria-hidden="true" data-voice-wave={presetId} className="flex h-9 items-center gap-[3px] sm:h-10">
+      {peaks.map((peak, i) => (
+        <span
+          key={i}
+          ref={(el) => {
+            barsRef.current[i] = el
+          }}
+          data-played={String((i + 0.5) / BARS <= progress)}
+          className="h-full min-w-0 flex-1 origin-center rounded-full bg-foreground/15 transition-[background-color] duration-200 data-[played=true]:bg-primary"
+          style={{ transform: `scaleY(${restBarHeight(peak)})` }}
+        />
+      ))}
     </div>
   )
+}
 
-  const errorNote = stageError && (
-    <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
-      {stageError}
-    </p>
+/** prefers-reduced-motion, read after mount so server and client render the same first frame. */
+function usePrefersReducedMotion() {
+  const [media, setMedia] = useState(false)
+  useEffect(() => {
+    const query = typeof window !== 'undefined' ? window.matchMedia?.('(prefers-reduced-motion: reduce)') : undefined
+    if (!query) return
+    setMedia(query.matches)
+    const onChange = () => setMedia(query.matches)
+    query.addEventListener?.('change', onChange)
+    return () => query.removeEventListener?.('change', onChange)
+  }, [])
+  return media
+}
+
+function LiveBars() {
+  return (
+    <span aria-hidden="true" className="pictura-eq inline-flex h-3 items-end gap-[2px]">
+      <span className="w-[3px] rounded-full bg-primary" />
+      <span className="w-[3px] rounded-full bg-primary" />
+      <span className="w-[3px] rounded-full bg-primary" />
+    </span>
+  )
+}
+
+export function PicturaSoundShowcase({ demo = false }: { demo?: boolean } = {}) {
+  const prefersReduced = usePrefersReducedMotion()
+  const player = useShowcasePlayer(prefersReduced)
+  const { activeId, loadingId, isPlaying, progress, duration, error, peaks, toggle } = player
+
+  const [featuredIdx, setFeaturedIdx] = useState(0)
+  const [interacted, setInteracted] = useState(false)
+  const [hovering, setHovering] = useState(false)
+  const [inView, setInView] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const sectionRef = useRef<HTMLElement | null>(null)
+
+  const featured = VOICE_SHOWCASE_PRESETS[featuredIdx]
+  const featuredLoaded = activeId === featured.id
+  const featuredPlaying = featuredLoaded && isPlaying
+  const featuredLoading = loadingId === featured.id
+  const cycling = !demo && !interacted && !prefersReduced
+  const cycleRunning = cycling && inView && !hovering
+
+  useEffect(() => {
+    if (demo) return
+    const node = sectionRef.current
+    if (!node || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.2 })
+    io.observe(node)
+    return () => io.disconnect()
+  }, [demo])
+
+  const words = useMemo(() => buildTranscriptTiming(featured.script), [featured.script])
+  const activeWord = featuredLoaded && progress > 0 ? getActiveWordIndex(words, progress) : -1
+  const featuredPeaks = useMemo(
+    () => peaks[featured.id] ?? placeholderPeaks(featured.referenceId, BARS),
+    [peaks, featured.id, featured.referenceId]
   )
 
-  const voiceButtonLabel = (preset: VoiceShowcasePreset) => {
-    const playingThis = loadedId === preset.id && isPlaying
-    return `${playingThis ? 'Pause' : 'Play'} ${preset.voiceName}, ${preset.title}`
+  const select = useCallback(
+    (index: number) => {
+      setInteracted(true)
+      setFeaturedIdx(index)
+      if (activeId && activeId !== VOICE_SHOWCASE_PRESETS[index].id) player.pause()
+    },
+    [activeId, player]
+  )
+
+  const play = (preset: VoiceShowcasePreset) => {
+    setInteracted(true)
+    setFeaturedIdx(VOICE_SHOWCASE_PRESETS.indexOf(preset))
+    void toggle(preset)
+  }
+
+  const apiSnippet = (preset: VoiceShowcasePreset) =>
+    JSON.stringify({ text: 'Your script here', referenceId: preset.referenceId, model: 's3-pro' }, null, 2)
+
+  const copySnippet = async () => {
+    const curl = `curl -X POST https://picturaai.sbs/api/voice/tts \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify({ text: 'Your script here', referenceId: featured.referenceId, model: 's3-pro' })}'`
+    try {
+      await navigator.clipboard.writeText(curl)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1600)
+    } catch {
+      toast.error('Copy is blocked in this browser.')
+    }
   }
 
   if (demo) {
     return (
-      <section
-        aria-label="Nigerian voice demo"
-        className="relative mx-auto flex min-h-svh w-full max-w-[432px] flex-col bg-background px-5 pb-5 pt-5 text-foreground sm:my-8 sm:min-h-[768px] sm:rounded-[32px] sm:shadow-xl"
-      >
-        <header className="mb-4">
+      <section aria-label="Nigerian voice demo" className="relative mx-auto flex min-h-svh w-full max-w-[432px] flex-col bg-[#FAF7F2] px-5 py-6 text-[#1E1712] sm:my-8 sm:min-h-0 sm:aspect-[9/16] sm:rounded-[28px] sm:border sm:border-[#E7D5C7]">
+        <header className="mb-5">
           <div className="mb-5 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <img src="/favicon.svg" alt="" className="h-8 w-8" />
               <span className="text-xl font-semibold tracking-tight">Pictura</span>
             </div>
-            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">Voice showcase</span>
+            <span className="text-xs font-medium text-[#80502F]">Voice showcase</span>
           </div>
-          <h1 className="text-[30px] font-semibold leading-[1.04] tracking-tight">
-            Nigerian voices.
-            <br />
-            Made for your story.
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">Tap a voice to hear it.</p>
+          <h1 className="text-[32px] font-semibold leading-[1.05] tracking-tight">Nigerian voices.<br />Made for your story.</h1>
+          <p className="mt-2 text-sm text-[#69584D]">Four voices. A world of possibilities.</p>
         </header>
 
-        <article className="overflow-hidden rounded-[26px] border border-border bg-card shadow-[0_18px_40px_-24px_rgba(60,35,20,0.45)]">
-          <StageArt selectedId={selected.id} playing={status === 'playing'} className="aspect-[16/10]">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-card via-card/80 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 px-5 pb-3">
-              <div className="min-w-0 space-y-1">
-                <StatusPill status={status} voiceName={selected.voiceName} />
-                <h2 className="text-[28px] font-semibold leading-none tracking-tight">{selected.voiceName}</h2>
-                <p className="text-sm text-muted-foreground">{selected.title} voice</p>
-              </div>
-              {playButton('lg')}
-            </div>
-          </StageArt>
-          <div className="space-y-3.5 px-5 pb-5 pt-3">
-            <VoiceChips preset={selected} />
-            {waveform}
-            <Transcript script={selected.script} progress={progress} started={selectedLoaded && currentTime > 0} />
-            {errorNote}
-          </div>
-        </article>
-
-        <div className="mt-4">
-          <p className="mb-2 text-xs font-semibold text-muted-foreground">Choose a voice</p>
-          <ul className="grid grid-cols-4 gap-2.5">
-            {VOICE_SHOWCASE_PRESETS.map((preset) => {
-              const isSelected = preset.id === selected.id
-              const playingThis = loadedId === preset.id && isPlaying
-              return (
-                <li key={preset.id}>
+        <div className="grid grid-cols-2 gap-3">
+          {VOICE_SHOWCASE_PRESETS.map((preset) => {
+            const playing = activeId === preset.id && isPlaying
+            const loading = loadingId === preset.id
+            return (
+              <article key={preset.id} className="@container relative flex h-[154px] flex-col justify-between overflow-hidden rounded-2xl border border-[#E7D5C7] p-3" style={{ backgroundColor: preset.fallbackColor }}>
+                <img src={preset.backdropImage} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${preset.focal.x}% ${preset.focal.y}%` }} />
+                <h2 className="relative self-start whitespace-nowrap rounded-full bg-[#FAF7F2] px-2.5 py-0.5 text-[clamp(0.75rem,10cqi,1rem)] font-semibold leading-tight tracking-tight">{preset.title}</h2>
+                <div className="relative flex items-center justify-between gap-1 rounded-full border border-[#E7D5C7] bg-[#FAF7F2] py-1 pl-3 pr-1">
+                  <span className="truncate text-xs font-medium">{preset.voiceName}</span>
                   <button
                     type="button"
-                    onClick={() => togglePreset(preset)}
-                    aria-pressed={isSelected}
-                    aria-label={voiceButtonLabel(preset)}
-                    className="group flex w-full flex-col items-center gap-1.5 rounded-[20px] focus-visible:outline-none"
+                    onClick={() => void toggle(preset)}
+                    disabled={Boolean(loadingId)}
+                    aria-label={`${loading ? 'Loading' : playing ? 'Pause' : 'Play'} ${preset.title} voice sample`}
+                    aria-pressed={playing}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#C87941] text-white transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80502F] disabled:opacity-60"
                   >
-                    <span
-                      className={`relative block aspect-square w-full overflow-hidden rounded-[18px] ring-2 ring-offset-2 ring-offset-background transition-shadow duration-200 motion-reduce:transition-none group-focus-visible:ring-primary ${
-                        isSelected ? 'ring-primary' : 'ring-transparent'
-                      }`}
-                      style={{ backgroundImage: preset.fallbackGradient }}
-                    >
-                      <img src={preset.backdropImage} alt="" className="absolute inset-0 h-full w-full scale-[1.55] object-cover object-[70%_30%] [transform-origin:70%_28%]" />
-                      {loadingId === preset.id ? (
-                        <span className="absolute inset-0 flex items-center justify-center bg-card/50">
-                          <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                        </span>
-                      ) : playingThis ? (
-                        <span className="absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                          <EqBars className="h-2.5" />
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className={`text-[13px] font-semibold ${isSelected ? 'text-foreground' : 'text-muted-foreground'}`}>
-                      {preset.voiceName}
-                    </span>
+                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : playing ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4" />}
                   </button>
-                </li>
-              )
-            })}
-          </ul>
+                </div>
+              </article>
+            )
+          })}
         </div>
 
-        <footer className="mt-auto flex items-center justify-between gap-3 pt-5 text-xs text-muted-foreground">
+        <div className="flex flex-1 flex-col justify-center py-4" aria-live="polite">
+          {error ? (
+            <p role="alert" className="text-center text-sm text-[#80502F]">{error.message}</p>
+          ) : activeId ? (
+            <>
+              <p className="mb-1 text-xs font-semibold text-[#80502F]">{loadingId ? 'Preparing' : isPlaying ? 'Now playing' : 'Selected'} · {VOICE_SHOWCASE_PRESETS.find((p) => p.id === activeId)?.voiceName}</p>
+              <p className="text-sm leading-relaxed">&ldquo;{VOICE_SHOWCASE_PRESETS.find((p) => p.id === activeId)?.script}&rdquo;</p>
+              <div className="mt-3 h-1 overflow-hidden rounded-full bg-[#E7D5C7]" role="progressbar" aria-label="Sample playback" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full bg-[#C87941] transition-all duration-150" style={{ width: `${progress * 100}%` }} />
+              </div>
+            </>
+          ) : (
+            <p className="text-center text-sm leading-relaxed text-[#69584D]">Tap a voice and hear the difference.<br />Support, stories, conversations and more.</p>
+          )}
+        </div>
+        <footer className="flex items-center justify-between gap-3 text-xs text-[#69584D]">
           <span>Created with Pictura Voice</span>
-          <span className="font-semibold text-primary">picturaai.sbs</span>
+          <span className="font-semibold text-[#80502F]">picturaai.sbs</span>
         </footer>
       </section>
     )
   }
 
-  return (
-    <section id="picturasound" className="border-t border-border/60 bg-background py-14 sm:py-16 md:py-20">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-xl space-y-1.5">
-            <p className="text-sm font-medium tracking-tight text-primary sm:text-base">
-              Meet Pictura Voice · Nigerian voices
-            </p>
-            <h2
-              className="text-balance font-semibold leading-[1.12] tracking-tight text-foreground"
-              style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.5rem)' }}
-            >
-              Voice AI that doesn&apos;t sound like an AI voice
-            </h2>
-          </div>
+  const reveal: Variants = {
+    hidden: { opacity: 0, y: prefersReduced ? 0 : 22 },
+    show: (i: number = 0) => ({
+      opacity: 1,
+      y: 0,
+      transition: { duration: prefersReduced ? 0 : 0.7, delay: prefersReduced ? 0 : 0.08 * i, ease: EASE },
+    }),
+  }
 
-          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-            <Link
-              href="/api-docs"
-              prefetch={false}
-              className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full border border-border bg-card px-4 text-xs font-medium text-foreground transition-colors hover:bg-secondary sm:text-sm"
+  const status = featuredLoading
+    ? 'Preparing sample'
+    : featuredPlaying
+      ? 'Now playing'
+      : featuredLoaded && progress > 0
+        ? 'Paused'
+        : 'Ready to play'
+
+  const featuredError = error && error.id === featured.id ? error.message : null
+
+  return (
+    <MotionConfig reducedMotion="user">
+    <section
+      id="picturasound"
+      ref={sectionRef}
+      aria-labelledby="picturasound-title"
+      className="border-t border-border/60 bg-background py-16 sm:py-20 md:py-24"
+    >
+      <motion.div
+        initial="hidden"
+        whileInView="show"
+        viewport={{ once: true, margin: '-80px' }}
+        className="mx-auto max-w-6xl px-4 sm:px-6"
+      >
+        {/* Header: what these are, and the featured-voice indicator */}
+        <div className="flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
+          <motion.div variants={reveal} custom={0} className="max-w-[34rem]">
+            <p className="text-sm font-medium text-primary">Pictura Voice · Nigerian English</p>
+            <h2
+              id="picturasound-title"
+              className="mt-2 font-semibold leading-[1.08] tracking-[-0.02em] text-foreground text-balance"
+              style={{ fontSize: 'clamp(1.875rem, 3.4vw, 2.75rem)' }}
             >
-              Voice API Docs
-            </Link>
-            <Link
-              href="/voice"
-              prefetch={false}
-              className="group inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 sm:text-sm"
-            >
-              <span>Open Voice Studio</span>
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          </div>
+              Nigerian voices that don&apos;t sound like AI
+            </h2>
+            <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground sm:text-base">
+              Four voices, each reading a real script. Press play to hear one, then use it in the studio or call it from the API.
+            </p>
+          </motion.div>
+
+          <motion.div variants={reveal} custom={1} role="group" aria-label="Featured voice" className="grid w-full grid-cols-4 gap-3 lg:w-[400px]">
+            {VOICE_SHOWCASE_PRESETS.map((preset, i) => {
+              const on = i === featuredIdx
+              const showsPlayback = on && activeId === preset.id && (isPlaying || progress > 0)
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => select(i)}
+                  aria-label={`Feature ${preset.voiceName}, ${preset.title}`}
+                  aria-current={on ? 'true' : undefined}
+                  className="group/seg min-w-0 rounded-md pb-1 pt-1 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+                >
+                  <span className="flex items-baseline gap-1.5">
+                    <span className={`font-mono text-[11px] transition-colors ${on ? 'text-primary' : 'text-muted-foreground'}`}>0{i + 1}</span>
+                    <span className={`truncate text-[13px] transition-colors ${on ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground group-hover/seg:text-foreground'}`}>
+                      {preset.voiceName}
+                    </span>
+                  </span>
+                  <span className="mt-2 block h-[3px] overflow-hidden rounded-full bg-foreground/10">
+                    {on && (
+                      showsPlayback ? (
+                        <span
+                          className="block h-full origin-left rounded-full bg-primary transition-transform duration-300 ease-linear"
+                          style={{ transform: `scaleX(${progress})` }}
+                        />
+                      ) : cycling ? (
+                        <span
+                          key={`cycle-${featuredIdx}`}
+                          data-cycle-fill
+                          className="pictura-cycle block h-full origin-left rounded-full bg-primary"
+                          style={{ animationDuration: `${FEATURE_CYCLE_MS}ms`, animationPlayState: cycleRunning ? 'running' : 'paused' }}
+                          onAnimationEnd={() => setFeaturedIdx((idx) => nextFeaturedIndex(idx, VOICE_SHOWCASE_PRESETS.length))}
+                        />
+                      ) : (
+                        <span className="block h-full rounded-full bg-primary" />
+                      )
+                    )}
+                  </span>
+                </button>
+              )
+            })}
+          </motion.div>
         </div>
 
-        <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
-          {/* Featured player for the selected voice */}
-          <article
-            aria-label={`${selected.voiceName}, ${selected.title} voice`}
-            className="overflow-hidden rounded-[28px] border border-border bg-card shadow-[0_1px_2px_rgba(30,23,18,0.04),0_18px_40px_-28px_rgba(60,35,20,0.4)]"
-          >
-            <div className="grid h-full sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
-              <StageArt
-                selectedId={selected.id}
-                playing={status === 'playing'}
-                className="aspect-[16/10] sm:aspect-auto sm:min-h-full"
-                imageClassName="object-[66%_0%] scale-[1.16] [transform-origin:62%_0%] sm:scale-[1.3]"
-              />
-              <div className="flex min-w-0 flex-col gap-4 p-5 sm:p-6 lg:p-7">
-                <StatusPill status={status} voiceName={selected.voiceName} />
-                <div>
-                  <h3 className="text-[28px] font-semibold leading-none tracking-tight text-foreground sm:text-[32px]">
-                    {selected.voiceName}
-                  </h3>
-                  <p className="mt-1.5 text-sm text-muted-foreground">{selected.title} voice</p>
+        {/* Illustrated voice cards: the featured one opens into a player */}
+        <ul
+          aria-label="Nigerian voices"
+          onPointerEnter={() => setHovering(true)}
+          onPointerLeave={() => setHovering(false)}
+          onFocus={() => setHovering(true)}
+          onBlur={() => setHovering(false)}
+          className="mt-8 flex flex-col gap-2.5 sm:mt-10 lg:h-[520px] lg:flex-row lg:gap-3"
+        >
+          {VOICE_SHOWCASE_PRESETS.map((preset, i) => {
+            const on = i === featuredIdx
+            const playing = activeId === preset.id && isPlaying
+            const loading = loadingId === preset.id
+            const playLabel = `${loading ? 'Loading' : playing ? 'Pause' : 'Play'} ${preset.voiceName}, ${preset.title}`
+            return (
+              <motion.li
+                key={preset.id}
+                variants={reveal}
+                custom={2 + i}
+                data-featured={on}
+                className={`group relative isolate min-h-0 min-w-0 overflow-hidden rounded-[22px] border transition-[flex,height,border-color,transform] duration-700 ease-[cubic-bezier(0.22,0.8,0.24,1)] motion-reduce:transition-none has-[>button:active]:scale-[0.99] lg:h-auto ${
+                  on
+                    ? 'h-[440px] border-primary/55 sm:h-[520px] lg:flex-[3.3_1_0%]'
+                    : 'h-[84px] border-border hover:border-primary/40 sm:h-[96px] lg:flex-[1_1_0%]'
+                }`}
+                style={{ backgroundColor: preset.fallbackColor }}
+              >
+                {/* The featured card lowers its illustration under a title band, so the title never sits on a face. */}
+                <div
+                  className={`pointer-events-none absolute inset-x-0 bottom-0 overflow-hidden transition-[top] duration-700 ease-[cubic-bezier(0.22,0.8,0.24,1)] motion-reduce:transition-none ${
+                    on ? 'top-[78px] sm:top-[96px]' : 'top-0'
+                  }`}
+                >
+                  <Image
+                    src={preset.backdropImage}
+                    alt=""
+                    fill
+                    sizes="(min-width: 1024px) 640px, 100vw"
+                    className={`object-cover transition-[transform,object-position] duration-[1100ms] ease-[cubic-bezier(0.22,0.8,0.24,1)] motion-reduce:transition-none ${
+                      on ? 'scale-100 lg:scale-[1.14]' : 'scale-[1.02] group-hover:scale-[1.07]'
+                    }`}
+                    style={{
+                      objectPosition: on ? `90% ${preset.focal.y}%` : `${preset.focal.x}% ${preset.focal.y}%`,
+                      transformOrigin: `${preset.focal.x}% 30%`,
+                    }}
+                  />
                 </div>
-                <VoiceChips preset={selected} />
-                {waveform}
-                <Transcript script={selected.script} progress={progress} started={selectedLoaded && currentTime > 0} />
-                {errorNote}
-                <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <div className="flex items-center gap-3">
-                    {playButton('md')}
-                    <span aria-hidden="true" className="text-sm font-semibold text-foreground">
-                      {status === 'playing' ? 'Pause' : status === 'loading' ? 'Generating…' : status === 'paused' ? 'Resume' : 'Play sample'}
-                    </span>
-                  </div>
-                  <Link
-                    href="/voice"
-                    prefetch={false}
-                    className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-primary hover:underline"
-                  >
-                    Try your own script
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </article>
 
-          {/* Voice selector: swipe rail on phones, 2x2 on tablets, list beside the player on desktop */}
-          <div className="min-w-0">
-            <div className="mb-3 flex items-baseline justify-between">
-              <p className="text-sm font-semibold text-foreground">Choose a voice</p>
-              <p className="text-xs text-muted-foreground md:hidden">Swipe for more</p>
-            </div>
-            <ul
-              aria-label="Nigerian voices"
-              className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-1 [&::-webkit-scrollbar]:hidden"
-            >
-              {VOICE_SHOWCASE_PRESETS.map((preset) => {
-                const isSelected = preset.id === selected.id
-                const playingThis = loadedId === preset.id && isPlaying
-                const loadingThis = loadingId === preset.id
-                return (
-                  <li key={preset.id} className="w-[86%] max-w-[18rem] shrink-0 snap-start min-[400px]:w-[78%] md:w-auto md:max-w-none">
+                {!on && (
+                  <button
+                    type="button"
+                    onClick={() => select(i)}
+                    aria-label={`Show ${preset.voiceName}, ${preset.title}`}
+                    className="absolute inset-0 z-0 cursor-pointer rounded-[22px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                  />
+                )}
+
+                {/* Collapsed: name plate with its own play button */}
+                <div
+                  inert={on}
+                  className={`pointer-events-none absolute z-10 flex items-center transition-opacity duration-300 lg:inset-x-2.5 lg:bottom-2.5 left-3 top-1/2 -translate-y-1/2 lg:left-2.5 lg:top-auto lg:translate-y-0 ${
+                    on ? 'opacity-0' : 'opacity-100 delay-200'
+                  }`}
+                >
+                  <div className="pointer-events-auto flex min-w-0 items-center gap-2.5 rounded-full border border-border bg-card py-1.5 pl-1.5 pr-4 lg:w-full lg:gap-2 lg:pr-3">
                     <button
                       type="button"
-                      onClick={() => togglePreset(preset)}
-                      aria-pressed={isSelected}
-                      aria-label={voiceButtonLabel(preset)}
-                      className={`group flex w-full items-center gap-3 rounded-[20px] border p-2.5 pr-3 text-left min-[400px]:gap-3.5 min-[400px]:pr-3.5 transition-[border-color,background-color,box-shadow] duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
-                        isSelected
-                          ? 'border-primary/55 bg-card shadow-[0_10px_24px_-18px_rgba(60,35,20,0.55)]'
-                          : 'border-border bg-card/55 hover:border-primary/30 hover:bg-card'
-                      }`}
+                      onClick={() => play(preset)}
+                      disabled={loading}
+                      aria-label={playLabel}
+                      aria-pressed={playing}
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-transform lg:h-8 lg:w-8 duration-200 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-70"
                     >
-                      <span
-                        className="relative block h-14 w-14 shrink-0 overflow-hidden rounded-[14px] min-[400px]:h-16 min-[400px]:w-16"
-                        style={{ backgroundImage: preset.fallbackGradient }}
-                      >
-                        <img
-                          src={preset.backdropImage}
-                          alt=""
-                          loading="lazy"
-                          className="absolute inset-0 h-full w-full scale-[1.55] object-cover object-[70%_30%] [transform-origin:70%_28%]"
-                        />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-[15px] font-semibold leading-tight text-foreground">{preset.voiceName}</span>
-                        <span className="mt-0.5 block whitespace-nowrap text-[12px] text-muted-foreground min-[400px]:text-[13px]">{preset.title}</span>
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors duration-200 motion-reduce:transition-none ${
-                          isSelected ? 'bg-primary text-primary-foreground' : 'bg-secondary text-foreground group-hover:bg-primary/15'
-                        }`}
-                      >
-                        {loadingThis ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : playingThis ? (
-                          <EqBars className="h-3" />
-                        ) : (
-                          <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
-                        )}
-                      </span>
+                      {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : playing ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4" />}
                     </button>
-                  </li>
-                )
-              })}
-            </ul>
-            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-              Each sample is generated by Pictura Voice from the script shown.
+                    <span className="min-w-0 leading-tight">
+                      <span className="block truncate text-[14px] font-semibold text-foreground">{preset.voiceName}</span>
+                      <span className="block truncate text-[12px] text-muted-foreground lg:text-[11.5px]">{preset.title}</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Featured: title over the illustration and the player panel */}
+                <div
+                  inert={!on}
+                  aria-hidden={!on}
+                  className={`absolute inset-0 z-10 flex flex-col justify-between p-3 transition-opacity motion-reduce:transition-none sm:p-4 ${
+                    on ? 'opacity-100 delay-300 duration-500' : 'pointer-events-none opacity-0 duration-150'
+                  }`}
+                >
+                  <div className="px-2 pt-1.5 sm:px-3 sm:pt-2.5">
+                    <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-[#80502F]">
+                      <span>0{i + 1} / 0{VOICE_SHOWCASE_PRESETS.length}</span>
+                      {playing && <LiveBars />}
+                    </p>
+                    <h3 className="mt-1.5 whitespace-nowrap text-[24px] font-semibold leading-none tracking-[-0.02em] text-foreground sm:text-[30px]">
+                      {preset.title}
+                    </h3>
+                  </div>
+
+                  <article
+                    aria-label={`${preset.voiceName}, ${preset.title} voice`}
+                    className="rounded-[18px] border border-border bg-card p-3.5 sm:p-4"
+                  >
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => play(preset)}
+                        disabled={loading}
+                        aria-label={`${loading ? 'Loading' : playing ? 'Pause' : 'Play'} ${preset.title} voice sample`}
+                        aria-pressed={playing}
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform duration-200 hover:scale-[1.06] active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-80"
+                      >
+                        {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : playing ? <Pause className="h-5 w-5" /> : <Play className="ml-0.5 h-5 w-5" />}
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[17px] font-semibold leading-tight text-foreground">{preset.voiceName}</p>
+                        <p className="line-clamp-2 text-[13px] leading-snug text-muted-foreground sm:truncate">{preset.traits.join(' · ')}</p>
+                      </div>
+                      <p className="shrink-0 font-mono text-[12px] tabular-nums text-muted-foreground">
+                        {formatClock(on && featuredLoaded ? progress * (duration ?? 0) : 0)}
+                        {on && featuredLoaded && duration ? <span className="text-muted-foreground/70"> / {formatClock(duration)}</span> : null}
+                      </p>
+                    </div>
+                    <div className="mt-3">
+                      {on && (
+                        <VoiceWaveform
+                          presetId={preset.id}
+                          peaks={featuredPeaks}
+                          progress={featuredLoaded ? progress : 0}
+                          live={playing}
+                          audioRef={player.audioRef}
+                          graphRef={player.graphRef}
+                          reducedMotion={prefersReduced}
+                        />
+                      )}
+                    </div>
+                  </article>
+                </div>
+              </motion.li>
+            )
+          })}
+        </ul>
+
+        {/* What it says, and how to use it */}
+        <motion.div
+          variants={reveal}
+          custom={6}
+          className="mt-3 grid overflow-hidden rounded-[22px] border border-border bg-card lg:grid-cols-[1.45fr_1fr]"
+        >
+          <div className="flex flex-col p-5 sm:p-7" aria-live="polite">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+              <span className="font-semibold text-foreground">Script</span>
+              <span aria-hidden="true" className="text-muted-foreground">·</span>
+              <span className="text-muted-foreground">{featured.voiceName}, {featured.title.toLowerCase()}</span>
+              <span aria-hidden="true" className="text-muted-foreground">·</span>
+              {featuredError ? (
+                <span role="alert" className="font-medium text-primary">{featuredError}</span>
+              ) : (
+                <span className={`inline-flex items-center gap-1.5 font-medium ${featuredPlaying ? 'text-primary' : 'text-muted-foreground'}`}>
+                  {featuredPlaying && <LiveBars />}
+                  {status}
+                </span>
+              )}
             </p>
+            <blockquote
+              key={featured.id}
+              aria-label={featured.script}
+              className="pictura-fade mt-3 text-[17px] leading-[1.55] tracking-[-0.01em] sm:text-[19px] lg:text-[22px]"
+            >
+              {words.map((word, wi) => (
+                <span
+                  key={wi}
+                  aria-hidden="true"
+                  className={`transition-colors duration-200 ${
+                    activeWord < 0
+                      ? 'text-foreground'
+                      : wi === activeWord
+                        ? 'text-primary'
+                        : wi < activeWord
+                          ? 'text-foreground'
+                          : 'text-foreground/35'
+                  }`}
+                >
+                  {word.text}{wi < words.length - 1 ? ' ' : ''}
+                </span>
+              ))}
+            </blockquote>
+            <div className="mt-5 flex flex-1 flex-col justify-between gap-4">
+              <ul aria-label="About this sample" className="flex flex-wrap gap-1.5">
+                {['Nigerian English', featured.traits[0], 'Pictura Voice S3 Pro'].map((chip) => (
+                  <li key={chip} className="rounded-full border border-border bg-background px-2.5 py-1 text-[12px] text-muted-foreground">
+                    {chip}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-[13px] text-muted-foreground">Generated from this exact script. No edits, no music bed.</p>
+            </div>
           </div>
-        </div>
-      </div>
+
+          <div className="border-t border-border p-5 sm:p-7 lg:border-l lg:border-t-0">
+            <p className="text-[15px] font-semibold text-foreground">Use {featured.voiceName} in your work</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">Same voice, your words. Write a script in the studio, or send it from your app.</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link
+                href="/voice"
+                prefetch={false}
+                className="group/cta inline-flex h-10 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
+              >
+                Try in studio
+                <ArrowRight className="h-4 w-4 transition-transform group-hover/cta:translate-x-0.5" />
+              </Link>
+              <Link
+                href="/api-docs"
+                prefetch={false}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-secondary active:scale-[0.98]"
+              >
+                API docs
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="relative mt-4 rounded-xl border border-border bg-secondary/60">
+              <div className="flex items-center justify-between border-b border-border px-3 py-2">
+                <span className="font-mono text-[11px] text-muted-foreground">
+                  <span className="font-semibold text-foreground">POST</span> /api/voice/tts
+                </span>
+                <button
+                  type="button"
+                  onClick={copySnippet}
+                  aria-label={copied ? 'Copied request' : `Copy API request for ${featured.voiceName}`}
+                  className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+                >
+                  {copied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copied ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <pre className="overflow-x-auto px-3 py-2.5 font-mono text-[12px] leading-[1.6] text-foreground">
+                <code>
+                  {apiSnippet(featured)
+                    .split('\n')
+                    .map((line, li) => {
+                      const m = line.match(/^(\s*)"(\w+)": (.*)$/)
+                      if (!m) return <span key={li} className="text-muted-foreground">{line}{'\n'}</span>
+                      const value = m[2] === 'referenceId' ? `"${featured.referenceId.slice(0, 8)}…${featured.referenceId.slice(-4)}",` : m[3]
+                      return (
+                        <span key={li}>
+                          {m[1]}<span className="text-muted-foreground">&quot;{m[2]}&quot;: </span>
+                          <span className={m[2] === 'referenceId' ? 'text-primary' : ''}>{value}</span>{'\n'}
+                        </span>
+                      )
+                    })}
+                </code>
+              </pre>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
     </section>
+    </MotionConfig>
   )
 }

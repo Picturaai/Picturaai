@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function VoiceDemoPage() {
   return (
-    <main className="min-h-svh bg-background sm:bg-secondary sm:px-5 sm:py-2">
+    <main className="min-h-svh bg-[#E7D5C7] sm:overflow-auto sm:px-5 sm:py-1">
       <PicturaSoundShowcase demo />
     </main>
   )
