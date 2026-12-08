@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { VoiceSheet } from './voice-studio-primitives'
+import { TagEditor, type TagEditorHandle } from './voice-tag-editor'
 import {
   Search,
   Plus,
@@ -9,22 +10,19 @@ import {
   ChevronLeft,
   Play,
   Pause,
-  List,
   Settings,
   Link2,
   Download,
   History,
   SlidersHorizontal,
-  Tag,
   Trash2,
-  Volume2,
   AudioLines,
   Check,
   X,
   UserPlus,
   Loader2,
 } from './voice-studio-icons'
-import { EmotionIcon, PauseCircleIcon, GenerateIcon } from './voice-studio-icons'
+import { EmotionIcon, PauseCircleIcon, GenerateIcon, ListSquaresIcon } from './voice-studio-icons'
 import { toast } from 'sonner'
 import {
   AFRICAN_STORY_SPEAKERS,
@@ -72,27 +70,6 @@ function getAuthHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {}
 }
 
-function FormattedScriptPreview({ text }: { text: string }) {
-  const parts = text.split(/(\[[^\]]+\])/g)
-  return (
-    <p className="text-base sm:text-lg leading-[1.8] text-foreground whitespace-pre-wrap">
-      {parts.map((part, i) => {
-        if (/^\[[^\]]+\]$/.test(part)) {
-          return (
-            <span
-              key={i}
-              className="inline-flex items-center mx-0.5 rounded-md bg-secondary border border-border px-1.5 py-0.5 font-mono text-xs text-primary align-baseline"
-            >
-              {part}
-            </span>
-          )
-        }
-        return <React.Fragment key={i}>{part}</React.Fragment>
-      })}
-    </p>
-  )
-}
-
 interface VoiceAudiobooksStudioProps {
   voices: VoicePersona[]
   userProjects: AfricanStoryTemplate[]
@@ -100,6 +77,8 @@ interface VoiceAudiobooksStudioProps {
   onActiveProjectTitleChange?: (title: string | null) => void
   onGenerationSaved: (item: StudioGenerationItem) => void
   onSessionExpired?: () => void
+  /** Changes when the rail's Audiobooks entry is chosen again: return to the hub. */
+  hubSignal?: number
 }
 
 export function VoiceAudiobooksStudio({
@@ -109,12 +88,14 @@ export function VoiceAudiobooksStudio({
   onActiveProjectTitleChange,
   onGenerationSaved,
   onSessionExpired,
+  hubSignal = 0,
 }: VoiceAudiobooksStudioProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [activeProject, setActiveProject] = useState<AfricanStoryTemplate | null>(null)
   const [activeChapterId, setActiveChapterId] = useState<string>('')
   const [editingBlockId, setEditingBlockId] = useState<string | null>(null)
   const [speakerPickerBlockId, setSpeakerPickerBlockId] = useState<string | null>(null)
+  const blockEditorsRef = useRef<Record<string, TagEditorHandle | null>>({})
 
   // Sample switcher & real Fish Audio playback state
   const [selectedSampleId, setSelectedSampleId] = useState<string>(AFRICAN_STORY_TEMPLATES[0].id)
@@ -211,6 +192,13 @@ export function VoiceAudiobooksStudio({
     setPlayingId(null)
     setLoadingAudioId(null)
   }
+  useEffect(() => {
+    if (!hubSignal) return
+    stopPlayback()
+    setActiveProject(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hubSignal])
+
 
   /**
    * Calls Pictura's live server-side Fish Audio endpoint (/api/voice/tts) to synthesize real studio audio.
@@ -377,7 +365,7 @@ export function VoiceAudiobooksStudio({
     const savedCopy: AfricanStoryTemplate = {
       ...updated,
       isTemplate: false,
-      badge: 'Your audio jobs',
+      badge: 'My projects',
       updatedAt: 'Just now',
     }
     const exists = userProjects.some((p) => p.id === savedCopy.id)
@@ -436,13 +424,18 @@ export function VoiceAudiobooksStudio({
   const handleInsertTag = (tag: string) => {
     if (!activeChapter || activeChapter.blocks.length === 0) return
     const targetId = editingBlockId || activeChapter.blocks[activeChapter.blocks.length - 1].id
-    updateActiveChapter((ch) => ({
-      ...ch,
-      blocks: ch.blocks.map((b) =>
-        b.id === targetId ? { ...b, text: `${b.text.trimEnd()} ${tag} ` } : b
-      ),
-    }))
     setTagsPopoverOpen(false)
+    const editor = blockEditorsRef.current[targetId]
+    if (editor) {
+      editor.insertTag(tag)
+    } else {
+      updateActiveChapter((ch) => ({
+        ...ch,
+        blocks: ch.blocks.map((b) =>
+          b.id === targetId ? { ...b, text: `${b.text.trimEnd()} ${tag} ` } : b
+        ),
+      }))
+    }
     toast.success(`Inserted ${tag}`)
   }
 
@@ -629,80 +622,37 @@ export function VoiceAudiobooksStudio({
   if (activeProject && activeChapter) {
     const chapterKey = `chapter-${activeChapter.id}`
     const isChapterPlaying = playingId === chapterKey
-    const isChapterLoading = loadingAudioId === chapterKey
 
     return (
-      <div className="voice-story w-full pb-28 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              stopPlayback()
-              setActiveProject(null)
-            }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"
-          >
-            <ChevronLeft className="h-3.5 w-3.5" />
-            <span>All Audiobooks</span>
-          </button>
-          <span className="text-xs font-medium text-muted-foreground truncate">
-            {activeProject.category} · {activeProject.chapters.length}{' '}
-            {activeProject.chapters.length === 1 ? 'chapter' : 'chapters'}
-          </span>
-        </div>
-
-        <div className="voice-surface relative rounded-[26px] bg-card text-foreground overflow-hidden">
-          {/* Top Chapter Toolbar */}
-          <div className="voice-chapter-toolbar flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-4 border-b border-border">
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setChaptersOpen((prev) => !prev)
-                  setSettingsOpen(false)
-                  setHistoryOpen(false)
-                }}
-                aria-label="Open chapters list"
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
-                  chaptersOpen
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
-                }`}
-              >
-                <List className="h-5 w-5" />
-              </button>
-              <span className="h-5 w-px bg-border shrink-0" />
-              <input
-                type="text"
-                aria-label="Chapter title"
-                value={activeChapter.title}
-                onChange={(e) =>
-                  updateActiveChapter((ch) => ({ ...ch, title: e.target.value }))
-                }
-                className="min-w-0 flex-1 bg-transparent text-sm sm:text-base font-semibold text-foreground focus:outline-none truncate"
-              />
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                disabled={isChapterLoading || generatingChapter}
-                onClick={() => synthesizeAndPlayChapter(false)}
-                aria-label={isChapterPlaying ? 'Pause chapter preview' : 'Play chapter preview'}
-                className={`flex h-9 w-9 items-center justify-center rounded-full border transition-colors ${
-                  isChapterPlaying
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border bg-background text-foreground hover:border-primary'
-                }`}
-              >
-                {isChapterLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : isChapterPlaying ? (
-                  <Pause className="h-4 w-4" />
-                ) : (
-                  <Play className="h-4 w-4" />
-                )}
-              </button>
+      <div className="voice-story w-full">
+        <div className="voice-story-card voice-surface relative bg-card text-foreground">
+          {/* Chapter row: list | chapter title | settings, link, download (ref 134909). */}
+          <div className="voice-chapter-toolbar">
+            <button
+              type="button"
+              onClick={() => {
+                setChaptersOpen((prev) => !prev)
+                setSettingsOpen(false)
+                setHistoryOpen(false)
+              }}
+              aria-label="Open chapters list"
+              aria-expanded={chaptersOpen}
+              className={`voice-circle-button ${chaptersOpen ? 'text-primary' : 'text-muted-foreground'}`}
+            >
+              <ListSquaresIcon className="h-6 w-6" />
+            </button>
+            <span className="voice-chapter-divider" aria-hidden="true" />
+            <input
+              type="text"
+              aria-label="Chapter title"
+              title={activeChapter.title}
+              value={activeChapter.title}
+              onChange={(e) =>
+                updateActiveChapter((ch) => ({ ...ch, title: e.target.value }))
+              }
+              className="voice-chapter-title"
+            />
+            <div className="voice-chapter-actions">
               <button
                 type="button"
                 onClick={() => {
@@ -711,30 +661,27 @@ export function VoiceAudiobooksStudio({
                   setChaptersOpen(false)
                 }}
                 aria-label="Chapter voice settings"
-                className={`flex h-9 w-9 items-center justify-center rounded-full border transition-colors ${
-                  settingsOpen
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border bg-background text-foreground hover:border-primary'
-                }`}
+                aria-expanded={settingsOpen}
+                className={`voice-circle-button voice-circle-button--outline ${settingsOpen ? 'text-primary' : ''}`}
               >
-                <Settings className="h-5 w-5" />
+                <Settings className="h-[22px] w-[22px]" />
               </button>
               <button
                 type="button"
                 onClick={handleShareChapter}
                 aria-label="Share story link"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground hover:border-primary transition-colors"
+                className="voice-circle-button voice-circle-button--tint"
               >
-                <Link2 className="h-5 w-5" />
+                <Link2 className="h-[22px] w-[22px]" />
               </button>
               <button
                 type="button"
                 disabled={generatingChapter}
                 onClick={handleDownloadChapter}
                 aria-label="Download chapter audio"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground hover:border-primary disabled:opacity-50 transition-colors"
+                className="voice-circle-button voice-circle-button--tint"
               >
-                <Download className="h-5 w-5" />
+                <Download className="h-[22px] w-[22px]" />
               </button>
             </div>
           </div>
@@ -742,8 +689,24 @@ export function VoiceAudiobooksStudio({
           {/* Expandable Chapters Drawer */}
           {chaptersOpen && (
             <div className="border-b border-border bg-secondary/45 px-4 sm:px-6 py-4 space-y-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  stopPlayback()
+                  setChaptersOpen(false)
+                  setActiveProject(null)
+                }}
+                className="voice-story-back"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                <span>All audiobooks</span>
+                <span className="voice-story-back-meta">
+                  {activeProject.category} · {activeProject.chapters.length}{' '}
+                  {activeProject.chapters.length === 1 ? 'chapter' : 'chapters'}
+                </span>
+              </button>
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <p className="text-[15px] font-medium text-muted-foreground">
                   Chapters
                 </p>
                 <button
@@ -893,64 +856,48 @@ export function VoiceAudiobooksStudio({
             </div>
           )}
 
-          {/* Multi-Speaker Script Canvas */}
-          <div className="px-4 sm:px-8 py-6 sm:py-8 space-y-6 min-h-[380px]">
+          {/* Script canvas: unboxed blocks, a round speaker avatar at the start of each speaker run. */}
+          <div className="voice-story-canvas">
             {activeChapter.blocks.map((block, index) => {
               const speaker = resolveSpeaker(block.speakerId)
               const prevBlock = index > 0 ? activeChapter.blocks[index - 1] : null
               const showAvatar = !prevBlock || prevBlock.speakerId !== block.speakerId
-              const isEditing = editingBlockId === block.id
 
               return (
-                <div key={block.id} className="flex items-start gap-3.5 sm:gap-4 group">
-                  <div className="relative w-10 shrink-0 pt-0.5">
-                    {showAvatar ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSpeakerPickerBlockId(
-                            speakerPickerBlockId === block.id ? null : block.id
-                          )
-                        }
-                        title={`${speaker.name} — tap to switch narrator`}
-                        aria-label={`Switch speaker for block ${index + 1}, currently ${speaker.name}`}
-                        className="relative h-10 w-10 rounded-full overflow-hidden outline-2 outline-primary/60 hover:outline-primary transition-all"
-                      >
-                        <img
-                          src={speaker.avatar}
-                          alt={speaker.name}
-                          referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover object-top"
-                        />
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSpeakerPickerBlockId(
-                            speakerPickerBlockId === block.id ? null : block.id
-                          )
-                        }
-                        aria-label={`Assign different speaker for block ${index + 1}`}
-                        className="h-10 w-10 rounded-full border border-dashed border-border text-muted-foreground opacity-60 sm:opacity-0 group-hover:opacity-100 hover:border-primary hover:text-primary flex items-center justify-center transition-all"
-                      >
-                        <UserPlus className="h-3.5 w-3.5" />
-                      </button>
-                    )}
+                <div key={block.id} className={`voice-story-block group ${showAvatar ? 'is-run-start' : ''}`}>
+                  <div className="voice-story-speaker">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSpeakerPickerBlockId(
+                          speakerPickerBlockId === block.id ? null : block.id
+                        )
+                      }
+                      title={`${speaker.name}: tap to switch narrator`}
+                      aria-label={showAvatar
+                        ? `Switch speaker for block ${index + 1}, currently ${speaker.name}`
+                        : `Assign different speaker for block ${index + 1}`}
+                      aria-expanded={speakerPickerBlockId === block.id}
+                      className="voice-story-avatar"
+                    >
+                      {showAvatar ? (
+                        <img src={speaker.avatar} alt="" referrerPolicy="no-referrer" />
+                      ) : (
+                        <UserPlus className="h-4 w-4" />
+                      )}
+                    </button>
 
                     {speakerPickerBlockId === block.id && (
-                      <div className="absolute left-0 top-12 z-30 w-64 max-h-72 overflow-y-auto rounded-2xl border border-border bg-card p-2 space-y-1">
-                        <div className="flex items-center justify-between px-2.5 py-1">
-                          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                            Choose Narrator
-                          </p>
+                      <div className="voice-speaker-menu">
+                        <div className="flex items-center justify-between pl-3 pr-1">
+                          <p className="text-[15px] font-medium text-muted-foreground">Narrator</p>
                           <button
                             type="button"
                             onClick={() => setSpeakerPickerBlockId(null)}
                             aria-label="Close narrator picker"
-                            className="text-muted-foreground hover:text-foreground"
+                            className="voice-circle-button"
                           >
-                            <X className="h-3.5 w-3.5" />
+                            <X className="h-4 w-4" />
                           </button>
                         </div>
                         {speakerOptions.map((sp) => (
@@ -958,104 +905,64 @@ export function VoiceAudiobooksStudio({
                             key={sp.id}
                             type="button"
                             onClick={() => handleChangeBlockSpeaker(block.id, sp.id)}
-                            className={`w-full flex items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left transition-colors ${
-                              sp.id === block.speakerId
-                                ? 'bg-primary/12 text-foreground'
-                                : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
-                            }`}
+                            className={`voice-speaker-option ${sp.id === block.speakerId ? 'is-current' : ''}`}
                           >
-                            <img
-                              src={sp.avatar}
-                              alt={sp.name}
-                              referrerPolicy="no-referrer"
-                              className="h-7 w-7 rounded-full object-cover object-top shrink-0"
-                            />
-                            <div className="min-w-0 flex-1">
-                              <p className="text-xs font-semibold text-foreground truncate">{sp.name}</p>
-                              <p className="text-[10px] text-muted-foreground truncate">{sp.accentNote}</p>
-                            </div>
-                            {sp.id === block.speakerId && (
-                              <Check className="h-3.5 w-3.5 text-primary shrink-0" />
-                            )}
+                            <img src={sp.avatar} alt="" referrerPolicy="no-referrer" />
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-[15px] font-medium text-foreground truncate">{sp.name}</span>
+                              <span className="block text-[13px] text-muted-foreground truncate">{sp.accentNote}</span>
+                            </span>
+                            {sp.id === block.speakerId && <Check className="h-4 w-4 text-primary shrink-0" />}
                           </button>
                         ))}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSpeakerPickerBlockId(null)
+                            handleDeleteBlock(block.id)
+                          }}
+                          className="voice-speaker-option voice-speaker-option--danger"
+                        >
+                          <Trash2 className="h-[18px] w-[18px]" />
+                          <span>Remove this block</span>
+                        </button>
                       </div>
                     )}
                   </div>
 
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    {showAvatar && (
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold text-primary">
-                          {speaker.name}
-                        </span>
-                        <span className="hidden sm:inline text-xs text-muted-foreground">{speaker.accentNote}</span>
-                      </div>
-                    )}
-
-                    {isEditing ? (
-                      <div className="space-y-2">
-                        <textarea
-                          value={block.text}
-                          onChange={(e) => handleUpdateBlockText(block.id, e.target.value)}
-                          rows={4}
-                          className="w-full rounded-2xl border border-primary/60 bg-background px-4 py-3 text-[15px] leading-relaxed text-foreground focus:outline-none focus:border-primary"
-                        />
-                        <div className="flex items-center justify-between gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteBlock(block.id)}
-                            className="inline-flex items-center gap-1 text-xs text-destructive hover:opacity-80"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            <span>Remove block</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingBlockId(null)}
-                            className="rounded-full bg-foreground px-4 py-1 text-xs font-semibold text-background hover:bg-primary transition-colors"
-                          >
-                            Done
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => setEditingBlockId(block.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault()
-                            setEditingBlockId(block.id)
-                          }
-                        }}
-                        className="rounded-2xl px-2.5 py-1.5 -mx-2.5 hover:bg-secondary/60 transition-colors cursor-text"
-                      >
-                        <FormattedScriptPreview text={block.text} />
-                      </div>
-                    )}
-                  </div>
+                  <TagEditor
+                    ref={(handle) => { blockEditorsRef.current[block.id] = handle }}
+                    aria-label={`${speaker.name}, block ${index + 1}`}
+                    value={block.text}
+                    onChange={(next) => handleUpdateBlockText(block.id, next)}
+                    onFocus={() => setEditingBlockId(block.id)}
+                    className="voice-story-text"
+                  />
                 </div>
               )
             })}
 
-            <div className="pl-14 pt-1">
-              <button
-                type="button"
-                onClick={handleAddBlock}
-                className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-border px-4 py-1.5 text-xs font-medium text-muted-foreground hover:border-primary hover:text-foreground transition-colors"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add speaker block</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleAddBlock}
+              className="voice-story-add"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add speaker block</span>
+            </button>
           </div>
 
           {/* Live Seekable Playback Bar */}
           {isChapterPlaying && (
-            <div className="px-5 py-3 border-t border-border bg-secondary/50 flex items-center gap-3">
-              <Volume2 className="h-4 w-4 text-primary shrink-0" />
+            <div className="voice-story-playback">
+              <button
+                type="button"
+                onClick={stopPlayback}
+                aria-label="Stop chapter audio"
+                className="voice-circle-button voice-circle-button--outline"
+              >
+                <Pause className="h-4 w-4" />
+              </button>
               <input
                 type="range"
                 aria-label="Seek chapter audio"
@@ -1066,80 +973,40 @@ export function VoiceAudiobooksStudio({
                 onChange={handleSeek}
                 className="flex-1 accent-[#C87941]"
               />
-              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+              <span className="font-mono text-sm tabular-nums text-muted-foreground">
                 {formatClock(audioCurrentTime)} / {formatClock(audioDuration)}
               </span>
             </div>
           )}
-        </div>
 
-        {/* Expressive Tags Popover */}
-        {tagsPopoverOpen && (
-          <VoiceSheet open onClose={() => setTagsPopoverOpen(false)} title="Insert expressive cue"
-            className="sm:max-w-lg p-4 space-y-2.5 overflow-y-auto">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-foreground">Insert Expressive Cue</p>
-              <button
-                type="button"
-                onClick={() => setTagsPopoverOpen(false)}
-                aria-label="Close expressive cues"
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {EXPRESSIVE_TAGS.map((item) => (
-                <button
-                  key={item.tag}
-                  type="button"
-                  onClick={() => handleInsertTag(item.tag)}
-                  className="text-left rounded-xl border border-border bg-background px-3 py-2 hover:border-primary transition-colors"
-                >
-                  <p className="font-mono text-xs font-semibold text-primary">{item.tag}</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">{item.desc}</p>
-                </button>
-              ))}
-            </div>
-          </VoiceSheet>
-        )}
-
-        {/* Bottom Floating Story Studio Toolbar (Warm Light Pill Bar) */}
-        <div className="voice-story-toolbar sticky bottom-3 z-20 flex items-center justify-between gap-1.5 rounded-full border border-border bg-card/95 backdrop-blur-md px-2.5 sm:px-3.5 py-2">
-          <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+          {/* Bottom toolbar: Tags, four tools, Generate (ref 134909). */}
+          <div className="voice-story-toolbar">
             <button
               type="button"
               onClick={() => setTagsPopoverOpen((prev) => !prev)}
-              className={`inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-full border px-3 sm:px-4 text-xs sm:text-sm font-medium transition-colors shrink-0 ${
-                tagsPopoverOpen
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-border bg-background text-foreground hover:border-primary'
-              }`}
+              aria-expanded={tagsPopoverOpen}
+              className="voice-story-tags"
             >
-              <span>Tags</span>
+              Tags
             </button>
-
             <button
               type="button"
               onClick={() => setTagsPopoverOpen((prev) => !prev)}
               aria-label="Add emotion"
-              aria-expanded={tagsPopoverOpen}
               title="Add an emotion or delivery cue"
-              className="voice-story-tool flex shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground hover:border-primary hover:text-primary transition-colors"
+              className="voice-circle-button voice-circle-button--outline"
             >
-              <EmotionIcon className="h-5 w-5" />
+              <EmotionIcon className="h-[22px] w-[22px]" />
             </button>
-
             <button
               type="button"
               onClick={handleAutoPausePass}
               aria-label="Insert natural pauses"
               title="Insert natural [pause] cues"
-              className="voice-story-tool flex shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground hover:border-primary hover:text-primary transition-colors"
+              className="voice-circle-button voice-circle-button--outline"
             >
-              <PauseCircleIcon className="h-5 w-5" />
+              <PauseCircleIcon className="h-[22px] w-[22px]" />
             </button>
-
             <button
               type="button"
               onClick={() => {
@@ -1148,11 +1015,10 @@ export function VoiceAudiobooksStudio({
                 setChaptersOpen(false)
               }}
               aria-label="Voice engine settings"
-              className="voice-story-tool flex shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground hover:border-primary transition-colors"
+              className="voice-circle-button voice-circle-button--outline"
             >
-              <SlidersHorizontal className="h-5 w-5" />
+              <SlidersHorizontal className="h-[22px] w-[22px]" />
             </button>
-
             <button
               type="button"
               onClick={() => {
@@ -1161,27 +1027,52 @@ export function VoiceAudiobooksStudio({
                 setChaptersOpen(false)
               }}
               aria-label="Chapter generation history"
-              className="voice-story-tool flex shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground hover:border-primary transition-colors"
+              className="voice-circle-button voice-circle-button--outline"
             >
-              <History className="h-5 w-5" />
+              <History className="h-[22px] w-[22px]" />
+            </button>
+            <button
+              type="button"
+              disabled={generatingChapter}
+              onClick={() => synthesizeAndPlayChapter(true)}
+              aria-label={generatingChapter ? 'Generating chapter audio' : 'Generate chapter audio'}
+              className="voice-story-generate"
+            >
+              {generatingChapter ? (
+                <Loader2 className="h-5 w-5 shrink-0 animate-spin" />
+              ) : (
+                <GenerateIcon className="h-[22px] w-[22px] shrink-0" />
+              )}
+              <span className="voice-ellipsis">{generatingChapter ? 'Generating…' : 'Generate'}</span>
             </button>
           </div>
-
-          <button
-            type="button"
-            disabled={generatingChapter}
-            onClick={() => synthesizeAndPlayChapter(true)}
-            aria-label={generatingChapter ? 'Generating chapter audio' : 'Generate chapter audio'}
-            className="voice-story-generate inline-flex h-10 min-w-0 items-center gap-2 rounded-full bg-foreground px-4 sm:px-5 text-sm font-medium text-background hover:bg-primary disabled:opacity-60 transition-colors"
-          >
-            {generatingChapter ? (
-              <Loader2 className="h-[18px] w-[18px] shrink-0 animate-spin" />
-            ) : (
-              <GenerateIcon className="h-5 w-5 shrink-0" />
-            )}
-            <span className="voice-ellipsis">{generatingChapter ? 'Generating...' : 'Generate'}</span>
-          </button>
         </div>
+
+        {/* Expressive Tags sheet */}
+        {tagsPopoverOpen && (
+          <VoiceSheet open onClose={() => setTagsPopoverOpen(false)} title="Insert expressive cue"
+            className="voice-tag-sheet sm:max-w-lg">
+            <div className="voice-sheet-head">
+              <p className="voice-sheet-title">Tags</p>
+              <button
+                type="button"
+                onClick={() => setTagsPopoverOpen(false)}
+                aria-label="Close expressive cues"
+                className="voice-circle-button"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="voice-cue-list">
+              {EXPRESSIVE_TAGS.map((item) => (
+                <button key={item.tag} type="button" onClick={() => handleInsertTag(item.tag)}>
+                  <span className="voice-tag-chip">{item.tag}</span>{' '}
+                  <span className="text-[15px] text-muted-foreground">{item.desc}</span>
+                </button>
+              ))}
+            </div>
+          </VoiceSheet>
+        )}
       </div>
     )
   }
@@ -1198,12 +1089,8 @@ export function VoiceAudiobooksStudio({
       <div className="voice-surface rounded-[26px] bg-card text-foreground p-4 sm:p-7 space-y-6">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
-              Your audio jobs
-            </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              Audiobooks, podcasts, lessons &amp; multi-speaker narration
-            </p>
+            <h2 className="voice-hub-title">My Projects</h2>
+            <p className="voice-hub-sub">Audiobooks, podcasts, lessons &amp; narration</p>
           </div>
 
           <div className="voice-job-controls w-full sm:w-auto">
@@ -1213,7 +1100,7 @@ export function VoiceAudiobooksStudio({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search jobs"
+                placeholder="Search projects"
                 className="w-full h-11 rounded-full border border-border bg-background pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
               />
             </div>
@@ -1224,7 +1111,7 @@ export function VoiceAudiobooksStudio({
               className="inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background hover:bg-primary transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
-              <span>New job</span>
+              <span>New Project</span>
             </button>
           </div>
         </div>
@@ -1233,7 +1120,7 @@ export function VoiceAudiobooksStudio({
         {filteredProjects.length > 0 && (
           <div className="space-y-3 pt-1">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Saved jobs
+              Saved projects
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {filteredProjects.map((proj) => (
@@ -1294,12 +1181,10 @@ export function VoiceAudiobooksStudio({
           style={{ background: "var(--secondary)" }}
         >
           <div className="space-y-1.5">
-            <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-              Quick Start
-            </h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
+            <h3 className="voice-quick-title">Quick Start</h3>
+            <p className="voice-quick-sub">
               {userProjects.length === 0
-                ? "You don't have any audio jobs yet. Listen to an original African sample or start with a template!"
+                ? "You don't have any projects yet. Start with a template!"
                 : 'Switch between original African studio samples to listen or open any template in Story Studio.'}
             </p>
           </div>
@@ -1398,7 +1283,7 @@ export function VoiceAudiobooksStudio({
           {/* Official Template Cards (Wide 2-Column Grid on Desktop) */}
           {filteredTemplates.length === 0 ? (
             <div className="rounded-2xl border border-border bg-card p-6 text-center space-y-2.5">
-              <p className="text-sm text-muted-foreground">No jobs or templates match &ldquo;{searchQuery}&rdquo;.</p>
+              <p className="text-sm text-muted-foreground">No projects or templates match &ldquo;{searchQuery}&rdquo;.</p>
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}

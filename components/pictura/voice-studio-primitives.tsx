@@ -59,3 +59,26 @@ export function VoiceSignal({ label = 'Preparing your studio' }: { label?: strin
     </div>
   )
 }
+
+/** Bar heights for the route loader: a rising sound mark, Pictura's own shape. */
+export const ROUTE_LOADER_BARS = [8, 12, 16, 20, 24, 27, 30, 32, 33, 33, 32, 28, 22, 16]
+
+/**
+ * Full-page studio loading state (ref 134732): one centred, animated copper sound mark
+ * on the blank page. The label is for assistive technology only.
+ */
+export function VoiceRouteLoader({ label = 'Loading your studio' }: { label?: string }) {
+  return (
+    <div className="voice-route-loader" role="status">
+      <div className="voice-route-loader-mark" aria-hidden="true">
+        {ROUTE_LOADER_BARS.map((height, index) => (
+          <span key={index} className="voice-route-loader-bar"
+            style={{ '--bar-h': `${height}px`, animationDelay: `${index * 70}ms` } as React.CSSProperties}>
+            {index >= 8 && <i style={{ height: Math.round(height * 0.38) }} />}
+          </span>
+        ))}
+      </div>
+      <span className="sr-only">{label}</span>
+    </div>
+  )
+}

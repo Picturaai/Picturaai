@@ -29,7 +29,8 @@ import {
   type StudioGenerationType,
   type AudiobookProject,
   type AudiobookBlock,
-  parseExpressiveTokens,
+  type CloneDraft,
+
   filterAndGroupGenerations,
   getGenerationTypeLabel,
   renderProceduralSoundEffect,
@@ -38,152 +39,133 @@ import {
   formatShortTimestamp,
 } from '@/lib/voice-studio-utils'
 
-/* 1. CREATE VOICE — PICK A METHOD (Matches Screenshot 2 cleanly in Pictura palette) */
+/** A pill that is as wide as its current label; the native select sits invisibly on top. */
+function PillSelect<T extends string>({
+  label, value, options, onChange,
+}: {
+  label: string
+  value: T
+  options: Array<{ value: T; label: string }>
+  onChange: (next: T) => void
+}) {
+  const current = options.find((o) => o.value === value) ?? options[0]
+  return (
+    <span className="voice-pill-select">
+      <span className="voice-pill-select-value" aria-hidden="true">{current.label}</span>
+      <ChevronDown className="voice-pill-select-chevron" aria-hidden="true" />
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </span>
+  )
+}
+
+/* 1. CREATE VOICE (refs 132327, 132332): method cards, then clone drafts. */
+function SlotRing({ used, total }: { used: number; total: number }) {
+  const ratio = total > 0 ? Math.min(1, used / total) : 0
+  const r = 7.5
+  const c = 2 * Math.PI * r
+  return (
+    <svg viewBox="0 0 20 20" className="voice-slot-ring" aria-hidden="true">
+      <circle cx="10" cy="10" r={r} fill="none" stroke="var(--border)" strokeWidth="2.5" />
+      <circle cx="10" cy="10" r={r} fill="none" stroke="var(--primary)" strokeWidth="2.5" strokeLinecap="round"
+        strokeDasharray={`${Math.max(ratio * c, 0.01)} ${c}`} transform="rotate(-90 10 10)" />
+    </svg>
+  )
+}
+
 export function VoiceMethodPicker({
   onSelectInstantClone,
   onSelectVoiceLibrary,
+  clonedCount = 0,
+  libraryCount = 0,
+  drafts = [],
+  onContinueDraft,
+  onDeleteDraft,
 }: {
   onSelectInstantClone: () => void
   onSelectVoiceLibrary: () => void
+  /** Voices in the library that are the user's own clones, and the library size. */
+  clonedCount?: number
+  libraryCount?: number
+  drafts?: CloneDraft[]
+  onContinueDraft?: (draft: CloneDraft) => void
+  onDeleteDraft?: (draft: CloneDraft) => void
 }) {
   return (
-    <div className="voice-methods voice-surface rounded-[28px] w-full p-5 sm:p-8 space-y-7">
-      <h2 className="text-center text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-        Pick a method
-      </h2>
+    <div className="voice-methods voice-surface">
+      <h2 className="voice-methods-title">Pick a method</h2>
 
-      <div className="voice-method-grid grid grid-cols-1 md:grid-cols-2 gap-5">
-        {/* Option 1: Instant Voice Clone */}
-        <button
-          type="button"
-          onClick={onSelectInstantClone}
-          className="voice-method-card group w-full text-left rounded-[26px] bg-card p-6 sm:p-8 hover:border-primary transition-colors space-y-5"
-        >
-          <div className="space-y-2">
-            <ArrowRight aria-hidden="true" className="voice-method-arrow h-5 w-5" /><h3 className="text-xl font-semibold text-foreground">Instant Voice Clone</h3>
-            <p className="text-sm text-muted-foreground">
-              Record or upload a clear sample of a voice you have permission to use.
-            </p>
-            <p className="text-xs text-muted-foreground pt-1">
-              <span className="voice-method-chip">10–30s sample</span> <span className="voice-method-chip">Your recordings</span>
-            </p>
-          </div>
-
-          {/* Custom Warm Terracotta Dual-Profile Acoustic Bridge SVG */}
-          <div className="voice-method-art flex items-center justify-center py-3">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 280 120"
-              className="w-64 max-w-full h-28"
-              fill="none"
-            >
-
-
-              {/* Left neutral silhouette */}
-              <path
-                d="M72 95 C72 80 80 74 86 70 C83 66 80 61 81 53 C82 43 89 37 97 38 C105 39 109 45 109 53 C109 59 107 64 104 68 C109 73 114 81 114 95 Z"
-                fill="var(--border)"
-              />
-
-              {/* Right warm terracotta silhouette */}
-              <path
-                d="M168 95 C168 80 174 72 179 68 C176 63 175 56 176 48 C178 37 187 30 198 31 C209 32 216 41 215 53 C214 60 211 65 207 69 C214 74 220 82 220 95 Z"
-                fill="var(--primary)"
-              />
-
-              {/* Acoustic orbital bridge + center arrow */}
-              <ellipse
-                cx="141"
-                cy="60"
-                rx="18"
-                ry="46"
-                stroke="#C87941"
-                strokeOpacity="0.35"
-                strokeWidth="1.2"
-              />
-              <path
-                d="M108 60 H126 M156 60 H174"
-                stroke="#8C7E71"
-                strokeOpacity="0.55"
-                strokeWidth="1.4"
-                strokeDasharray="2 3"
-              />
-              <circle cx="141" cy="60" r="10" fill="#1B1613" />
-              <path
-                d="M137 60 H145 M142.5 57.5 L145.5 60 L142.5 62.5"
-                stroke="#FAF6F0"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+      <div className="voice-method-grid">
+        <button type="button" onClick={onSelectInstantClone} className="voice-method-card">
+          <span className="voice-method-name">Instant Voice Clone</span>
+          <span className="voice-method-desc">Upload or record 10–30s, clone it instantly.</span>
+          <span className="voice-method-chips">
+            <span className="voice-method-chip">~1min</span>
+            <span className="voice-method-chip">Best for your recordings</span>
+          </span>
+          <span className="voice-method-slots">
+            <SlotRing used={clonedCount} total={libraryCount} />
+            {clonedCount}/{libraryCount} voices are your clones
+          </span>
+          <span className="voice-method-art" aria-hidden="true">
+            <svg viewBox="0 0 280 120" fill="none">
+              <path d="M72 95 C72 80 80 74 86 70 C83 66 80 61 81 53 C82 43 89 37 97 38 C105 39 109 45 109 53 C109 59 107 64 104 68 C109 73 114 81 114 95 Z" fill="var(--border)" />
+              <path d="M168 95 C168 80 174 72 179 68 C176 63 175 56 176 48 C178 37 187 30 198 31 C209 32 216 41 215 53 C214 60 211 65 207 69 C214 74 220 82 220 95 Z" fill="var(--primary)" />
+              <ellipse cx="141" cy="60" rx="18" ry="46" stroke="var(--primary)" strokeOpacity="0.35" strokeWidth="1.2" />
+              <path d="M110 60h3M116 60h2M121 60h3M160 60h3M166 60h2M171 60h3" stroke="var(--muted-foreground)" strokeWidth="1.6" strokeLinecap="round" />
+              <circle cx="141" cy="60" r="10" fill="var(--foreground)" />
+              <path d="M137 60 H145 M142.5 57.5 L145.5 60 L142.5 62.5" stroke="var(--card)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-          </div>
+          </span>
         </button>
 
-        {/* Option 2: Voice Design */}
-        <button
-          type="button"
-          onClick={onSelectVoiceLibrary}
-          className="voice-method-card group w-full text-left rounded-[26px] bg-card p-6 sm:p-8 hover:border-primary transition-colors space-y-5"
-        >
-          <div className="space-y-2">
-            <ArrowRight aria-hidden="true" className="voice-method-arrow h-5 w-5" /><h3 className="text-xl font-semibold text-foreground">Find a voice</h3>
-            <p className="text-sm text-muted-foreground">
-              Find a narrator in your voice library, preview their delivery and start creating.
-            </p>
-            <p className="text-xs text-muted-foreground pt-1">
-              <span className="voice-method-chip">Voice library</span> <span className="voice-method-chip">Preview & choose</span>
-            </p>
-          </div>
-
-          <div className="voice-method-art flex items-center justify-center gap-3 py-2">
-            <div className="space-y-3 min-w-0">
-              <div className="flex items-center gap-3 rounded-2xl border border-border bg-secondary/50 px-3.5 py-2.5 w-28 sm:w-36 max-w-full">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-card border border-border text-xs font-semibold text-foreground">
-                  T
-                </span>
-                <div className="space-y-1.5 flex-1">
-                  <div className="h-2 rounded-full bg-border w-full" />
-                  <div className="h-2 rounded-full bg-border w-2/3" />
-                </div>
-              </div>
-              <svg aria-hidden="true" viewBox="0 0 80 34" className="w-20 h-8 ml-8" fill="none">
-                <path
-                  d="M8 6 C14 22, 34 26, 66 20 M59 14 L67 20 L60 27"
-                  stroke="#C87941"
-                  strokeOpacity="0.45"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </div>
-
-            <div className="relative h-24 w-24 rounded-full overflow-hidden border border-border bg-secondary shrink-0 flex items-center justify-center">
-              <img
-                src="/images/album-palm-wine.jpg"
-                alt="Designed voice texture"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover opacity-85"
-              />
-              <div className="absolute inset-0 bg-foreground/20 flex items-center justify-center">
-                <div className="flex items-center gap-[3px]">
-                  {[10, 18, 26, 14, 22, 12].map((h, i) => (
-                    <span
-                      key={i}
-                      className="w-[2.5px] rounded-full bg-[#FAF6F0]"
-                      style={{ height: `${h}px` }}
-                    />
-                  ))}
-                </div>
-              </div>
-              <span className="absolute bottom-1 right-1 flex h-7 w-7 items-center justify-center rounded-full bg-foreground text-background">
-                <Play className="h-3 w-3 fill-current ml-0.5" />
+        <button type="button" onClick={onSelectVoiceLibrary} className="voice-method-card">
+          <span className="voice-method-name">Find a voice</span>
+          <span className="voice-method-desc">Preview a narrator from the library.</span>
+          <span className="voice-method-chips">
+            <span className="voice-method-chip">~15s</span>
+            <span className="voice-method-chip">Best for new characters</span>
+          </span>
+          <span className="voice-method-art voice-method-art--find" aria-hidden="true">
+            <span className="voice-method-find-left">
+              <span className="voice-method-prompt">
+                <span className="voice-method-prompt-letter">T</span>
+                <span className="voice-method-prompt-lines"><span /><span /></span>
               </span>
-            </div>
-          </div>
+              <svg viewBox="0 0 56 34" className="voice-method-arrow-curve" fill="none">
+                <path d="M6 3 C6 18, 16 25, 44 24 M37 17 L45 24 L37 31" stroke="var(--border)" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <span className="voice-method-disc">
+              <img src="/images/album-palm-wine.jpg" alt="" referrerPolicy="no-referrer" />
+              <span className="voice-method-disc-wave">
+                {[8, 14, 22, 12, 26, 18, 10, 16, 8].map((h, i) => <span key={i} style={{ height: h }} />)}
+              </span>
+              <span className="voice-method-disc-play"><Play className="h-3.5 w-3.5 fill-current ml-0.5" /></span>
+            </span>
+          </span>
         </button>
       </div>
+
+      {drafts.length > 0 && (
+        <section className="voice-drafts" aria-label="Voice clone drafts">
+          <h3 className="voice-drafts-title">Voice Clone Drafts</h3>
+          <ul className="voice-drafts-list">
+            {drafts.map((draft) => (
+              <li key={draft.id} className="voice-draft-row">
+                <span className="voice-draft-avatar" aria-hidden="true"><Mic className="h-5 w-5" /></span>
+                <span className="voice-draft-name">{draft.title || 'Draft Voice'}</span>
+                <button type="button" className="voice-draft-continue" onClick={() => onContinueDraft?.(draft)}>Continue</button>
+                <button type="button" className="voice-circle-button voice-circle-button--outline"
+                  aria-label={`Delete draft ${draft.title || 'Draft Voice'}`} onClick={() => onDeleteDraft?.(draft)}>
+                  <Trash2 className="h-5 w-5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   )
 }
@@ -830,204 +812,128 @@ export function GenerationHistoryView({
   const groups = filterAndGroupGenerations(items, query, typeFilter, effectiveSource)
 
   return (
-    <div className="space-y-5">
-      {/* Search Bar */}
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+    <div className={`voice-history ${gridView ? 'is-compact' : ''}`}>
+      <label className="voice-search">
+        <Search className="voice-search-icon" />
+        <span className="sr-only">Search generations</span>
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search generations"
-          className="w-full h-11 rounded-full border border-border bg-card pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
         />
-      </div>
+      </label>
 
-      {/* Filter Row: [All v] [All sources v]   [Saved] [Layout] */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="relative">
-            <select
-              aria-label="Filter by generation type"
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value as 'all' | StudioGenerationType)}
-              className="h-9 appearance-none rounded-full border border-border bg-card pl-4 pr-8 text-xs font-medium text-foreground cursor-pointer focus:outline-none focus:border-primary"
-            >
-              <option value="all">All</option>
-              <option value="tts">Text to Speech</option>
-              <option value="clone">Voice Cloning</option>
-              <option value="sfx">Sound Effects</option>
-              <option value="stem">Stem Splitter</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          </div>
-
-          {mode === 'history' && (
-            <div className="relative">
-              <select
-                aria-label="Filter by source"
-                value={sourceFilter}
-                onChange={(e) => setSourceFilter(e.target.value as 'all' | 'studio' | 'saved')}
-                className="h-9 appearance-none rounded-full border border-border bg-card pl-4 pr-8 text-xs font-medium text-foreground cursor-pointer focus:outline-none focus:border-primary"
-              >
-                <option value="all">All sources</option>
-                <option value="studio">Studio</option>
-                <option value="saved">Saved to Assets</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          {mode === 'history' && (
-            <button
-              type="button"
-              onClick={() => setSourceFilter((prev) => (prev === 'saved' ? 'all' : 'saved'))}
-              aria-label="Show saved assets"
-              className={`flex h-9 w-9 items-center justify-center rounded-full border transition-colors ${
-                sourceFilter === 'saved'
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-border bg-card text-foreground hover:bg-secondary'
-              }`}
-            >
-              <FolderCheck className="h-4 w-4" />
-            </button>
-          )}
+      <div className="voice-history-filters">
+        <PillSelect
+          label="Filter by generation type"
+          value={typeFilter}
+          onChange={(next) => setTypeFilter(next)}
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'tts', label: 'Text to Speech' },
+            { value: 'clone', label: 'Voice Cloning' },
+            { value: 'sfx', label: 'Sound Effects' },
+            { value: 'stem', label: 'Stem Splitter' },
+          ]}
+        />
+        {mode === 'history' && (
+          <PillSelect
+            label="Filter by source"
+            value={sourceFilter}
+            onChange={(next) => setSourceFilter(next)}
+            options={[
+              { value: 'all', label: 'All sources' },
+              { value: 'studio', label: 'Studio' },
+              { value: 'saved', label: 'Saved to Assets' },
+            ]}
+          />
+        )}
+        <span className="flex-1" aria-hidden="true" />
+        {mode === 'history' && (
           <button
             type="button"
-            onClick={() => setGridView((prev) => !prev)}
-            aria-label="Toggle layout view"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-secondary transition-colors"
+            onClick={() => setSourceFilter((prev) => (prev === 'saved' ? 'all' : 'saved'))}
+            aria-label="Show saved assets"
+            aria-pressed={sourceFilter === 'saved'}
+            className={`voice-circle-button voice-circle-button--outline ${sourceFilter === 'saved' ? 'text-primary' : ''}`}
           >
-            {gridView ? <List className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
+            <FolderCheck className="h-5 w-5" />
           </button>
-        </div>
+        )}
+        <button
+          type="button"
+          onClick={() => setGridView((prev) => !prev)}
+          aria-label={gridView ? 'Show large cards' : 'Show compact grid'}
+          className="voice-circle-button voice-circle-button--outline"
+        >
+          {gridView ? <List className="h-5 w-5" /> : <LayoutGrid className="h-5 w-5" />}
+        </button>
       </div>
 
-      {/* Grouped Results */}
       {groups.length === 0 ? (
-        <div className="rounded-[24px] border border-border bg-card p-10 text-center space-y-4">
-          <p className="text-base font-semibold text-foreground">
-            {mode === 'library' ? 'No saved assets yet' : 'No matching generations found'}
-          </p>
-          <p className="text-sm text-muted-foreground max-w-md mx-auto">
+        <div className="voice-empty-card">
+          <AudioLines className="voice-empty-icon" />
+          <h3>{mode === 'library' ? 'No saved assets yet' : 'No matching generations'}</h3>
+          <p>
             {mode === 'library'
-              ? 'Use "Save to Assets" on any audio generation to organize your favorite clips here.'
-              : 'Create expressive speech, sound effects, or stem splits to see your studio timeline.'}
+              ? 'Use Save to Assets on any generation to keep your favourite clips here.'
+              : 'Create speech, sound effects or stem splits and they will appear here.'}
           </p>
-          <button
-            type="button"
-            onClick={onNavigateTts}
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-foreground px-5 text-xs font-semibold text-background hover:opacity-90"
-          >
+          <button type="button" onClick={onNavigateTts} className="voice-ink-pill voice-ink-pill--lg">
             <span>Open Text to Speech</span>
-            <ArrowRight className="h-3.5 w-3.5" />
+            <ArrowRight className="h-4 w-4" />
           </button>
         </div>
       ) : (
-        <div className="space-y-6">
-          {groups.map((group) => (
-            <div key={group.label} className="space-y-3">
-              <div className="flex items-baseline gap-2">
-                <h3 className="text-lg font-semibold text-foreground">{group.label}</h3>
-                <span className="text-xs text-muted-foreground font-mono tabular-nums">
-                  · {group.items.length} {group.items.length === 1 ? 'item' : 'items'}
-                </span>
-              </div>
-
-              <div className={gridView ? 'grid grid-cols-1 md:grid-cols-2 gap-4' : 'space-y-4'}>
-                {group.items.map((item) => {
-                  const segments = parseExpressiveTokens(item.text)
-                  return (
-                    <div key={item.id} className="space-y-2">
-                      {/* Main Transcript Card (Matches Screenshot 6) */}
-                      <div className="rounded-[24px] border border-border bg-card p-5 space-y-4">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            {item.voiceAvatar ? (
-                              <img
-                                src={item.voiceAvatar}
-                                alt={item.voiceName}
-                                referrerPolicy="no-referrer"
-                                className="h-8 w-8 rounded-full object-cover object-top shrink-0"
-                              />
-                            ) : (
-                              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-primary">
-                                <Mic className="h-4 w-4" />
-                              </span>
-                            )}
-                            <span className="text-xs font-semibold text-foreground truncate">
-                              {item.voiceName}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => onOpenPlayer(item)}
-                              aria-label={`Play ${item.voiceName} generation`}
-                              className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground text-background hover:bg-primary transition-colors"
-                            >
-                              <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onOpenMore(item)}
-                              aria-label={`More actions for ${item.voiceName}`}
-                              className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-foreground hover:bg-secondary/80 transition-colors"
-                            >
-                              <MoreHorizontal className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Rich Transcript Preview with Inline Tags */}
-                        <button
-                          type="button"
-                          onClick={() => onOpenPlayer(item)}
-                          className="block w-full text-left text-sm leading-relaxed text-foreground line-clamp-5"
-                        >
-                          {segments.map((seg, i) =>
-                            seg.kind === 'tag' ? (
-                              <span
-                                key={i}
-                                className="inline-block font-mono text-[11px] bg-secondary text-primary px-1.5 py-0.5 rounded mx-0.5"
-                              >
-                                {seg.value}
-                              </span>
-                            ) : (
-                              <span key={i}>{seg.value}</span>
-                            )
-                          )}
-                        </button>
-
-                        {/* Terracotta Dotted Progress Strip at Card Base */}
-                        <div className="flex items-center justify-between gap-1.5 pt-2" aria-hidden="true">
-                          {Array.from({ length: 24 }).map((_, dotIdx) => (
-                            <span
-                              key={dotIdx}
-                              className={`h-1 w-1 rounded-full ${
-                                dotIdx < 6 ? 'bg-primary' : 'bg-primary/45'
-                              }`}
-                            />
-                          ))}
-                        </div>
-                      </div>
-
-                      <div className="px-1">
-                        <p className="text-sm font-medium text-foreground truncate">{item.text}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {getGenerationTypeLabel(item.type)} · {item.createdAt}
-                        </p>
-                      </div>
+        groups.map((group) => (
+          <section key={group.label} className="voice-history-group" aria-label={group.label}>
+            <h3 className="voice-history-date">
+              {group.label}
+              <span> · {group.items.length} {group.items.length === 1 ? 'item' : 'items'}</span>
+            </h3>
+            <div className="voice-history-grid">
+              {group.items.map((item) => (
+                <article key={item.id} className="voice-history-item">
+                  <div className="voice-history-card">
+                    <div className="voice-history-card-head">
+                      {item.voiceAvatar ? (
+                        <img src={item.voiceAvatar} alt={item.voiceName} referrerPolicy="no-referrer" />
+                      ) : (
+                        <span className="voice-history-row-fallback"><Mic className="h-3.5 w-3.5" /></span>
+                      )}
+                      <span className="flex-1" />
+                      <button
+                        type="button"
+                        onClick={() => onOpenPlayer(item)}
+                        aria-label={`Play ${item.voiceName} generation`}
+                        className="voice-history-action"
+                      >
+                        <span><Play className="h-3.5 w-3.5 fill-current ml-0.5" /></span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenMore(item)}
+                        aria-label={`More actions for ${item.voiceName}`}
+                        className="voice-history-action"
+                      >
+                        <span><MoreHorizontal className="h-4 w-4" /></span>
+                      </button>
                     </div>
-                  )
-                })}
-              </div>
+                    <button type="button" onClick={() => onOpenPlayer(item)} className="voice-history-text">
+                      {item.text}
+                    </button>
+                    <div className="voice-history-band" aria-hidden="true">
+                      {Array.from({ length: 24 }).map((_, dotIdx) => <span key={dotIdx} />)}
+                    </div>
+                  </div>
+                  <p className="voice-history-title" title={item.text}>{item.text}</p>
+                  <p className="voice-history-source">{getGenerationTypeLabel(item.type)}</p>
+                </article>
+              ))}
             </div>
-          ))}
-        </div>
+          </section>
+        ))
       )}
     </div>
   )

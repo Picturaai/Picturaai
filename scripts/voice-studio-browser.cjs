@@ -12,6 +12,13 @@ const base = process.env.BASE_URL || 'http://localhost:3000'
   for (const width of [320, 360, 390, 430, 768]) {
     const context = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: 'reduce' })
     const page = await context.newPage()
+    // Next's development-only launcher sits over the bottom-left corner; it is never product UI.
+    const navigate = page.goto.bind(page)
+    page.goto = async (...args) => {
+      const response = await navigate(...args)
+      await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' })
+      return response
+    }
     await page.route('**/api/developers/auth/session', route => route.fulfill({
       json: { authenticated: true, developer: { id: 'fixture', name: 'Studio Creator', email: 'creator@example.com', credits: 9000 } },
     }))
@@ -23,15 +30,18 @@ const base = process.env.BASE_URL || 'http://localhost:3000'
     })
     await page.goto(`${base}/voice-studio?tab=tts`)
     await page.getByRole('heading', { name: 'Text to Speech', exact: true }).waitFor()
-    assert.equal(await page.locator('.voice-script-preview').count(), 0)
-    await page.getByRole('button', { name: 'Preview tags', exact: true }).click()
-    assert.equal(await page.locator('.voice-script-preview').count(), 1)
-    await page.getByRole('button', { name: 'Hide preview', exact: true }).click()
-    await page.getByRole('button', { name: 'Performance tags', exact: true }).click()
-    await page.locator('#tts-script-textarea').fill('A story from Lagos.')
-    await page.locator('#tts-script-textarea').evaluate(el => el.setSelectionRange(el.value.length, el.value.length))
+    // Tags render as chips inside the editor while typing; the value stays plain text.
+    const editor = page.locator('#tts-script-textarea')
+    await editor.click()
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.type('A story from Lagos.')
+    assert.equal(await editor.locator('[data-tag-chip]').count(), 0)
+    await page.keyboard.type(' [soft] Quietly.')
+    assert.equal(await editor.locator('[data-tag-chip]').count(), 1)
+    await page.getByRole('button', { name: 'Insert a performance tag', exact: true }).click()
     await page.getByRole('button', { name: '[pause]', exact: true }).click()
-    assert.match(await page.locator('#tts-script-textarea').inputValue(), /\[pause\]/)
+    assert.match(await editor.textContent(), /\[pause\]/)
+    assert.equal(await editor.locator('[data-tag-chip]').count(), 2)
 
     const settingsButton = page.getByRole('button', { name: 'Open TTS settings and audio controls' })
     await settingsButton.click()
@@ -54,7 +64,13 @@ const base = process.env.BASE_URL || 'http://localhost:3000'
     await settings.waitFor()
     await page.keyboard.press('Escape')
     await settings.waitFor({ state: 'detached' })
-    assert.equal(await settingsButton.evaluate(el => el === document.activeElement), true)
+    // Focus is restored by the dialog's close handler, just after it detaches.
+    await settingsButton.evaluate(el => new Promise((resolve, reject) => {
+      const started = performance.now()
+      const check = () => el === document.activeElement ? resolve(true)
+        : performance.now() - started > 2000 ? reject(new Error('focus did not return to settings')) : requestAnimationFrame(check)
+      check()
+    }))
     const generate = page.getByRole('button', { name: 'Generate', exact: true })
     const rect = await generate.boundingBox()
     assert.ok(rect.y + rect.height <= 844, `Generate is reachable at ${width}px`)
@@ -70,7 +86,7 @@ const base = process.env.BASE_URL || 'http://localhost:3000'
     const nav = page.getByRole('dialog', { name: 'Workspace navigation' })
     await nav.getByRole('button', { name: 'More tools', exact: true }).click()
     assert.equal(await nav.getByRole('button', { name: 'More tools', exact: true }).getAttribute('aria-expanded'), 'true')
-    await nav.getByRole('button', { name: 'Speech to Text', exact: true }).waitFor()
+    await nav.getByRole('menuitem', { name: 'Speech to Text', exact: true }).waitFor()
     // Tab cannot escape the drawer and Escape restores the opener.
     for (let i = 0; i < 22; i++) await page.keyboard.press('Tab')
     assert.equal(await nav.evaluate(el => el.contains(document.activeElement)), true)
@@ -78,7 +94,7 @@ const base = process.env.BASE_URL || 'http://localhost:3000'
     assert.equal(await navButton.evaluate(el => el === document.activeElement), true)
 
     await page.goto(`${base}/voice-studio?tab=audiobooks`)
-    await page.getByRole('button', { name: 'New job', exact: true }).click()
+    await page.getByRole('button', { name: 'New Project', exact: true }).click()
     await page.getByLabel('Chapter title', { exact: true }).waitFor()
     await page.getByRole('button', { name: 'Tags', exact: true }).click()
     await page.getByRole('button', { name: '[pause] Short dramatic breath', exact: true }).click()

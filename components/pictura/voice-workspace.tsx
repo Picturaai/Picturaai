@@ -1,24 +1,18 @@
 'use client'
 
 import React, { useState, useEffect, useRef } from 'react'
-import { VoiceSheet, VoiceSignal } from './voice-studio-primitives'
+import { VoiceSheet, VoiceRouteLoader } from './voice-studio-primitives'
 import './voice-studio.css'
 import Link from 'next/link'
 import {
   Home,
   AudioLines,
-  Mic,
-  Captions,
-  BookOpen,
   History,
-  Users,
-  Image as ImageIcon,
   PanelLeft,
   X,
   Search,
   Play,
   Pause,
-  ArrowRight,
   ChevronRight,
   ChevronDown,
   Languages,
@@ -29,19 +23,15 @@ import {
   Check,
   KeyRound,
   LayoutDashboard,
-  Music2,
-  Disc3,
   Rocket,
   MoreHorizontal,
   Info,
-  Loader2,
 } from './voice-studio-icons'
 import {
   VoicesIcon, CreateVoiceIcon, AudiobookIcon, TextToSpeechIcon, ImageVideoIcon, SoundEffectsIcon,
-  StemSplitterIcon, SpeechToTextIcon, CreativeWorkspaceIcon, ChevronsUpDownIcon, PicturaWaveIcon,
+  StemSplitterIcon, SpeechToTextIcon, CreativeWorkspaceIcon, ChevronsUpDownIcon, PicturaWaveIcon, WaveMarkIcon,
 } from './voice-studio-icons'
 import { toast } from 'sonner'
-import { PicturaLogo } from './pictura-logo'
 import { StudioLogo } from './voice-studio-icons'
 import { Navbar } from './navbar'
 import {
@@ -51,7 +41,14 @@ import {
   type FishTtsModel,
   type FishAudioFormat,
 } from '@/lib/fish-audio'
-import type { StudioGenerationItem } from '@/lib/voice-studio-utils'
+import {
+  formatShortTimestamp,
+  upsertCloneDraft,
+  parseCloneDrafts,
+  CLONE_DRAFTS_STORAGE_KEY,
+  type CloneDraft,
+  type StudioGenerationItem,
+} from '@/lib/voice-studio-utils'
 import type { AfricanStoryTemplate } from '@/lib/african-story-samples'
 import { useGeoPricing } from '@/hooks/use-geo-pricing'
 import { VoiceWorkbench, type VoiceWorkbenchTab } from './voice-workbench'
@@ -92,27 +89,30 @@ type WorkspaceSection =
 const PROMO_SLIDES = [
   {
     id: 's3-pro',
-    title: 'Pictura S3 Pro is now live',
-    subtitle: 'Studio-grade expressive speech with emotion tags, whisper control, and cloning.',
+    title: 'Pictura Voice S3 Pro is live',
+    subtitle: 'Expressive speech with emotion tags, whispers and cloning.',
     cta: 'Try now',
     image: '/images/album-palm-wine.jpg',
+    focus: '50% 45%',
     target: 'tts' as WorkspaceSection,
   },
   {
-    id: 'voice-design',
+    id: 'narrators',
     title: 'Find your next narrator',
-    subtitle: 'Explore voices, preview their delivery and choose one for your next story.',
+    subtitle: 'Preview voices from across the continent and cast your story.',
     cta: 'Explore voices',
-    image: '/images/voice/voice_portrait_latina_woman_1796638254739.jpg',
+    image: '/images/album-lagos-sunset.jpg',
+    focus: '50% 60%',
     target: 'voices' as WorkspaceSection,
   },
   {
-    id: 'cinema-sync',
-    title: 'Studio 2.5 Audio & Visual Sync',
-    subtitle: 'Pair expressive narration and sound effects with editorial visuals in Pictura Studio.',
-    cta: 'Explore Studio',
-    image: '/images/album-lagos-sunset.jpg',
-    href: '/studio',
+    id: 'voice-api',
+    title: 'The Voice API, upgraded',
+    subtitle: 'Stream S3 Pro speech into your own product in a few lines.',
+    cta: 'Read the docs',
+    image: '/images/african/lagos-runner.jpg',
+    focus: '50% 35%',
+    href: '/docs',
   },
 ]
 
@@ -129,7 +129,7 @@ const STARTER_SAMPLE_HISTORY: StudioGenerationItem[] = [
     format: 'wav',
     provider: 'pictura-voice',
     createdAt: 'Studio Sample',
-    timestamp: 1765200000000,
+    timestamp: Date.UTC(2026, 11, 8, 13, 24),
     savedToAssets: false,
   },
 ]
@@ -158,6 +158,9 @@ export function VoiceWorkspace() {
   const [moreFlyoutTop, setMoreFlyoutTop] = useState<number | null>(null)
   const [workspaceMode, setWorkspaceMode] = useState<'creative' | 'api'>('creative')
   const [carouselIdx, setCarouselIdx] = useState(0)
+  const [audiobooksHubSignal, setAudiobooksHubSignal] = useState(0)
+  const [cloneDrafts, setCloneDrafts] = useState<CloneDraft[]>([])
+  const [activeCloneDraft, setActiveCloneDraft] = useState<CloneDraft | null>(null)
 
   // Voices & Audio state
   const [voices, setVoices] = useState<VoicePersona[]>(CURATED_VOICE_PERSONAS)
@@ -217,6 +220,18 @@ export function VoiceWorkspace() {
   const [billingManageOpen, setBillingManageOpen] = useState(false)
   const [billingInfoOpen, setBillingInfoOpen] = useState(false)
   const billingManageRef = useRef<HTMLDivElement | null>(null)
+
+  // Instant-clone drafts live on this device only.
+  useEffect(() => {
+    setCloneDrafts(parseCloneDrafts(localStorage.getItem(CLONE_DRAFTS_STORAGE_KEY)))
+  }, [])
+  const persistCloneDrafts = (update: (drafts: CloneDraft[]) => CloneDraft[]) => {
+    setCloneDrafts((current) => {
+      const next = update(current)
+      try { localStorage.setItem(CLONE_DRAFTS_STORAGE_KEY, JSON.stringify(next)) } catch { /* storage full or blocked */ }
+      return next
+    })
+  }
 
   const getSessionHeaders = (): Record<string, string> => {
     if (typeof window === 'undefined') return {}
@@ -542,7 +557,16 @@ export function VoiceWorkspace() {
     return () => desktop.removeEventListener('change', closeMobileDrawer)
   }, [])
 
+  // The highlight carousel advances on its own on Home, unless motion is reduced.
+  useEffect(() => {
+    if (section !== 'home') return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const timer = window.setInterval(() => setCarouselIdx((idx) => (idx + 1) % PROMO_SLIDES.length), 7000)
+    return () => window.clearInterval(timer)
+  }, [section, carouselIdx])
+
   const navigateSection = (next: WorkspaceSection) => {
+    if (next === 'audiobooks') setAudiobooksHubSignal((n) => n + 1)
     setSection(next)
     setMobileDrawerOpen(false)
   }
@@ -827,14 +851,7 @@ export function VoiceWorkspace() {
 
   // Strict Authentication Gate: never render the studio workspace before verifying an active login session
   if (!sessionChecked) {
-    return (
-      <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center p-6">
-        <div className="space-y-10 text-center">
-          <PicturaLogo size="sm" />
-          <VoiceSignal label="Opening your voice studio…" />
-        </div>
-      </div>
-    )
+    return <VoiceRouteLoader label="Opening your voice studio" />
   }
 
   if (!developer) {
@@ -893,7 +910,7 @@ export function VoiceWorkspace() {
                 <StudioLogo />
               </Link>
             )}
-            <h1 className="text-base sm:text-lg font-semibold tracking-tight text-foreground truncate">
+            <h1 title={pageTitleMap[section]} className="text-base sm:text-lg font-semibold tracking-tight text-foreground truncate">
               {pageTitleMap[section]}
             </h1>
           </div>
@@ -1038,291 +1055,141 @@ export function VoiceWorkspace() {
 
         {/* Main Workspace Canvas */}
         <main data-studio-screen={section} className="voice-canvas flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-7xl w-full mx-auto space-y-5">
-          {/* HOME VIEW — Matches Reference Screenshots 1, 8, & 9 seamlessly */}
+          {/* HOME (refs 132149, 132156): tools, highlight carousel, Projects, Generation History. */}
           {section === 'home' && (
-            <>
-              {/* 2x2 Tool Grid */}
-              <div className="voice-home-tools grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5">
+            <div className="voice-home">
+              <div className="voice-home-tools">
                 {[
-                  { id: 'tts' as const, title: 'Text to Speech', icon: AudioLines },
-                  { id: 'clone-picker' as const, title: 'Voice Cloning', icon: Mic },
-                  { id: 'sfx' as const, title: 'Sound Effects', icon: Music2 },
-                  { id: 'stem' as const, title: 'Stem Splitter', icon: Disc3 },
-                ].map((card) => {
-                  const Icon = card.icon
-                  return (
-                    <button
-                      key={card.id}
-                      type="button"
-                      onClick={() => navigateSection(card.id)}
-                      className="relative overflow-hidden text-left rounded-[22px] border border-border bg-card p-5 sm:p-6 hover:border-primary transition-colors min-h-[88px] sm:min-h-[140px] flex items-center sm:items-start gap-4 sm:gap-0 sm:flex-col justify-start sm:justify-between"
-                    >
-                      <SubtleWaveLines className="absolute right-0 bottom-2 w-44 h-20" />
-                      <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-foreground">
-                        <Icon className="h-4 w-4 text-primary" />
-                      </div>
-                      <p className="relative z-10 text-sm sm:text-base font-semibold text-foreground sm:mt-4">
-                        {card.title}
-                      </p>
-                    </button>
-                  )
-                })}
-              </div>
-
-              {/* Wide Featured Card: Image & Video New */}
-              <button
-                type="button"
-                onClick={() => navigateSection('image-video')}
-                className="group w-full text-left block rounded-[22px] border border-border bg-card p-5 hover:border-primary transition-colors"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-2.5">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-primary">
-                      <ImageIcon className="h-4 w-4" />
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-base sm:text-lg font-semibold text-foreground">
-                        Image &amp; Video
-                      </h2>
-                      <span className="rounded-full bg-primary/12 px-2.5 py-0.5 text-xs font-semibold text-primary">
-                        New
-                      </span>
-                    </div>
-                    <p className="text-xs sm:text-sm text-muted-foreground max-w-md">
-                      Generate and sync visuals, videos, consistent African avatars, and voiceovers
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 self-end sm:self-center">
-                    <div className="flex items-center -space-x-3">
-                      <img
-                        src="/images/african/lagos-runner.jpg"
-                        alt="Pictura visual preview"
-                        referrerPolicy="no-referrer"
-                        className="h-14 w-12 rounded-xl object-cover border-2 border-card -rotate-6"
-                      />
-                      <img
-                        src="/images/african/zainab.jpg"
-                        alt="Pictura creator preview"
-                        referrerPolicy="no-referrer"
-                        className="h-16 w-14 rounded-xl object-cover object-top border-2 border-card relative z-10"
-                      />
-                    </div>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground text-background group-hover:bg-primary transition-colors">
-                      <Plus className="h-4 w-4" />
+                  { id: 'tts' as const, title: 'Text to Speech', body: 'Expressive speech with performance tags', Icon: TextToSpeechIcon },
+                  { id: 'clone-picker' as const, title: 'Voice Cloning', body: 'Clone a voice from a short sample', Icon: CreateVoiceIcon },
+                  { id: 'sfx' as const, title: 'Sound Effects', body: 'Describe a sound, hear it in seconds', Icon: SoundEffectsIcon },
+                  { id: 'stem' as const, title: 'Stem Splitter', body: 'Separate vocals from the music', Icon: StemSplitterIcon },
+                ].map(({ id, title, body, Icon }) => (
+                  <button key={id} type="button" onClick={() => navigateSection(id)} className="voice-tool-card">
+                    <span className="voice-tool-icon"><Icon className="h-6 w-6" /></span>
+                    <span className="min-w-0">
+                      <span className="voice-tool-title">{title}</span>
+                      <span className="voice-tool-body">{body}</span>
                     </span>
-                  </div>
-                </div>
-              </button>
-
-              {/* Featured Upgrade Banner (Matching Screenshot 1 bottom card) */}
-              <Link
-                href="/docs"
-                prefetch={false}
-                className="relative overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-[22px] border border-border bg-card p-6 hover:border-primary transition-colors"
-              >
-                <SubtleWaveLines className="hidden sm:block absolute left-0 bottom-0 w-44 h-20 opacity-60" />
-                <div className="relative z-10 space-y-1.5">
-                  <h2 className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
-                    Pictura Voice API: Major Upgrade
-                  </h2>
-                  <p className="text-xs sm:text-sm text-muted-foreground">
-                    Expressive S3 Pro streaming with audio and image synchronization
-                  </p>
-                </div>
-                <span className="relative z-10 inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-foreground px-5 text-xs font-semibold text-background hover:opacity-90 whitespace-nowrap self-start sm:self-center">
-                  <span>Connect now</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </span>
-              </Link>
-
-              {/* Carousel Hero Card (Matching Screenshot 8: Interactive slide dots + Try now) */}
-              <div className="relative overflow-hidden rounded-[24px] border border-border bg-card">
-                <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
-                  <div className="md:col-span-6 p-6 sm:p-8 flex flex-col justify-between gap-4">
-                    <div className="space-y-2.5">
-                      <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
-                        {activeSlide.title}
-                      </h2>
-                      <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                        {activeSlide.subtitle}
-                      </p>
-                    </div>
-                    <div>
-                      {'href' in activeSlide && activeSlide.href ? (
-                        <Link
-                          href={activeSlide.href}
-                          prefetch={false}
-                          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-foreground px-5 text-xs sm:text-sm font-semibold text-background hover:opacity-90"
-                        >
-                          <span>{activeSlide.cta}</span>
-                          <ChevronRight className="h-4 w-4" />
-                        </Link>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => activeSlide.target && navigateSection(activeSlide.target)}
-                          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-foreground px-5 text-xs sm:text-sm font-semibold text-background hover:opacity-90"
-                        >
-                          <span>{activeSlide.cta}</span>
-                          <ChevronRight className="h-4 w-4" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="md:col-span-6 relative min-h-[190px] sm:min-h-[220px] max-h-[240px] overflow-hidden bg-secondary">
-                    <img
-                      src={activeSlide.image}
-                      alt={activeSlide.title}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover object-center"
-                    />
-
-                    <div className="absolute inset-0 bg-foreground/20" />
-                    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
-                      {PROMO_SLIDES.map((s, idx) => (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => setCarouselIdx(idx)}
-                          aria-label={`Show highlight ${idx + 1}`}
-                          aria-pressed={carouselIdx === idx}
-                          className="flex h-11 w-11 items-center justify-center rounded-full"
-                        >
-                          <span aria-hidden="true" className={`h-1.5 rounded-full transition-all ${
-                            carouselIdx === idx ? 'w-6 bg-white' : 'w-2.5 bg-white/55'
-                          }`} />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
+                    <SubtleWaveLines className="voice-tool-lines" />
+                  </button>
+                ))}
+                <button type="button" onClick={() => navigateSection('image-video')} className="voice-tool-card voice-tool-card--wide">
+                  <span className="voice-tool-icon"><ImageVideoIcon className="h-6 w-6" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="voice-tool-title">Image &amp; Video <span className="voice-new-badge">New</span></span>
+                    <span className="voice-tool-body">Generate and sync visuals, videos and voiceovers with AI</span>
+                  </span>
+                  <span className="voice-tool-thumbs" aria-hidden="true">
+                    <img src="/images/african/lagos-runner.jpg" alt="" referrerPolicy="no-referrer" />
+                    <img src="/images/african/zainab.jpg" alt="" referrerPolicy="no-referrer" />
+                  </span>
+                </button>
               </div>
 
-              {/* Projects Card (Matching Screenshot 9) */}
-              <div className="space-y-3 pt-1">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-semibold tracking-tight text-foreground">Projects</h2>
+              {/* Highlight carousel: flat panel, clean photo crop, pager dots. */}
+              <section aria-roledescription="carousel" aria-label="Highlights" className="voice-promo">
+                <div className="voice-promo-copy" aria-live="polite">
+                  <h2 className="voice-promo-title">{activeSlide.title}</h2>
+                  <p className="voice-promo-body">{activeSlide.subtitle}</p>
+                  {'href' in activeSlide && activeSlide.href ? (
+                    <Link href={activeSlide.href} prefetch={false} className="voice-ink-pill">
+                      <span>{activeSlide.cta}</span>
+                      <ChevronRight className="h-4 w-4" />
+                    </Link>
+                  ) : (
+                    <button type="button" className="voice-ink-pill"
+                      onClick={() => 'target' in activeSlide && activeSlide.target && navigateSection(activeSlide.target)}>
+                      <span>{activeSlide.cta}</span>
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+                <div className="voice-promo-media">
+                  <img key={activeSlide.id} src={activeSlide.image} alt="" referrerPolicy="no-referrer"
+                    style={{ objectPosition: activeSlide.focus }} />
+                  <div className="voice-promo-dots">
+                    {PROMO_SLIDES.map((slide, idx) => (
+                      <button key={slide.id} type="button" onClick={() => setCarouselIdx(idx)}
+                        aria-label={`Show highlight ${idx + 1} of ${PROMO_SLIDES.length}`}
+                        aria-current={carouselIdx === idx ? 'true' : undefined}>
+                        <span aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </section>
+
+              <section className="voice-home-section">
+                <div className="voice-home-heading">
+                  <h2>Projects</h2>
                   {storyProjects.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => navigateSection('audiobooks')}
-                      className="text-xs font-medium text-primary hover:underline"
-                    >
-                      Open Story Studio
+                    <button type="button" onClick={() => navigateSection('audiobooks')} className="voice-more-link">
+                      <span>More</span>
+                      <ChevronRight className="h-4 w-4" />
                     </button>
                   )}
                 </div>
 
                 {storyProjects.length === 0 ? (
-                  <div className="rounded-[24px] border border-border bg-card px-6 py-9 text-center space-y-4">
-                    <div className="flex justify-center">
-                      <AudioLines className="h-8 w-8 text-foreground" />
+                  <div className="voice-empty-stack">
+                    <div className="voice-empty-card">
+                      <WaveMarkIcon className="voice-empty-icon" />
+                      <h3>Start your audio creation journey</h3>
+                      <p>Audiobooks combines text, voices and sound effects on a multi-speaker timeline.</p>
+                      <button type="button" onClick={() => navigateSection('audiobooks')} className="voice-ink-pill voice-ink-pill--lg">
+                        <Plus className="h-5 w-5" />
+                        <span>Create a new project</span>
+                      </button>
                     </div>
-                    <div className="space-y-1.5 max-w-sm mx-auto">
-                      <h3 className="text-lg font-semibold text-foreground">
-                        Start your audio creation journey
-                      </h3>
-                      <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                        Audiobooks combines multi-speaker African voices, pacing tags, and rich studio soundscapes.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => navigateSection('audiobooks')}
-                      className="inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-6 text-xs sm:text-sm font-semibold text-background hover:opacity-90 transition-opacity"
-                    >
-                      <Plus className="h-4 w-4" />
-                      <span>Create a new project</span>
-                    </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {storyProjects.map((proj) => (
-                      <button
-                        key={proj.id}
-                        type="button"
-                        onClick={() => navigateSection('audiobooks')}
-                        className="text-left rounded-[22px] border border-border bg-card p-5 hover:border-primary transition-colors space-y-1.5"
-                      >
-                        <p className="text-sm font-semibold text-foreground truncate">{proj.title}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {proj.chapters.length} chapters · Updated {proj.updatedAt || 'Just now'}
-                        </p>
+                      <button key={proj.id} type="button" onClick={() => navigateSection('audiobooks')} className="voice-project-card">
+                        <span className="voice-tool-title truncate">{proj.title}</span>
+                        <span className="voice-tool-body">
+                          {proj.chapters.length} {proj.chapters.length === 1 ? 'chapter' : 'chapters'} · Updated {proj.updatedAt || 'just now'}
+                        </span>
                       </button>
                     ))}
                   </div>
                 )}
-              </div>
+              </section>
 
-              {/* Generation History Summary Row (Matching Screenshot 9 Bottom) */}
-              <div className="space-y-3 pt-1">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                    Generation History
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => navigateSection('history')}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
-                  >
+              <section className="voice-home-section">
+                <div className="voice-home-heading">
+                  <h2>Generation History</h2>
+                  <button type="button" onClick={() => navigateSection('history')} className="voice-more-link">
                     <span>More</span>
-                    <ChevronRight className="h-3.5 w-3.5" />
+                    <ChevronRight className="h-4 w-4" />
                   </button>
                 </div>
-
-                <div className="space-y-2.5">
-                  {history.slice(0, 4).map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between gap-3 rounded-[22px] border border-border bg-card p-4"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleOpenPlayer(item)}
-                        className="flex items-center gap-3 min-w-0 flex-1 text-left"
-                      >
-                        {item.voiceAvatar ? (
-                          <img
-                            src={item.voiceAvatar}
-                            alt={item.voiceName}
-                            referrerPolicy="no-referrer"
-                            className="h-9 w-9 rounded-full object-cover object-top shrink-0"
-                          />
-                        ) : (
-                          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-primary shrink-0">
-                            <AudioLines className="h-4 w-4" />
+                {history.length === 0 ? (
+                  <p className="voice-home-empty">Your generations will appear here.</p>
+                ) : (
+                  <ul className="voice-history-rows">
+                    {history.slice(0, 4).map((item) => (
+                      <li key={item.id}>
+                        <button type="button" onClick={() => handleOpenPlayer(item)} className="voice-history-row"
+                          aria-label={`Play ${item.voiceName}: ${item.text}`}>
+                          <span className="voice-history-row-meta">
+                            {item.voiceAvatar ? (
+                              <img src={item.voiceAvatar} alt="" referrerPolicy="no-referrer" />
+                            ) : (
+                              <span className="voice-history-row-fallback"><AudioLines className="h-3.5 w-3.5" /></span>
+                            )}
+                            <span className="voice-history-row-name">{item.voiceName}</span>
+                            <span className="voice-history-row-time">{formatShortTimestamp(item.timestamp)}</span>
                           </span>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-semibold text-foreground truncate">
-                              {item.voiceName}
-                            </span>
-                            <span className="font-mono text-[11px] tabular-nums text-muted-foreground shrink-0">
-                              {item.createdAt}
-                            </span>
-                          </div>
-                          <p className="text-xs sm:text-sm text-muted-foreground truncate mt-0.5">
-                            {item.text}
-                          </p>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setMoreActionsItem(item)}
-                        aria-label={`More actions for ${item.voiceName}`}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
-                      >
-                        <MoreHorizontal className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </>
+                          <span className="voice-history-row-text">{item.text}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
           )}
 
           {/* VOICES DIRECTORY VIEW */}
@@ -1418,8 +1285,16 @@ export function VoiceWorkspace() {
           {/* CREATE VOICE METHOD PICKER (Screenshot 2) */}
           {section === 'clone-picker' && (
             <VoiceMethodPicker
-              onSelectInstantClone={() => setSection('clone')}
+              onSelectInstantClone={() => { setActiveCloneDraft(null); setSection('clone') }}
               onSelectVoiceLibrary={() => setSection('voices')}
+              clonedCount={voices.filter((v) => v.source === 'cloned').length}
+              libraryCount={voices.length}
+              drafts={cloneDrafts}
+              onContinueDraft={(draft) => { setActiveCloneDraft(draft); setSection('clone') }}
+              onDeleteDraft={(draft) => {
+                persistCloneDrafts((drafts) => drafts.filter((d) => d.id !== draft.id))
+                toast.success('Draft deleted')
+              }}
             />
           )}
 
@@ -1459,6 +1334,7 @@ export function VoiceWorkspace() {
               onActiveProjectTitleChange={setActiveStoryTitle}
               onGenerationSaved={(item) => setHistory((prev) => [item, ...prev])}
               onSessionExpired={() => setDeveloper(null)}
+              hubSignal={audiobooksHubSignal}
             />
           )}
 
@@ -1490,6 +1366,12 @@ export function VoiceWorkspace() {
               onOpenExpressionGuide={() => setGuideSheetOpen(true)}
               recreateSignal={recreateSignal}
               isAuthenticated={Boolean(developer)}
+              cloneDraft={activeCloneDraft}
+              onSaveCloneDraft={(draft) => persistCloneDrafts((drafts) => upsertCloneDraft(drafts, draft))}
+              onCloneDraftDone={(draftId) => {
+                persistCloneDrafts((drafts) => drafts.filter((d) => d.id !== draftId))
+                setActiveCloneDraft(null)
+              }}
               onRequireAuth={() =>
                 openAuthPopup('Log in to synthesize, clone, and transcribe studio audio')
               }

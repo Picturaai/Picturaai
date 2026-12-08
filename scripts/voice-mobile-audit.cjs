@@ -14,6 +14,13 @@ async function auditMobile(browser, base) {
       reducedMotion: 'reduce',
     })
     const page = await context.newPage()
+    // Next's development-only launcher sits over the bottom-left corner; it is never product UI.
+    const navigate = page.goto.bind(page)
+    page.goto = async (...args) => {
+      const response = await navigate(...args)
+      await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' })
+      return response
+    }
     page.setDefaultTimeout(10000)
     await page.route('**/api/**', route => {
       const url = new URL(route.request().url())
@@ -43,7 +50,9 @@ async function auditMobile(browser, base) {
           const r = el.getBoundingClientRect()
           return r.width < 43.9 || r.height < 43.9
         }).map(el => ({ name: el.getAttribute('aria-label') || el.textContent.trim().slice(0, 70) || el.getAttribute('placeholder'), w: Math.round(el.getBoundingClientRect().width), h: Math.round(el.getBoundingClientRect().height) }))
-        const truncated = [...scope.querySelectorAll('h1,h2,h3,h4,p,span')].filter(visible).filter(el => getComputedStyle(el).textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1).map(el => el.textContent.trim().slice(0,100))
+        const truncated = [...scope.querySelectorAll('h1,h2,h3,h4,p,span')].filter(visible).filter(el => getComputedStyle(el).textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1)
+          // A one-line title may shorten, as the reference does, when its full text stays available.
+          .filter(el => el.getAttribute('title') !== el.textContent.trim()).map(el => el.textContent.trim().slice(0,100))
         const dialogs = [...document.querySelectorAll('[role="dialog"]')].map(el => {
           const r = el.getBoundingClientRect()
           return { x: r.x, y: r.y, w: r.width, h: r.height }
@@ -67,7 +76,9 @@ async function auditMobile(browser, base) {
         if (await more.getAttribute('aria-expanded') !== 'true') await more.click()
       }
       const label = ['Image & Video', 'Generation History'].includes(name) ? new RegExp(`^${name}`) : name
-      await drawer.getByRole('button', { name: label, exact: true }).click()
+      // More's tools open as a flyout menu, so they are menu items rather than buttons.
+      const role = ['Sound Effects', 'Stem Splitter', 'Speech to Text'].includes(name) ? 'menuitem' : 'button'
+      await drawer.getByRole(role, { name: label, exact: true }).click()
       await drawer.waitFor({ state: 'detached' })
       await page.evaluate(() => scrollTo(0, 0))
     }
@@ -109,15 +120,18 @@ async function auditMobile(browser, base) {
     await page.getByRole('button', { name: 'Close narrator picker', exact: true }).click()
     await page.getByLabel('Chapter title', { exact: true }).fill('A long chapter title for a small screen')
     await shot('story-long-chapter-title')
-    await page.getByRole('button', { name: 'All Audiobooks', exact: true }).click()
-    await page.getByRole('button', { name: 'New job', exact: true }).click()
+    await page.getByRole('button', { name: 'Open chapters list', exact: true }).click()
+    await page.getByRole('button', { name: /All audiobooks/ }).click()
+    await page.getByRole('button', { name: 'New Project', exact: true }).click()
     await shot('story-new-job')
-    await page.getByRole('button', { name: 'All Audiobooks', exact: true }).click()
+    await page.getByRole('button', { name: 'Open chapters list', exact: true }).click()
+    await page.getByRole('button', { name: /All audiobooks/ }).click()
     await shot('audiobooks-saved')
     await nav('Text to Speech')
     await shot('tts')
-    await page.getByRole('button', { name: 'Performance tags', exact: true }).click()
+    await page.getByRole('button', { name: 'Insert a performance tag', exact: true }).click()
     await shot('tts-tags')
+    await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Open TTS settings and audio controls', exact: true }).click()
     await shot('tts-settings')
     await page.getByRole('button', { name: 'Add another voice', exact: true }).click()
@@ -128,7 +142,8 @@ async function auditMobile(browser, base) {
     await page.getByRole('button', { name: 'History', exact: true }).click()
     await shot('tts-history')
     await page.keyboard.press('Escape')
-    await page.getByRole('button', { name: 'Open expression tag guide', exact: true }).click()
+    await page.getByRole('button', { name: 'Insert a performance tag', exact: true }).click()
+    await page.getByRole('button', { name: 'How tags work' }).click()
     await shot('expression-guide')
     await page.keyboard.press('Escape')
     for (const [label, name] of [['Sound Effects','sound-effects'],['Stem Splitter','stem-splitter'],['Speech to Text','speech-to-text']]) {

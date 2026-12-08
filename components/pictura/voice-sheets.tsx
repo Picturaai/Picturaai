@@ -186,31 +186,18 @@ function PillSlider({
   onChange: (val: number) => void
 }) {
   const ratio = Math.max(0, Math.min(1, (value - min) / (max - min)))
+  const knobLeft = `calc(${ratio} * (100% - 48px) + 2px)`
+  // The label rides just after the knob; past the middle it moves into the filled side.
+  const labelStyle: React.CSSProperties = ratio <= 0.5 ? { left: `calc(${ratio} * (100% - 48px) + 58px)` } : { left: 20 }
+  const valueStyle: React.CSSProperties = ratio >= 0.82 ? { right: `calc(${1 - ratio} * (100% - 48px) + 58px)` } : { right: 20 }
   return (
-    <div className="voice-pill-slider relative h-12 w-full rounded-full bg-secondary/70 border border-border overflow-hidden select-none">
-      {/* Filled Capsule Track with Grip Handle Visual */}
-      <div
-        className="voice-pill-slider-fill pointer-events-none absolute inset-y-0 left-0 rounded-full bg-card border-r border-border flex items-center justify-end pr-2.5 transition-all duration-75"
-        style={{ width: `${ratio * 100}%` }}
-      >
-        <span className="flex items-center gap-[2px] text-muted-foreground/70" aria-hidden="true">
-          <span className="h-3 w-[1.5px] rounded-full bg-current" />
-          <span className="h-3 w-[1.5px] rounded-full bg-current" />
-          <span className="h-3 w-[1.5px] rounded-full bg-current" />
-        </span>
-      </div>
-
-      {/* Label + Numeric Readout */}
-      <div className="pointer-events-none relative z-10 flex h-full items-center justify-between px-4 text-sm">
-        <label htmlFor={id} className="font-medium text-foreground pl-1">
-          {label}
-        </label>
-        <span className="font-mono text-xs sm:text-sm font-medium tabular-nums text-foreground">
-          {valueDisplay}
-        </span>
-      </div>
-
-      {/* Interactive Native Range Overlay */}
+    <div className="voice-knob-slider">
+      <div className="voice-knob-fill" style={{ width: `calc(${ratio} * (100% - 48px) + 26px)` }} aria-hidden="true" />
+      <span className="voice-knob" style={{ left: knobLeft }} aria-hidden="true">
+        <span /><span /><span />
+      </span>
+      <label htmlFor={id} className="voice-knob-label" style={labelStyle}>{label}</label>
+      <span className="voice-knob-value" style={valueStyle}>{valueDisplay}</span>
       <input
         id={id}
         type="range"
@@ -220,11 +207,17 @@ function PillSlider({
         value={value}
         aria-valuetext={valueDisplay}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
       />
     </div>
   )
 }
+
+const MODEL_OPTIONS: Array<{ id: FishTtsModel; name: string; badge: string }> = [
+  { id: 's3-pro', name: 'Pictura Voice S3 Pro', badge: 'Creative' },
+  { id: 's2.1-pro', name: 'Pictura S2.1 Pro', badge: 'Balanced' },
+  { id: 's2-pro', name: 'Pictura S2 Pro', badge: 'Multi-speaker' },
+  { id: 's1', name: 'Pictura S1', badge: 'Classic' },
+]
 
 export function TtsSettingsSheet({
   open,
@@ -255,19 +248,15 @@ export function TtsSettingsSheet({
   if (!open) return null
 
   return (
-    <VoiceSheet open={true} onClose={onClose} title="Voice workspace settings and history" className="sm:max-w-lg max-h-[88vh] flex flex-col rounded-t-[28px] sm:rounded-[28px] bg-card text-foreground overflow-hidden">
+    <VoiceSheet open={true} onClose={onClose} title="Voice workspace settings and history" className="voice-settings-sheet sm:max-w-lg max-h-[88vh] flex flex-col bg-card text-foreground overflow-hidden">
         {/* Top Segmented Tabs + Close */}
-        <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3 border-b border-border/60">
-          <div className="flex-1 grid grid-cols-2 rounded-full bg-secondary p-1">
+        <div className="voice-settings-tabs-row">
+          <div className="voice-segmented">
             <button
               type="button"
               aria-pressed={sheetTab === 'settings'}
               onClick={() => setSheetTab('settings')}
-              className={`h-9 rounded-full text-xs sm:text-sm font-medium transition-colors ${
-                sheetTab === 'settings'
-                  ? 'bg-card text-foreground '
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
+              className={sheetTab === 'settings' ? 'is-active' : ''}
             >
               Settings
             </button>
@@ -275,11 +264,7 @@ export function TtsSettingsSheet({
               type="button"
               aria-pressed={sheetTab === 'history'}
               onClick={() => setSheetTab('history')}
-              className={`h-9 rounded-full text-xs sm:text-sm font-medium transition-colors ${
-                sheetTab === 'history'
-                  ? 'bg-card text-foreground '
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
+              className={sheetTab === 'history' ? 'is-active' : ''}
             >
               History
             </button>
@@ -288,40 +273,40 @@ export function TtsSettingsSheet({
             type="button"
             onClick={onClose}
             aria-label="Close settings"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+            className="voice-circle-button"
           >
-            <X className="h-4 w-4" />
+            <X className="h-6 w-6" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+        <div className="voice-settings-body flex-1 overflow-y-auto">
           {sheetTab === 'settings' ? (
             <>
               {/* Voice Selector Group */}
-              <div className="space-y-2">
-                <p className="text-sm font-medium text-foreground">Voice</p>
-                <div className="rounded-2xl border border-border bg-background overflow-hidden divide-y divide-border">
+              <div className="voice-settings-field">
+                <p className="voice-settings-label">Voice</p>
+                <div className="voice-settings-group">
                   <button
                     type="button"
                     onClick={() => onOpenVoicePicker('primary')}
-                    className="w-full flex items-center justify-between gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors"
+                    className="voice-settings-row"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <img
                         src={selectedVoice.avatar}
                         alt={selectedVoice.name}
                         referrerPolicy="no-referrer"
-                        className="h-7 w-7 rounded-full object-cover object-top shrink-0"
+                        className="voice-settings-avatar"
                       />
-                      <span className="text-sm font-semibold text-foreground truncate">
+                      <span className="voice-settings-voice truncate">
                         {selectedVoice.name}
                       </span>
                     </div>
-                    <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+                    <ChevronDown className="h-5 w-5 text-muted-foreground shrink-0" />
                   </button>
 
                   {secondaryVoice ? (
-                    <div className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="voice-settings-row">
                       <button
                         type="button"
                         onClick={() => onOpenVoicePicker('secondary')}
@@ -331,13 +316,13 @@ export function TtsSettingsSheet({
                           src={secondaryVoice.avatar}
                           alt={secondaryVoice.name}
                           referrerPolicy="no-referrer"
-                          className="h-7 w-7 rounded-full object-cover object-top shrink-0"
+                          className="voice-settings-avatar"
                         />
                         <div className="min-w-0">
-                          <p className="text-sm font-medium text-foreground truncate">
+                          <p className="voice-settings-voice truncate">
                             {secondaryVoice.name}
                           </p>
-                          <p className="text-[11px] text-muted-foreground">Co-speaker</p>
+                          <p className="text-[14px] text-muted-foreground">Co-speaker</p>
                         </div>
                       </button>
                       <button
@@ -353,10 +338,10 @@ export function TtsSettingsSheet({
                     <button
                       type="button"
                       onClick={() => onOpenVoicePicker('secondary')}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-sm text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"
+                      className="voice-settings-row voice-settings-row--add"
                     >
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full border border-border">
-                        <Plus className="h-3.5 w-3.5" />
+                      <span className="voice-settings-add-icon">
+                        <Plus className="h-4 w-4" />
                       </span>
                       <span>Add another voice</span>
                     </button>
@@ -364,41 +349,38 @@ export function TtsSettingsSheet({
                 </div>
               </div>
 
-              {/* Model Selector */}
-              <div className="space-y-2">
-                <label htmlFor="sheet-model-select" className="block text-sm font-medium text-foreground">
-                  Model
-                </label>
-                <div className="relative">
+              {/* Model: native select under a visual row so the "Creative" badge sits inside it. */}
+              <div className="voice-settings-field">
+                <label htmlFor="sheet-model-select" className="voice-settings-label">Model</label>
+                <div className="voice-model-select">
+                  <span className="voice-model-select-value" aria-hidden="true">
+                    <span className="truncate">{(MODEL_OPTIONS.find((m) => m.id === model) ?? MODEL_OPTIONS[0]).name}</span>
+                    <span className="voice-model-badge">{(MODEL_OPTIONS.find((m) => m.id === model) ?? MODEL_OPTIONS[0]).badge}</span>
+                  </span>
+                  <ChevronDown className="voice-select-chevron" aria-hidden="true" />
                   <select
                     id="sheet-model-select"
                     value={model}
                     onChange={(e) => onChangeModel(e.target.value as FishTtsModel)}
-                    className="w-full h-12 appearance-none rounded-full border border-border bg-background pl-4 pr-10 text-sm font-medium text-foreground focus:outline-none focus:border-primary cursor-pointer"
                   >
-                    <option value="s3-pro">Pictura Voice S3 Pro — Creative</option>
-                    <option value="s2.1-pro">Pictura S2.1 Pro — Balanced</option>
-                    <option value="s2-pro">Pictura S2 Pro — Multi-Speaker</option>
-                    <option value="s1">Pictura S1 — Classic</option>
+                    {MODEL_OPTIONS.map((option) => (
+                      <option key={option.id} value={option.id}>{option.name} — {option.badge}</option>
+                    ))}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 </div>
               </div>
 
               {/* Output Format */}
-              <div className="space-y-2">
-                <p className="text-sm font-medium text-foreground">Format</p>
-                <div className="grid grid-cols-3 gap-2">
+              <div className="voice-settings-field">
+                <p className="voice-settings-label">Format</p>
+                <div className="voice-format-row">
                   {(['mp3', 'wav', 'opus'] as const).map((fmt) => (
                     <button
                       key={fmt}
                       type="button"
                       onClick={() => onChangeFormat(fmt)}
-                      className={`h-10 rounded-full border text-xs font-semibold uppercase tracking-wide transition-colors ${
-                        format === fmt
-                          ? 'border-foreground bg-foreground text-background'
-                          : 'border-border bg-background text-foreground hover:bg-secondary'
-                      }`}
+                      aria-pressed={format === fmt}
+                      className={format === fmt ? 'is-active' : ''}
                     >
                       {fmt}
                     </button>
@@ -407,8 +389,8 @@ export function TtsSettingsSheet({
               </div>
 
               {/* Audio Controls — Tactile Pill Sliders matching Reference Screenshot 4 */}
-              <div className="space-y-3">
-                <p className="text-sm font-medium text-foreground">Audio Controls</p>
+              <div className="voice-settings-field">
+                <p className="voice-settings-label voice-settings-label--muted">Audio Controls</p>
                 <PillSlider
                   id="sheet-volume-slider"
                   label="Volume"

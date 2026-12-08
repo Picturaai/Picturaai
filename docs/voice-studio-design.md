@@ -137,3 +137,38 @@ intercepted with an explicit 503 response except the synthetic auth/model
 responses. Player error-state captures are not proof of provider audio.
 `tests/lib/voice-studio-flat.test.ts` guards effect-free source, including
 Tailwind ring utilities (which also emit box-shadow).
+
+### Reference match v3: type, chips and screens (2026-12-08)
+- **Type scale** (studio surfaces and sheets): 17px reading text at 1.6–1.75
+  leading, 18px story blocks, 15px captions, 20px section headings, 22px titles
+  and empty states. Remaining Tailwind `text-xs/sm` inside studio surfaces map
+  to 14/15px; nothing visible is set below 13px.
+- **Performance tags as chips**: `components/pictura/voice-tag-editor.tsx`.
+  `TagEditor` is a contentEditable script editor holding only text nodes and
+  chip spans; every edit is read back as `textContent`, so the value sent to the
+  speech API is exactly the typed string. Enter inserts `\n`, paste is plain
+  text, the max length is enforced, and `insertTag` puts a tag at the caret.
+  `TagChipText` renders read-only chips. Generation History keeps raw tag text,
+  as the reference does. The app-wide `SecurityGuard` now allows selection and
+  copy inside editable content (it previously allowed only inputs/textareas).
+- **Text to Speech**: drag dots, voice avatar with a copper ring, name, chevron,
+  settings circle; bottom row is + (tag sheet), counter, Auto Tag circle and a
+  copper Generate pill. Language stays as a desktop-only pill.
+- **Story editor**: list | chapter title | settings, link, download. Unboxed
+  blocks with a round speaker avatar at the start of each speaker run; text is
+  edited in place with chips. "All audiobooks" lives in the chapter list and the
+  rail's Audiobooks entry returns to the hub; the chapter preview play button was
+  removed (Generate plays the take; the playback bar has stop).
+- **Home**: tool cards (2×2 on phones), a highlight carousel with pager dots on
+  a clean photo crop (no fade), Projects empty state on a stacked card, and
+  unboxed Generation History rows.
+- **Generation History**: pill selects sized to their label, date header with
+  count, tall cards whose bottom is a flat copper tint band (the reference's
+  wash is a gradient) with a dotted copper line; title and source under the card.
+- **Create Voice**: method cards with chips, a ring showing how many library
+  voices are the user's clones, and **Voice Clone Drafts**: leaving the instant
+  clone form with a name or description saves a draft on this device
+  (`pictura_voice_clone_drafts`), with Continue and delete. No professional
+  clone tier is shown, because Pictura does not offer one.
+- **Route loading**: `VoiceRouteLoader`, a centred copper sound mark that
+  breathes, used by `app/voice*/loading.tsx` and the session check.

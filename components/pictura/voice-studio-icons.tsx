@@ -202,6 +202,18 @@ export const EmotionIcon = icon('emotion', <>
   <Spark x={18.25} y={18} r={2.75} />
 </>)
 
+/** Six-dot drag handle: reorder a voice track. */
+export const DragDotsIcon = icon('drag-dots', <>
+  {[8.5, 12, 15.5].flatMap((y) => [9.5, 14.5].map((x) => (
+    <circle key={`${x}-${y}`} cx={x} cy={y} r="1.35" fill="currentColor" stroke="none" />
+  )))}
+</>)
+
+/** Centred sound wave: empty audio states. */
+export const WaveMarkIcon = icon('wave-mark', <>
+  <path d="M4 10.5v3M7 8v8M10 5.5v13M13 8.5v7M16 6.5v11M19 10v4" />
+</>)
+
 export const PauseCircleIcon = icon('pause-circle', <>
   <circle cx="12" cy="12" r="8.25" />
   <path d="M10 9.25v5.5M14 9.25v5.5" />
