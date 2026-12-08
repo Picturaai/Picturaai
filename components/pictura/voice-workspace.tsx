@@ -36,6 +36,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { PicturaLogo } from './pictura-logo'
+import { Navbar } from './navbar'
 import {
   CURATED_VOICE_PERSONAS,
   VOICE_LANGUAGES,
@@ -793,41 +794,14 @@ export function VoiceWorkspace() {
   if (!developer) {
     return (
       <div className="min-h-screen bg-background text-foreground flex flex-col">
-        <header className="h-16 border-b border-border bg-background/95 backdrop-blur-sm px-4 sm:px-6 flex items-center justify-between">
-          <Link href="/" prefetch={false} className="flex items-center gap-2">
-            <PicturaLogo size="sm" />
-          </Link>
-          <div className="flex items-center gap-2">
-            <Link
-              href="/developers/signup"
-              prefetch={false}
-              className="inline-flex h-9 items-center rounded-full border border-border bg-card px-4 text-xs sm:text-sm font-medium text-foreground hover:bg-secondary transition-colors"
-            >
-              Sign up
-            </Link>
-            <button
-              type="button"
-              onClick={() => openAuthPopup('Sign in to access Pictura Voice, Audiobooks, and Image & Video Studio')}
-              className="inline-flex h-9 items-center rounded-full bg-foreground px-4 text-xs sm:text-sm font-semibold text-background hover:opacity-90 transition-opacity"
-            >
-              Log in
-            </button>
-          </div>
-        </header>
+        <Navbar />
 
-        <main className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+        <main className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 pt-24 pb-10 sm:pt-28 sm:pb-14">
           <AuthGatePanel
             onAuthenticated={(dev) => setDeveloper(dev)}
             subtitle="Sign in to unlock Pictura Voice S3 Pro, African Audiobooks, Story Studio, Image & Video, and Billing"
           />
         </main>
-
-        <AuthModal
-          open={authModalOpen}
-          onClose={() => setAuthModalOpen(false)}
-          onAuthenticated={(dev) => setDeveloper(dev)}
-          subtitle={authModalSubtitle}
-        />
       </div>
     )
   }
@@ -875,6 +849,11 @@ export function VoiceWorkspace() {
             >
               <PanelLeft className="h-4 w-4" />
             </button>
+            {!sidebarOpen && (
+              <Link href="/" prefetch={false} className="hidden lg:inline-flex items-center pr-1" aria-label="Pictura home">
+                <PicturaLogo size="sm" />
+              </Link>
+            )}
             <h1 className="text-base sm:text-lg font-semibold tracking-tight text-foreground truncate">
               {pageTitleMap[section]}
             </h1>

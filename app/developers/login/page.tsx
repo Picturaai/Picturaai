@@ -131,6 +131,18 @@ export default function DeveloperLoginPage() {
   const currentLangOption = AUTH_LANGUAGES.find((l) => l.code === lang) || AUTH_LANGUAGES[0]
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      const unavailable = params.get('oauth_unavailable')
+      if (unavailable) {
+        const label =
+          unavailable === 'google' ? 'Google' : unavailable === 'github' ? 'GitHub' : 'Apple'
+        toast.info(`${label} sign-in isn't enabled on this server yet — please sign in with Email.`)
+        params.delete('oauth_unavailable')
+        const clean = params.toString()
+        window.history.replaceState({}, '', `${window.location.pathname}${clean ? `?${clean}` : ''}`)
+      }
+    }
     const handleClickOutside = (e: MouseEvent) => {
       if (langMenuRef.current && !langMenuRef.current.contains(e.target as Node)) {
         setLangMenuOpen(false)
@@ -411,10 +423,10 @@ export default function DeveloperLoginPage() {
           {/* Pill Social Sign-In Buttons — Exact Match to Signup */}
           <div className="grid grid-cols-3 gap-2.5">
             <a
-              href="/api/developers/auth/google?action=login"
-              className="h-11 rounded-full border border-border bg-card text-foreground text-sm font-medium hover:bg-secondary transition-colors flex items-center justify-center gap-2"
+              href="/api/developers/auth/google?action=login&redirect=/developers/login"
+              className="h-11 px-3 rounded-full border border-border bg-card text-foreground text-sm font-medium hover:bg-secondary transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
             >
-              <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+              <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                   fill="#4285F4"
@@ -436,18 +448,18 @@ export default function DeveloperLoginPage() {
             </a>
 
             <a
-              href="/api/developers/auth/github?action=login"
-              className="h-11 rounded-full border border-border bg-card text-foreground text-sm font-medium hover:bg-secondary transition-colors flex items-center justify-center gap-2"
+              href="/api/developers/auth/github?action=login&redirect=/developers/login"
+              className="h-11 px-3 rounded-full border border-border bg-card text-foreground text-sm font-medium hover:bg-secondary transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
             >
-              <GitHubIcon className="h-4 w-4" />
+              <GitHubIcon className="h-4 w-4 shrink-0" />
               <span className="text-xs font-medium">GitHub</span>
             </a>
 
             <a
-              href="/api/developers/auth/apple?action=login"
-              className="h-11 rounded-full border border-border bg-card text-foreground text-sm font-medium hover:bg-secondary transition-colors flex items-center justify-center gap-2"
+              href="/api/developers/auth/apple?action=login&redirect=/developers/login"
+              className="h-11 px-3 rounded-full border border-border bg-card text-foreground text-sm font-medium hover:bg-secondary transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
             >
-              <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+              <svg className="h-4 w-4 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
               </svg>
               <span className="text-xs font-medium">Apple</span>

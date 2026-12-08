@@ -7,15 +7,26 @@ const APPLE_REDIRECT_URI = process.env.APPLE_REDIRECT_URI || `${process.env.NEXT
 export function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const action = searchParams.get('action') || 'login'
+  const returnTo = searchParams.get('redirect') || ''
 
   if (!APPLE_CLIENT_ID) {
+    const accept = request.headers.get('accept') || ''
+    if (accept.includes('text/html')) {
+      const safePath =
+        returnTo.startsWith('/') && !returnTo.startsWith('//') && !returnTo.includes('://')
+          ? returnTo
+          : '/developers/login'
+      const fallbackUrl = new URL(safePath, request.url)
+      fallbackUrl.searchParams.set('oauth_unavailable', 'apple')
+      return NextResponse.redirect(fallbackUrl)
+    }
     return NextResponse.json(
       { error: 'Apple OAuth is not configured. Please set APPLE_CLIENT_ID environment variable.' },
       { status: 500 }
     )
   }
 
-  const state = Buffer.from(JSON.stringify({ action, nonce: crypto.randomUUID() })).toString('base64url')
+  const state = Buffer.from(JSON.stringify({ action, returnTo, nonce: crypto.randomUUID() })).toString('base64url')
 
   const appleAuthUrl = new URL('https://appleid.apple.com/auth/authorize')
   appleAuthUrl.searchParams.set('client_id', APPLE_CLIENT_ID)

@@ -7,15 +7,26 @@ const REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI || `${process.env.NEXT_PUBL
 export function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const action = searchParams.get('action') || 'login'
+  const returnTo = searchParams.get('redirect') || ''
 
   if (!GOOGLE_CLIENT_ID) {
+    const accept = request.headers.get('accept') || ''
+    if (accept.includes('text/html')) {
+      const safePath =
+        returnTo.startsWith('/') && !returnTo.startsWith('//') && !returnTo.includes('://')
+          ? returnTo
+          : '/developers/login'
+      const fallbackUrl = new URL(safePath, request.url)
+      fallbackUrl.searchParams.set('oauth_unavailable', 'google')
+      return NextResponse.redirect(fallbackUrl)
+    }
     return NextResponse.json(
       { error: 'Google OAuth is not configured. Please set GOOGLE_CLIENT_ID environment variable.' },
       { status: 500 }
     )
   }
 
-  const state = Buffer.from(JSON.stringify({ action, nonce: crypto.randomUUID() })).toString('base64url')
+  const state = Buffer.from(JSON.stringify({ action, returnTo, nonce: crypto.randomUUID() })).toString('base64url')
 
   const googleAuthUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth')
   googleAuthUrl.searchParams.set('client_id', GOOGLE_CLIENT_ID)
