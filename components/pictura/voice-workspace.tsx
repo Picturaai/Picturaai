@@ -1442,7 +1442,7 @@ export function VoiceWorkspace() {
           )}
 
           {/* IMAGE & VIDEO WORKSPACE (Screenshot 2) */}
-          {section === 'image-video' && <VoiceImageVideoStudio />}
+          {section === 'image-video' && <VoiceImageVideoStudio audioHistory={history} />}
 
           {/* WORKBENCH VIEWS (TTS, INSTANT CLONE, STT) */}
           {(section === 'tts' || section === 'clone' || section === 'stt') && (
