@@ -652,13 +652,13 @@ export function SmartCaptcha({
         showCompactLayout ? 'w-[164px]' : 'w-[304px]'
       }`}
     >
-      <div className="overflow-hidden rounded-[4px] border border-border bg-card shadow-xs">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
         {/* Exact Google reCAPTCHA v2 Checkbox Dimensions: 304x78px (normal) / 164x144px (compact) */}
         <div
           className={
             showCompactLayout
               ? 'flex h-[142px] flex-col items-center justify-between px-3 py-3.5 text-center'
-              : 'flex h-[76px] items-center justify-between gap-2 px-3'
+              : 'flex h-[76px] items-center justify-between gap-2 px-3.5'
           }
         >
           {/* Left / Top: 28x28 Checkbox & Verification Status */}
@@ -672,11 +672,11 @@ export function SmartCaptcha({
                 type="button"
                 onClick={startChallenge}
                 aria-label="Verify you are human"
-                className={`group flex items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-[3px] ${
+                className={`group flex items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-lg ${
                   showCompactLayout ? 'justify-center' : 'flex-1'
                 }`}
               >
-                <span className="flex h-[28px] w-[28px] flex-shrink-0 items-center justify-center rounded-[2px] border-2 border-border bg-background transition-colors group-hover:border-primary" />
+                <span className="flex h-[28px] w-[28px] flex-shrink-0 items-center justify-center rounded-lg border-2 border-border bg-background transition-colors group-hover:border-primary" />
                 <div className="min-w-0">
                   <span className="block text-[14px] font-normal text-foreground leading-[17px]">
                     I am human
@@ -703,7 +703,7 @@ export function SmartCaptcha({
 
             {(status === 'challenge' || status === 'showAnswer') && (
               <div className="flex items-center gap-3">
-                <span className="flex h-[28px] w-[28px] flex-shrink-0 items-center justify-center rounded-[2px] border-2 border-primary bg-primary/10">
+                <span className="flex h-[28px] w-[28px] flex-shrink-0 items-center justify-center rounded-lg border-2 border-primary bg-primary/10">
                   <span className="h-2.5 w-2.5 rounded-full bg-primary" />
                 </span>
                 <span className="text-[14px] font-normal text-foreground leading-[17px]">
@@ -714,7 +714,7 @@ export function SmartCaptcha({
 
             {status === 'verified' && (
               <div className="flex items-center gap-3 min-w-0">
-                <span className="flex h-[28px] w-[28px] flex-shrink-0 items-center justify-center rounded-[2px] bg-primary text-primary-foreground">
+                <span className="flex h-[28px] w-[28px] flex-shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                   <Check className="h-4 w-4" strokeWidth={3} />
                 </span>
                 <span className="text-[14px] font-normal text-foreground truncate leading-[17px]">

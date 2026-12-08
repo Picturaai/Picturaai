@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useRef, useEffect, useCallback } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import {
   Play,
   Pause,
@@ -10,7 +10,6 @@ import {
   Download,
   Copy,
   Check,
-  Volume2,
   Loader2,
   AudioLines,
   FileAudio,
@@ -18,11 +17,13 @@ import {
   Info,
   ChevronDown,
   Languages,
+  Plus,
+  Sparkles,
+  GripVertical,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   VOICE_LANGUAGES,
-  EMOTION_TAGS,
   VOICE_CLONING_SCRIPT,
   type VoicePersona,
   type FishTtsModel,
@@ -30,21 +31,18 @@ import {
   insertEmotionTag,
   formatDuration,
 } from '@/lib/fish-audio'
+import {
+  EXPRESSIVE_TAG_PRESETS,
+  autoEnhanceScript,
+  parseExpressiveTokens,
+  formatShortTimestamp,
+  type StudioGenerationItem,
+} from '@/lib/voice-studio-utils'
 import { DottedWaveform } from './voice-waveform-svg'
 
 export type VoiceWorkbenchTab = 'tts' | 'clone' | 'stt'
 
-export interface GeneratedAudioItem {
-  id: string
-  text: string
-  voiceName: string
-  voiceAvatar: string
-  model: string
-  format: FishAudioFormat
-  audioUrl?: string
-  provider: 'fish-audio' | 'browser-preview'
-  createdAt: string
-}
+export type GeneratedAudioItem = StudioGenerationItem
 
 export interface TranscriptSegment {
   text: string
@@ -55,13 +53,22 @@ export interface TranscriptSegment {
 interface VoiceWorkbenchProps {
   voices: VoicePersona[]
   selectedVoiceId: string
+  secondaryVoiceId?: string | null
   onSelectVoice: (voiceId: string) => void
   onVoiceCloned: (newVoice: VoicePersona) => void
-  onAudioGenerated?: (item: GeneratedAudioItem) => void
+  onAudioGenerated?: (item: StudioGenerationItem) => void
   activeTab?: VoiceWorkbenchTab
   onTabChange?: (tab: VoiceWorkbenchTab) => void
   fishConfigured?: boolean | null
   initialText?: string
+  model?: FishTtsModel
+  format?: FishAudioFormat
+  speed?: number
+  volume?: number
+  onOpenSettings?: (tab?: 'settings' | 'history') => void
+  onOpenVoicePicker?: () => void
+  onOpenExpressionGuide?: () => void
+  recreateSignal?: { id: string; text: string; voiceId?: string } | null
   isAuthenticated?: boolean
   onRequireAuth?: () => void
 }
@@ -69,13 +76,21 @@ interface VoiceWorkbenchProps {
 export function VoiceWorkbench({
   voices,
   selectedVoiceId,
+  secondaryVoiceId = null,
   onSelectVoice,
   onVoiceCloned,
   onAudioGenerated,
   activeTab: controlledTab,
   onTabChange,
-  fishConfigured = null,
   initialText,
+  model = 's3-pro',
+  format = 'mp3',
+  speed = 1.0,
+  volume = 0,
+  onOpenSettings,
+  onOpenVoicePicker,
+  onOpenExpressionGuide,
+  recreateSignal = null,
   isAuthenticated = false,
   onRequireAuth,
 }: VoiceWorkbenchProps) {
@@ -87,14 +102,14 @@ export function VoiceWorkbench({
   }
 
   const selectedVoice = voices.find((v) => v.id === selectedVoiceId) || voices[0]
+  const secondaryVoice = secondaryVoiceId ? voices.find((v) => v.id === secondaryVoiceId) || null : null
 
-  // TTS state
+  // TTS state — expressive script matching reference card
   const [language, setLanguage] = useState<string>('en')
-  const [text, setText] = useState<string>(VOICE_LANGUAGES[0].sampleText)
-  const [model, setModel] = useState<FishTtsModel>('s3-pro')
-  const [format, setFormat] = useState<FishAudioFormat>('mp3')
-  const [speed, setSpeed] = useState<number>(1.0)
-  const [showControls, setShowControls] = useState(false)
+  const [text, setText] = useState<string>(
+    "[soft] [breathy] I knew you'd come back. [pause] [whisper] I always know. [long pause] [sad] You think you left quietly— [emphasis] you didn't."
+  )
+  const [showTagBar, setShowTagBar] = useState(true)
   const [generating, setGenerating] = useState(false)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -127,42 +142,17 @@ export function VoiceWorkbench({
   const [copiedTranscript, setCopiedTranscript] = useState(false)
   const [isRecordingStt, setIsRecordingStt] = useState(false)
 
-  // Sync prefilled text from workspace quick prompt
   useEffect(() => {
     if (initialText && initialText.trim()) {
       setText(initialText)
     }
   }, [initialText])
 
-  // Cleanup object URLs & timers
   useEffect(() => {
     return () => {
-      if (audioUrl) URL.revokeObjectURL(audioUrl)
       if (recordingTimerRef.current) clearInterval(recordingTimerRef.current)
     }
-  }, [audioUrl])
-
-  const handleLanguageChange = (nextCode: string) => {
-    setLanguage(nextCode)
-    const found = VOICE_LANGUAGES.find((l) => l.code === nextCode)
-    if (found) {
-      setText(found.sampleText)
-    }
-  }
-
-  const handleInsertTag = (token: string) => {
-    const el = textareaRef.current
-    const cursorPos = el ? el.selectionStart : undefined
-    const next = insertEmotionTag(text, token, cursorPos)
-    setText(next)
-    requestAnimationFrame(() => {
-      if (el) {
-        el.focus()
-        const pos = typeof cursorPos === 'number' ? cursorPos + token.length + 2 : next.length
-        el.setSelectionRange(pos, pos)
-      }
-    })
-  }
+  }, [])
 
   const getSessionHeaders = (): Record<string, string> => {
     if (typeof window === 'undefined') return {}
@@ -170,9 +160,10 @@ export function VoiceWorkbench({
     return token ? { Authorization: `Bearer ${token}` } : {}
   }
 
-  const handleGenerateSpeech = async () => {
-    const trimmed = text.trim()
-    if (!trimmed) {
+  const runSpeechGeneration = async (overrideText?: string, overrideVoice?: VoicePersona) => {
+    const scriptText = (overrideText ?? text).trim()
+    const targetVoice = overrideVoice || selectedVoice
+    if (!scriptText) {
       toast.error('Please enter some text first.')
       return
     }
@@ -194,11 +185,12 @@ export function VoiceWorkbench({
           ...getSessionHeaders(),
         },
         body: JSON.stringify({
-          text: trimmed,
-          referenceId: selectedVoice?.referenceId,
+          text: scriptText,
+          referenceId: targetVoice?.referenceId,
           model,
           format,
           speed,
+          volume,
         }),
       })
 
@@ -214,20 +206,25 @@ export function VoiceWorkbench({
         setAudioUrl(nextUrl)
 
         const usedModel = res.headers.get('X-Voice-Model') || model
+        const now = Date.now()
 
         onAudioGenerated?.({
-          id: `clip-${Date.now()}`,
-          text: trimmed,
-          voiceName: selectedVoice?.name || 'Pictura Voice',
-          voiceAvatar: selectedVoice?.avatar || '',
+          id: `clip-${now}`,
+          type: 'tts',
+          source: 'studio',
+          text: scriptText,
+          voiceId: targetVoice?.id,
+          voiceName: targetVoice?.name || 'Pictura Voice',
+          voiceAvatar: targetVoice?.avatar || '',
           model: usedModel,
           format,
           audioUrl: nextUrl,
-          provider: 'fish-audio',
-          createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          provider: 'pictura-voice',
+          createdAt: formatShortTimestamp(now),
+          timestamp: now,
         })
 
-        toast.success(`Studio audio ready (${selectedVoice?.name || 'Pictura Voice'})`)
+        toast.success(`Studio audio ready (${targetVoice?.name || 'Pictura Voice'})`)
         setTimeout(() => {
           audioRef.current?.play().catch(() => {})
         }, 60)
@@ -248,17 +245,54 @@ export function VoiceWorkbench({
     }
   }
 
+  // Trigger recreation when user selects Recreate from More Actions
+  useEffect(() => {
+    if (!recreateSignal) return
+    setText(recreateSignal.text)
+    const v = recreateSignal.voiceId
+      ? voices.find((x) => x.id === recreateSignal.voiceId)
+      : undefined
+    void runSpeechGeneration(recreateSignal.text, v)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recreateSignal?.id])
+
+  const handleLanguageChange = (nextCode: string) => {
+    setLanguage(nextCode)
+    const found = VOICE_LANGUAGES.find((l) => l.code === nextCode)
+    if (found) setText(found.sampleText)
+  }
+
+  const handleInsertTag = (token: string) => {
+    const el = textareaRef.current
+    const cursorPos = el ? el.selectionStart : undefined
+    const next = insertEmotionTag(text, token, cursorPos)
+    setText(next)
+    requestAnimationFrame(() => {
+      if (el) {
+        el.focus()
+        const pos = typeof cursorPos === 'number' ? cursorPos + token.length + 2 : next.length
+        el.setSelectionRange(pos, pos)
+      }
+    })
+  }
+
+  const handleAutoEnhance = () => {
+    const enhanced = autoEnhanceScript(text)
+    if (enhanced === text.trim()) {
+      toast.info('Your script already includes performance tags')
+      return
+    }
+    setText(enhanced)
+    toast.success('Performance tags added to your script')
+  }
+
   const toggleAudioPlayback = () => {
     if (audioUrl && audioRef.current) {
-      if (isPlaying) {
-        audioRef.current.pause()
-      } else {
-        audioRef.current.play().catch(() => {})
-      }
+      if (isPlaying) audioRef.current.pause()
+      else audioRef.current.play().catch(() => {})
     }
   }
 
-  // Microphone recording helper for Cloning & STT
   const startRecording = async (target: 'clone' | 'stt') => {
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       toast.error('Microphone recording is not supported in this browser. Upload an audio file instead.')
@@ -376,9 +410,7 @@ export function VoiceWorkbench({
       }
 
       if (data?.code === 'VOICE_ENGINE_NOT_CONFIGURED' || data?.code === 'FISH_AUDIO_NOT_CONFIGURED') {
-        setCloneNotice(
-          'Connect your server voice API key to create persistent private voice clones.'
-        )
+        setCloneNotice('Connect your server voice API key to create persistent private voice clones.')
         toast.info('Server voice API key required for instant cloning')
         return
       }
@@ -434,9 +466,7 @@ export function VoiceWorkbench({
       }
 
       if (data?.code === 'VOICE_ENGINE_NOT_CONFIGURED' || data?.code === 'FISH_AUDIO_NOT_CONFIGURED') {
-        setSttNotice(
-          'Connect your server voice API key to run Pictura Transcribe 2 Pro speech-to-text.'
-        )
+        setSttNotice('Connect your server voice API key to run Pictura Transcribe 2 Pro speech-to-text.')
         toast.info('Server voice API key required for transcription')
         return
       }
@@ -459,270 +489,198 @@ export function VoiceWorkbench({
     setTimeout(() => setCopiedTranscript(false), 1800)
   }
 
+  const tokenizedPreview = parseExpressiveTokens(text)
+
   return (
-    <div className="w-full rounded-2xl border border-border bg-card overflow-hidden">
-      {/* Top Tab Bar — Clean Segmented Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 border-b border-border bg-secondary/40 px-3.5 py-3 sm:px-6">
-        <div
-          role="tablist"
-          aria-label="Voice tools"
-          className="grid grid-cols-3 sm:inline-flex items-center gap-1 rounded-full border border-border bg-background p-1 w-full sm:w-auto"
-        >
-          {(
-            [
-              { id: 'tts', label: 'Text to Speech' },
-              { id: 'clone', label: 'Voice Cloning' },
-              { id: 'stt', label: 'Speech to Text' },
-            ] as const
-          ).map((item) => {
-            const active = tab === item.id
-            return (
-              <button
-                key={item.id}
-                role="tab"
-                type="button"
-                aria-selected={active}
-                onClick={() => setTab(item.id)}
-                className={`min-w-0 truncate rounded-full px-2 sm:px-4 py-1.5 text-[11px] sm:text-sm font-medium transition-colors ${
-                  active
-                    ? 'bg-foreground text-background'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {item.label}
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="hidden sm:flex items-center gap-3 text-xs text-muted-foreground shrink-0">
-          <span>Pictura Voice S3 Pro</span>
-        </div>
-      </div>
-
-      {/* TAB 1: TEXT TO SPEECH */}
+    <div className="space-y-4">
+      {/* TEXT TO SPEECH STUDIO — Matches Reference Screenshot 7 cleanly in Pictura palette */}
       {tab === 'tts' && (
-        <div className="p-4 sm:p-6 md:p-7 space-y-5">
-          {/* Controls Row */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 min-w-0">
-              {/* Language Selector */}
-              <div className="relative flex items-center w-full sm:w-auto">
-                <Languages className="pointer-events-none absolute left-3.5 h-4 w-4 text-muted-foreground shrink-0" />
-                <label className="sr-only" htmlFor="tts-language-select">
-                  Language
-                </label>
-                <select
-                  id="tts-language-select"
-                  value={language}
-                  onChange={(e) => handleLanguageChange(e.target.value)}
-                  className="w-full sm:w-auto h-10 appearance-none rounded-full border border-border bg-background pl-10 pr-9 text-sm font-medium text-foreground focus:outline-none focus:border-primary cursor-pointer"
-                >
-                  {VOICE_LANGUAGES.map((lang) => (
-                    <option key={lang.code} value={lang.code}>
-                      {lang.label === lang.nativeName
-                        ? lang.label
-                        : `${lang.label} (${lang.nativeName})`}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              </div>
-
-              {/* Voice Selector */}
-              <div className="relative flex items-center gap-2 rounded-full border border-border bg-background pl-1.5 pr-8 h-10 w-full sm:w-auto sm:max-w-[340px] min-w-0">
+        <div className="rounded-[28px] border border-border bg-card overflow-hidden flex flex-col">
+          {/* Card Header Bar: Grip + Avatar Ring + Voice Picker + Sliders Settings */}
+          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 pt-5 pb-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <GripVertical className="h-4 w-4 text-muted-foreground/60 shrink-0" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => (onOpenVoicePicker ? onOpenVoicePicker() : onOpenSettings?.('settings'))}
+                className="flex items-center gap-2.5 min-w-0 rounded-full pr-2 py-1 hover:bg-secondary/60 transition-colors"
+              >
                 {selectedVoice?.avatar && (
                   <img
                     src={selectedVoice.avatar}
                     alt={selectedVoice.name}
                     referrerPolicy="no-referrer"
-                    className="h-7 w-7 rounded-full object-cover object-top shrink-0"
+                    className="h-8 w-8 rounded-full object-cover object-top ring-2 ring-primary ring-offset-2 ring-offset-card shrink-0"
                   />
                 )}
-                <label className="sr-only" htmlFor="tts-voice-select">
-                  Voice persona
-                </label>
+                <span className="text-sm font-semibold text-foreground truncate">
+                  {selectedVoice?.name}
+                </span>
+                <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+              </button>
+
+              {secondaryVoice && (
+                <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                  + {secondaryVoice.name}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="hidden sm:block relative">
                 <select
-                  id="tts-voice-select"
-                  value={selectedVoice?.id || ''}
-                  onChange={(e) => onSelectVoice(e.target.value)}
-                  className="w-full min-w-0 truncate appearance-none bg-transparent text-sm font-medium text-foreground focus:outline-none pr-1 cursor-pointer"
+                  aria-label="Language"
+                  value={language}
+                  onChange={(e) => handleLanguageChange(e.target.value)}
+                  className="h-9 appearance-none rounded-full border border-border bg-background pl-3.5 pr-8 text-xs font-medium text-foreground cursor-pointer focus:outline-none focus:border-primary"
                 >
-                  {voices.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name} — {v.role}
+                  {VOICE_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.label}
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               </div>
-            </div>
 
-            <button
-              type="button"
-              onClick={() => setShowControls((prev) => !prev)}
-              aria-expanded={showControls}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full border border-border bg-background px-4 h-10 text-xs font-medium text-foreground hover:bg-secondary/60 transition-colors whitespace-nowrap shrink-0"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
-              Model &amp; Speed
-            </button>
+              <button
+                type="button"
+                onClick={() => onOpenSettings?.('settings')}
+                aria-label="Open TTS settings and audio controls"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-foreground hover:bg-secondary transition-colors"
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
-          {/* Expandable Model / Speed / Format Bar */}
-          {showControls && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-xl border border-border bg-secondary/30 p-4">
-              <div>
-                <label htmlFor="tts-model-select" className="block text-xs font-medium text-muted-foreground mb-1.5">
-                  Voice Model
-                </label>
-                <select
-                  id="tts-model-select"
-                  value={model}
-                  onChange={(e) => setModel(e.target.value as FishTtsModel)}
-                  className="w-full h-9 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-                >
-                  <option value="s3-pro">S3 Pro (Flagship Expressive)</option>
-                  <option value="s2.1-pro">S2.1 Pro (Balanced)</option>
-                  <option value="s2-pro">S2 Pro (Multi-Speaker)</option>
-                  <option value="s1">S1 (Classic)</option>
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="tts-format-select" className="block text-xs font-medium text-muted-foreground mb-1.5">
-                  Audio Format
-                </label>
-                <select
-                  id="tts-format-select"
-                  value={format}
-                  onChange={(e) => setFormat(e.target.value as FishAudioFormat)}
-                  className="w-full h-9 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-                >
-                  <option value="mp3">MP3 (Compressed)</option>
-                  <option value="wav">WAV (Studio Lossless)</option>
-                  <option value="opus">Opus (Streaming)</option>
-                </select>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label htmlFor="tts-speed-range" className="text-xs font-medium text-muted-foreground">
-                    Speaking Speed
-                  </label>
-                  <span className="font-mono text-xs tabular-nums text-foreground">{speed.toFixed(2)}x</span>
-                </div>
-                <input
-                  id="tts-speed-range"
-                  type="range"
-                  min={0.65}
-                  max={1.5}
-                  step={0.05}
-                  value={speed}
-                  onChange={(e) => setSpeed(Number(e.target.value))}
-                  className="w-full accent-primary"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Script Textarea */}
-          <div>
+          {/* Script Input Area */}
+          <div className="px-5 sm:px-7 pb-4 space-y-3">
             <label htmlFor="tts-script-textarea" className="sr-only">
               Speech script
             </label>
             <textarea
               ref={textareaRef}
               id="tts-script-textarea"
-              rows={4}
+              rows={7}
               value={text}
               onChange={(e) => setText(e.target.value)}
               maxLength={4000}
-              placeholder="Write anything to speak... Insert emotion tags like (happy), (calm), or (whisper)."
-              className="w-full rounded-xl border border-border bg-background p-4 text-base leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary resize-y"
+              placeholder="Write anything to speak... Insert emotion tags like [soft], [whisper], or [long pause]."
+              className="w-full min-h-[190px] sm:min-h-[240px] bg-transparent text-base sm:text-lg leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none resize-y"
             />
-          </div>
 
-          {/* Emotion & Delivery Tags Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-muted-foreground mr-1">Insert expression:</span>
-              {EMOTION_TAGS.map((tag) => (
-                <button
-                  key={tag.id}
-                  type="button"
-                  onClick={() => handleInsertTag(tag.token)}
-                  className="rounded-lg border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground hover:border-primary hover:text-primary transition-colors whitespace-nowrap shrink-0"
-                >
-                  {tag.token}
-                </button>
-              ))}
-            </div>
-            <span className="font-mono text-xs tabular-nums text-muted-foreground">
-              {text.length} / 4000
-            </span>
-          </div>
+            {/* Inline Live Token Preview Strip when tags exist */}
+            {tokenizedPreview.some((s) => s.kind === 'tag') && (
+              <div className="rounded-2xl border border-border/70 bg-background/70 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
+                {tokenizedPreview.slice(0, 14).map((seg, idx) =>
+                  seg.kind === 'tag' ? (
+                    <span
+                      key={idx}
+                      className="inline-block font-mono text-[11px] bg-secondary text-primary px-1.5 py-0.5 rounded mx-0.5 border border-border/60"
+                    >
+                      {seg.value}
+                    </span>
+                  ) : (
+                    <span key={idx} className="text-foreground/85">
+                      {seg.value}
+                    </span>
+                  )
+                )}
+              </div>
+            )}
 
-          {/* Error Notice */}
-          {ttsError && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-              <Info className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>{ttsError}</span>
-            </div>
-          )}
+            {/* Quick Tag Insert Strip */}
+            {showTagBar && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                {EXPRESSIVE_TAG_PRESETS.slice(0, 8).map((tag) => (
+                  <button
+                    key={tag.token}
+                    type="button"
+                    onClick={() => handleInsertTag(tag.token)}
+                    className="rounded-lg border border-border bg-background px-2.5 py-1 font-mono text-[11px] font-medium text-foreground hover:border-primary hover:text-primary transition-colors whitespace-nowrap"
+                  >
+                    {tag.token}
+                  </button>
+                ))}
+              </div>
+            )}
 
-          {/* Action Footer + Audio Player */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-border pt-4">
-            <div className="flex items-center gap-3 min-w-0">
-              {audioUrl ? (
-                <>
+            {ttsError && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+                <Info className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{ttsError}</span>
+              </div>
+            )}
+
+            {audioUrl && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-secondary/40 px-4 py-3">
+                <div className="flex items-center gap-3 min-w-0">
                   <button
                     type="button"
                     onClick={toggleAudioPlayback}
                     aria-label={isPlaying ? 'Pause audio' : 'Play audio'}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-foreground text-background hover:opacity-90 transition-opacity"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background hover:opacity-90"
                   >
                     {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
                   </button>
-                  <DottedWaveform active={isPlaying} bars={18} className="hidden xs:flex" />
+                  <DottedWaveform active={isPlaying} bars={16} className="hidden xs:flex" />
                   <span className="font-mono text-xs tabular-nums text-muted-foreground">
                     {formatDuration(audioTime)} / {formatDuration(audioDuration)}
                   </span>
-                  <a
-                    href={audioUrl}
-                    download={`pictura-voice-${selectedVoice?.id || 'clip'}.${format}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors whitespace-nowrap shrink-0"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    Download
-                  </a>
-                </>
-              ) : (
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Volume2 className="h-4 w-4 text-primary shrink-0" />
-                  <span>
-                    {selectedVoice?.name} · {selectedVoice?.traits.join(' · ')}
-                  </span>
                 </div>
-              )}
+                <a
+                  href={audioUrl}
+                  download={`pictura-voice-${selectedVoice?.id || 'clip'}.${format}`}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground hover:bg-secondary whitespace-nowrap"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Download</span>
+                </a>
+              </div>
+            )}
+          </div>
+
+          {/* Bottom Floating Action Bar (Matching Reference Screenshot 7: [+] [Auto Tag]   0/4000   [Generate]) */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/60 px-4 sm:px-6 py-3.5">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => (onOpenExpressionGuide ? onOpenExpressionGuide() : setShowTagBar((p) => !p))}
+                aria-label="Open expression tag guide"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-primary transition-colors"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={handleAutoEnhance}
+                aria-label="Auto tag script with expressions"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground hover:border-primary transition-colors whitespace-nowrap"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                <span>Auto Tag</span>
+              </button>
+
+              <span className="hidden sm:inline font-mono text-xs tabular-nums text-muted-foreground pl-2">
+                {text.length} / 4000
+              </span>
             </div>
 
             <button
               type="button"
-              onClick={handleGenerateSpeech}
+              onClick={() => runSpeechGeneration()}
               disabled={generating || !text.trim()}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 h-11 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap shrink-0"
             >
               {generating ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Synthesizing...
+                  <span>Generating...</span>
                 </>
               ) : (
-                <>
-                  <AudioLines className="h-4 w-4" />
-                  Generate Speech
-                </>
+                <span>Generate</span>
               )}
             </button>
           </div>
@@ -742,10 +700,10 @@ export function VoiceWorkbench({
         </div>
       )}
 
-      {/* TAB 2: VOICE CLONING */}
+      {/* VOICE CLONING WORKBENCH */}
       {tab === 'clone' && (
-        <form onSubmit={handleCloneSubmit} className="p-5 sm:p-6 space-y-5">
-          <div className="rounded-xl border border-border bg-secondary/35 p-4 space-y-2">
+        <form onSubmit={handleCloneSubmit} className="rounded-[26px] border border-border bg-card p-5 sm:p-7 space-y-5">
+          <div className="rounded-2xl border border-border bg-secondary/35 p-4 space-y-2">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span className="font-medium text-foreground">Original reading script</span>
               <span>15–30 seconds recommended</span>
@@ -785,7 +743,6 @@ export function VoiceWorkbench({
             </div>
           </div>
 
-          {/* Record or Upload Sample */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             {!isRecordingClone ? (
               <button
@@ -814,10 +771,7 @@ export function VoiceWorkbench({
                 type="file"
                 accept="audio/*"
                 className="sr-only"
-                onChange={(e) => {
-                  const file = e.target.files?.[0] || null
-                  setCloneFile(file)
-                }}
+                onChange={(e) => setCloneFile(e.target.files?.[0] || null)}
               />
             </label>
 
@@ -859,9 +813,9 @@ export function VoiceWorkbench({
         </form>
       )}
 
-      {/* TAB 3: SPEECH TO TEXT */}
+      {/* SPEECH TO TEXT WORKBENCH */}
       {tab === 'stt' && (
-        <form onSubmit={handleTranscribe} className="p-5 sm:p-6 space-y-5">
+        <form onSubmit={handleTranscribe} className="rounded-[26px] border border-border bg-card p-5 sm:p-7 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <label className="inline-flex items-center justify-center gap-2 rounded-full border border-border bg-background px-5 h-11 text-sm font-medium text-foreground hover:bg-secondary/60 cursor-pointer transition-colors whitespace-nowrap shrink-0">
@@ -983,9 +937,7 @@ export function VoiceWorkbench({
           )}
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-border pt-4">
-            <span className="text-xs text-muted-foreground">
-              Model: Pictura Transcribe 2 Pro
-            </span>
+            <span className="text-xs text-muted-foreground">Model: Pictura Transcribe 2 Pro</span>
             <button
               type="submit"
               disabled={transcribing || !sttFile}

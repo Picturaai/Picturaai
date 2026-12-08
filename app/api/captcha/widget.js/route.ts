@@ -189,7 +189,7 @@ const WIDGET_SCRIPT = `(function(){
 
     var wrapper = document.createElement('div');
     wrapper.style.border = '1px solid ' + c.border;
-    wrapper.style.borderRadius = '4px';
+    wrapper.style.borderRadius = '16px';
     wrapper.style.overflow = 'hidden';
     wrapper.style.background = c.cardBg;
     wrapper.style.fontFamily = 'DM Sans, system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
@@ -211,7 +211,7 @@ const WIDGET_SCRIPT = `(function(){
       topBar.style.justifyContent = 'space-between';
       topBar.style.gap = '8px';
       topBar.style.height = '76px';
-      topBar.style.padding = '0 12px';
+      topBar.style.padding = '0 14px';
     }
 
     var leftBtn = document.createElement('button');
@@ -232,7 +232,7 @@ const WIDGET_SCRIPT = `(function(){
     box.style.width = '28px';
     box.style.height = '28px';
     box.style.flexShrink = '0';
-    box.style.borderRadius = '2px';
+    box.style.borderRadius = '8px';
     box.style.border = '2px solid ' + c.border;
     box.style.background = c.btnBg;
     box.style.boxSizing = 'border-box';
