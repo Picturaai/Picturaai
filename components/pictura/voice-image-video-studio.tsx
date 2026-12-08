@@ -717,9 +717,11 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
                   setReferences((prev) => prev.filter((r) => r.id !== refItem.id))
                 }
                 aria-label={`Remove ${refItem.label}`}
-                className="voice-ref-action absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-card text-foreground hover:bg-primary hover:text-primary-foreground transition-colors"
+                className="voice-ref-action group absolute right-0 top-0 flex items-start justify-end p-1.5"
               >
-                <X className="h-3 w-3" />
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-card text-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                  <X className="h-3 w-3" strokeWidth={2} />
+                </span>
               </button>
             </div>
           ))}
@@ -744,9 +746,11 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
               type="button"
               onClick={() => fileInputRef.current?.click()}
               aria-label="Upload image reference from device"
-              className="voice-ref-action absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-card text-foreground border border-border hover:bg-primary hover:text-primary-foreground transition-colors"
+              className="voice-ref-action group absolute right-0 top-0 flex items-start justify-end p-1.5"
             >
-              <MoreHorizontal className="h-3 w-3" />
+              <span className="flex h-5 w-5 items-center justify-center rounded-full border border-border bg-card text-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                <MoreHorizontal className="h-3.5 w-3.5" />
+              </span>
             </button>
           </div>
         </div>

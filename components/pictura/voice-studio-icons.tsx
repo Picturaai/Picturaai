@@ -438,3 +438,22 @@ export const FileAudio = icon('file-audio', <>
   <path d="M9 13.25v2.5M12 11.75v5.5M15 13.25v2.5" />
 </>)
 export const Code2 = icon('code', <path d="M8 7.5 3.75 12 8 16.5M16 7.5l4.25 4.5L16 16.5M13.6 5.25l-3.2 13.5" />)
+
+/**
+ * Pictura's copper P mark, flat. The shared PicturaIcon paints with gradient ids that
+ * collide when the desktop rail (display: none on phones) and the drawer both render,
+ * which left the drawer's mark blank; this one uses plain fills and no ids.
+ */
+export function StudioLogo({ className = '' }: { className?: string }) {
+  return (
+    <span className={`flex items-center gap-2.5 ${className}`}>
+      <svg width={24} height={24} viewBox="0 0 64 64" aria-hidden="true" focusable="false" data-studio-logo="">
+        <rect width="64" height="64" rx="16" fill="var(--primary)" />
+        <path d="M22 46V18h10c3.5 0 6.3 1.2 8.4 3.5 2.1 2.3 3.1 5.2 3.1 8.5s-1 6.2-3.1 8.5C38.3 40.8 35.5 42 32 42h-4"
+          stroke="#FFFFFF" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <circle cx="44" cy="20" r="3" fill="#F5C46B" />
+      </svg>
+      <span className="font-sans text-lg font-bold tracking-tight text-foreground">Pictura</span>
+    </span>
+  )
+}

@@ -103,7 +103,8 @@
 .voice-media-composer textarea { min-height: 76px; }
 .voice-media-composer :is(button, a) { min-height: 44px; }
 .voice-media-composer > :first-child > :last-child button { width: 44px; }
-.voice-media-composer .voice-ref-action { min-height: 44px; width: 44px; height: 44px; right: 0; top: 0; }
+/* 44px invisible hit area; the visible control is the 20px circle inside it. */
+.voice-media-composer .voice-ref-action { min-height: 44px; min-width: 44px; width: 44px; height: 44px; right: 0; top: 0; background: transparent; border: 0; }
 .voice-media-composer > :last-child > :first-child { min-width: 0; flex-wrap: wrap; }
 .voice-media-composer > :last-child { flex-wrap: wrap; }
 .voice-media-composer > :last-child > :last-child { margin-left: auto; }

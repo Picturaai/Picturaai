@@ -42,6 +42,7 @@ import {
 } from './voice-studio-icons'
 import { toast } from 'sonner'
 import { PicturaLogo } from './pictura-logo'
+import { StudioLogo } from './voice-studio-icons'
 import { Navbar } from './navbar'
 import {
   CURATED_VOICE_PERSONAS,
@@ -572,7 +573,7 @@ export function VoiceWorkspace() {
       {/* Sidebar Header */}
       <div className="flex items-center justify-between px-4 h-16 border-b border-border">
         <Link href="/" prefetch={false} className="flex items-center gap-2">
-          <PicturaLogo size="sm" />
+          <StudioLogo />
         </Link>
         <button
           type="button"
@@ -889,7 +890,7 @@ export function VoiceWorkspace() {
             </button>
             {!sidebarOpen && (
               <Link href="/" prefetch={false} className="hidden lg:inline-flex items-center pr-1" aria-label="Pictura home">
-                <PicturaLogo size="sm" />
+                <StudioLogo />
               </Link>
             )}
             <h1 className="text-base sm:text-lg font-semibold tracking-tight text-foreground truncate">

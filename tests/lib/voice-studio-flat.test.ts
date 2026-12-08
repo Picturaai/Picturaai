@@ -35,4 +35,11 @@ describe('Pictura studio visual contract', () => {
     for (const icon of ['SoundEffectsIcon', 'StemSplitterIcon', 'SpeechToTextIcon', 'CreativeWorkspaceIcon', 'ChevronsUpDownIcon'])
       expect(source).toContain(icon)
   })
+
+  it('renders the rail logo flat, without gradient ids that collide between rail and drawer', () => {
+    const source = readFileSync(resolve(directory, 'voice-workspace.tsx'), 'utf8')
+    const rail = source.slice(source.indexOf('const renderSidebarContent'), source.indexOf('<nav aria-label="Studio sections"'))
+    expect(rail).toContain('<StudioLogo />')
+    expect(readFileSync(resolve(directory, 'voice-studio-icons.tsx'), 'utf8')).not.toMatch(/url\(#/)
+  })
 })
