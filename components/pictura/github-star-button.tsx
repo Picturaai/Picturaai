@@ -50,7 +50,7 @@ export function GitHubStarButton({
       <span className="flex items-center gap-1 border-l border-border/70 pl-2 text-muted-foreground transition-colors group-hover:text-primary">
         <Star className={cn('fill-current', variant === 'compact' ? 'h-3 w-3' : 'h-3.5 w-3.5')} />
         {loading && !hasCount ? (
-          <span className="inline-block h-3 w-5 animate-pulse rounded bg-border" aria-hidden="true" />
+          <span className="inline-block h-3 w-5 animate-pulse rounded bg-primary/15" aria-hidden="true" />
         ) : (
           <span className="font-mono text-xs tabular-nums">{formatCompactCount(stats.stars)}</span>
         )}

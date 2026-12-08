@@ -249,7 +249,7 @@ function VerifyContent() {
                       <div
                         key={step}
                         className={`h-1 w-6 sm:w-8 rounded-full transition-colors ${
-                          currentIndex >= i ? 'bg-[#C87941]' : 'bg-muted'
+                          currentIndex >= i ? 'bg-primary' : 'bg-primary/10'
                         }`}
                       />
                     ))}
@@ -320,8 +320,8 @@ function VerifyLoading() {
       <Navbar />
       <div className="flex items-center justify-center min-h-[calc(100vh-80px)] px-4">
         <div className="w-full max-w-xs sm:max-w-sm text-center">
-          <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center mx-auto mb-4">
-            <PicturaIcon size={24} className="text-primary-foreground" />
+          <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
+            <PicturaIcon size={24} monochrome />
           </div>
           <Loader2 className="h-6 w-6 animate-spin text-primary mx-auto" />
           <p className="text-sm text-muted-foreground mt-3">Loading...</p>

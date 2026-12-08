@@ -35,8 +35,8 @@ export function OptimizedImage({
     <div className={cn('relative overflow-hidden', className)}>
       {/* Skeleton while loading */}
       {isLoading && showSkeleton && (
-        <div className="absolute inset-0 bg-muted animate-pulse">
-          <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+        <div className="absolute inset-0 bg-primary/10 animate-pulse">
+          <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-primary/10 to-transparent" />
         </div>
       )}
       

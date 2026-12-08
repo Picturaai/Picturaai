@@ -131,7 +131,7 @@ export default function AdminSessionsPage() {
   if (authLoading) {
     return (
       <div className="grid min-h-screen place-items-center">
-        <Loader2 className="h-6 w-6 animate-spin" />
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
       </div>
     )
   }
