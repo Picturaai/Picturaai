@@ -20,8 +20,6 @@ import { OpenSourceBanner } from '@/components/pictura/open-source-banner'
 import { useGeoPricing } from '@/hooks/use-geo-pricing'
 import {
   MODEL_PRICES_NGN,
-  NGN_PER_USD,
-  STARTER_CREDITS_USD,
   UTILITY_PRICES_NGN,
   formatLocalAmount,
   getUtilityLocalPrice,
@@ -122,25 +120,20 @@ const MODEL_TIERS = [
 export default function PricingPage() {
   const {
     country,
-    starterCreditsFormatted,
     formatModelPrice,
   } = useGeoPricing()
 
   const pi10Formatted = formatModelPrice('pi-1.0')
   const pi15Formatted = formatModelPrice('pi-1.5-turbo')
   const audioFormatted = formatModelPrice('picturasound-v1')
-  const starterCreditsNgn = STARTER_CREDITS_USD * NGN_PER_USD
-  const pi10ImagesFromStarter = Math.floor(starterCreditsNgn / MODEL_PRICES_NGN['pi-1.0'])
-  const pi15ImagesFromStarter = Math.floor(starterCreditsNgn / MODEL_PRICES_NGN['pi-1.5-turbo'])
-  const audioFromStarter = Math.floor(starterCreditsNgn / MODEL_PRICES_NGN['picturasound-v1'])
 
   const isUsd = country.currency === 'USD'
   const isNgn = country.currency === 'NGN'
 
   const faqs = [
     {
-      q: `How do the ${starterCreditsFormatted} free starter credits work in ${country.name}?`,
-      a: `Every new developer account receives ${starterCreditsFormatted}${isUsd ? ' USD' : ` ($${STARTER_CREDITS_USD} USD equivalent)`} in free starter credits immediately upon verification. That covers up to ${pi10ImagesFromStarter.toLocaleString('en-US')} images on Pictura pi-1.0 (${pi10Formatted}/image), ${pi15ImagesFromStarter.toLocaleString('en-US')} images on Pictura pi-1.5 Turbo (${pi15Formatted}/image), or ${audioFromStarter.toLocaleString('en-US')} audio generations (${audioFormatted}/audio), and unused credits never expire.`,
+      q: `How does pay-as-you-go API billing work in ${country.name}?`,
+      a: `You only pay for successful API requests — no monthly subscriptions or seat fees. Pictura pi-1.0 is ${pi10Formatted} per image, Pictura pi-1.5 Turbo is ${pi15Formatted} per image, and Pictura Audio & Voice is ${audioFormatted} per audio generation.`,
     },
     {
       q: 'Why are Pictura pi-1.0, pi-1.5 Turbo, and Audio priced differently?',
@@ -152,7 +145,7 @@ export default function PricingPage() {
     },
     {
       q: 'Is Pictura Studio still free to use?',
-      a: `Yes! Pictura Studio remains free (${country.symbol}0) for creators during beta. Pay-as-you-go credits only apply to programmatic REST API workloads after you use your ${starterCreditsFormatted} starter allowance.`,
+      a: `Yes! Pictura Studio remains free (${country.symbol}0) for creators during beta. Pay-as-you-go rates only apply to programmatic REST API workloads.`,
     },
   ]
 
@@ -183,10 +176,10 @@ export default function PricingPage() {
               Transparent <span className="text-primary">Model</span> Pricing
             </h1>
             <p className="mt-4 text-base text-muted-foreground leading-relaxed text-balance">
-              Create free in Pictura Studio or scale with our REST API. Every new developer in{' '}
-              <span className="font-medium text-foreground">{country.name}</span> starts with{' '}
-              <span className="font-semibold text-primary">{starterCreditsFormatted}</span>
-              {!isUsd && ` ($${STARTER_CREDITS_USD})`} in free credits — no subscription lock-in.
+              Create free in Pictura Studio or scale with our pay-as-you-go REST API in{' '}
+              <span className="font-medium text-foreground">{country.name}</span> — starting from{' '}
+              <span className="font-semibold text-primary">{pi10Formatted}</span> per image with no
+              subscription lock-in.
             </p>
           </motion.div>
 
@@ -249,30 +242,30 @@ export default function PricingPage() {
                   Developer API · Pay-As-You-Go
                 </span>
                 <span className="rounded-md bg-primary/12 px-2.5 py-1 text-[11px] font-semibold text-primary">
-                  {starterCreditsFormatted} Free Credits
+                  Pay-As-You-Go
                 </span>
               </div>
 
               <div className="mt-4 flex items-baseline gap-2 flex-wrap">
                 <span className="text-4xl sm:text-5xl font-bold tracking-tight text-foreground tabular-nums">
-                  {starterCreditsFormatted}
+                  {pi10Formatted}
                 </span>
                 <span className="text-sm text-muted-foreground">
-                  {isUsd ? 'free USD starter balance' : `free starter balance ($${STARTER_CREDITS_USD} USD)`}
+                  / image starting rate in {country.currency}
                 </span>
               </div>
               <p className="mt-2.5 text-sm text-muted-foreground leading-relaxed">
-                Billed strictly per successful API call in {country.currency}. Credits never expire.
+                Billed strictly per successful API call in {country.currency}. No monthly minimums.
               </p>
 
               <div className="my-6 h-px bg-border" />
 
               <ul className="space-y-3 flex-1">
                 {[
-                  `Pictura pi-1.0 at ${pi10Formatted} per image — up to ${pi10ImagesFromStarter.toLocaleString('en-US')} free images`,
-                  `Pictura pi-1.5 Turbo at ${pi15Formatted} per image — up to ${pi15ImagesFromStarter.toLocaleString('en-US')} free images`,
-                  `Pictura Audio & Voice at ${audioFormatted} per audio — up to ${audioFromStarter.toLocaleString('en-US')} free generations`,
-                  `Instant ${starterCreditsFormatted} credit grant on signup for ${country.name} accounts`,
+                  `Pictura pi-1.0 at ${pi10Formatted} per image`,
+                  `Pictura pi-1.5 Turbo at ${pi15Formatted} per image`,
+                  `Pictura Audio & Voice at ${audioFormatted} per audio generation`,
+                  `Automatic local pricing in ${country.currency} for ${country.name} accounts`,
                   'Single Bearer API key with automatic multi-provider failover',
                 ].map((label) => (
                   <li key={label} className="flex items-start gap-2.5 text-sm text-foreground">
@@ -290,7 +283,7 @@ export default function PricingPage() {
                   prefetch={false}
                   className="group inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
                 >
-                  Claim {starterCreditsFormatted} Credits
+                  Get API Key
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
                 <Link

@@ -137,8 +137,8 @@ export const MINTLIFY_DOC_PAGES: MintlifyDocPage[] = [
         ],
         callout: {
           kind: 'tip',
-          title: 'Starter Credits Included',
-          body: 'New developer accounts automatically receive $15 (₦23,250 NGN equivalent, auto-localized to your country) in free starter credits — covering 23,250 images on pi-1.0 (₦1/img), 7,750 images on pi-1.5-turbo (₦3/img), or 4,650 audio generations (₦5/audio).',
+          title: 'Pay-As-You-Go API Pricing',
+          body: 'Transparent per-request rates automatically localized to your country — Pictura pi-1.0 at ₦1/image, pi-1.5-turbo at ₦3/image, and Pictura Audio at ₦5/audio with no subscriptions.',
         },
         cards: [
           {

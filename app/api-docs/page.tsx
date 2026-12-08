@@ -14,7 +14,7 @@ import { API_ENDPOINTS, buildEndpointSnippet } from '@/lib/api-docs-data'
 import { useGeoPricing } from '@/hooks/use-geo-pricing'
 
 export default function ApiDocsPage() {
-  const { country, formatModelPrice, starterCreditsFormatted } = useGeoPricing()
+  const { country, formatModelPrice } = useGeoPricing()
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [expandedEndpoint, setExpandedEndpoint] = useState<string | null>('/api/v1/generate')
@@ -52,9 +52,10 @@ export default function ApiDocsPage() {
           </h1>
           <p className="mx-auto max-w-2xl text-base text-muted-foreground leading-relaxed">
             Generate high-resolution images, enhance prompts, upscale assets, and synthesize audio
-            with a single Bearer API key. Start with{' '}
-            <span className="font-semibold text-foreground">{starterCreditsFormatted}</span>
-            {country.currency !== 'USD' ? ' ($15)' : ''} in free credits in {country.name}.
+            with a single Bearer API key. Transparent pay-as-you-go pricing in {country.name}{' '}
+            starting from{' '}
+            <span className="font-semibold text-foreground">{formatModelPrice('pi-1.0')}</span>{' '}
+            per image.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <Link
@@ -248,18 +249,18 @@ export default function ApiDocsPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="rounded-2xl border border-border bg-card p-6">
-              <p className="text-xs font-medium text-muted-foreground">Starter · {country.name}</p>
+              <p className="text-xs font-medium text-muted-foreground">Pay-As-You-Go · {country.name}</p>
               <p className="mt-1 text-3xl font-semibold tracking-tight text-foreground tabular-nums">
-                {starterCreditsFormatted}{' '}
+                {formatModelPrice('pi-1.0')}{' '}
                 <span className="text-sm font-normal text-muted-foreground">
-                  {country.currency === 'USD' ? 'free USD credits' : 'free ($15 USD eq.)'}
+                  / image starting rate
                 </span>
               </p>
               <ul className="mt-4 space-y-2 text-xs text-muted-foreground">
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 text-primary shrink-0" />
                   <span>
-                    {starterCreditsFormatted} free starter credits on signup
+                    Pictura Audio &amp; Voice: {formatModelPrice('picturasound-v1')} per audio
                   </span>
                 </li>
                 <li className="flex items-center gap-2">

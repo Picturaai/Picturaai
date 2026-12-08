@@ -518,7 +518,7 @@ function CardVisualHeader({ card }: { card: DocCardItem }) {
 }
 
 export function MintlifyDocsShell() {
-  const { country, formatModelPrice, starterCreditsFormatted } = useGeoPricing()
+  const { country, formatModelPrice } = useGeoPricing()
   const [activeSlug, setActiveSlug] = useState<string>('index')
   const [activeTab, setActiveTab] = useState<MintlifyTabId>('guides')
   const [docVersion, setDocVersion] = useState<'v2.5' | 'v1.0'>('v2.5')
@@ -1080,7 +1080,7 @@ export function MintlifyDocsShell() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-secondary/30 px-6 py-3">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
                   <span>
-                    <strong className="font-semibold text-primary">{starterCreditsFormatted}</strong> starter credits
+                    <strong className="font-semibold text-primary">From {formatModelPrice('pi-1.0')}</strong> / image
                   </span>
                   <span>
                     <strong className="font-semibold text-foreground">Image · Video · Voice</strong> Unified REST v1

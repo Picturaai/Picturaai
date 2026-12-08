@@ -47,7 +47,7 @@ const fadeIn = {
 type ModelTab = 'pi-1.5-turbo' | 'picturasound-v1' | 'pi-1.0'
 
 export default function ModelsPage() {
-  const { country, formatModelPrice, starterCreditsFormatted } = useGeoPricing()
+  const { country, formatModelPrice } = useGeoPricing()
   const [activeModel, setActiveModel] = useState<ModelTab>('pi-1.5-turbo')
   const [tracks, setTracks] = useState<SoundTrack[]>(SOUND_TRACKS)
   const [activeTrackIndex, setActiveTrackIndex] = useState(0)
@@ -769,8 +769,8 @@ export default function ModelsPage() {
               <p className="text-xs text-muted-foreground mb-4">
                 Integrate pi-1.0 ({formatModelPrice('pi-1.0')}), pi-1.5-turbo ({formatModelPrice('pi-1.5-turbo')}), and PicturaSound v1 with one API key.
               </p>
-              <p className="text-2xl font-bold text-foreground mb-1">{starterCreditsFormatted} free</p>
-              <p className="text-xs text-muted-foreground mb-4">Starter credits for {country.name} ($15 USD eq.) · Never expire</p>
+              <p className="text-2xl font-bold text-foreground mb-1">From {formatModelPrice('pi-1.0')}</p>
+              <p className="text-xs text-muted-foreground mb-4">Pay-as-you-go per request in {country.name} · No subscriptions</p>
               <Link
                 href="/developers/dashboard"
                 prefetch={false}

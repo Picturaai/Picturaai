@@ -149,7 +149,7 @@ const WIDGET_SCRIPT = `(function(){
   }
 
   function createLogoSvg(){
-    return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+    return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
       '<rect x="2" y="2" width="20" height="20" rx="6" fill="#C87941" fill-opacity="0.14" stroke="#C87941" stroke-width="1.6"/>' +
       '<circle cx="12" cy="12" r="4.2" stroke="#C87941" stroke-width="1.8"/>' +
       '<circle cx="16.8" cy="7.2" r="1.2" fill="#C87941"/>' +
@@ -183,33 +183,44 @@ const WIDGET_SCRIPT = `(function(){
     document.addEventListener('pointermove', trackInteraction, { passive: true, once: false });
 
     el.innerHTML = '';
-    el.style.display = 'block';
-    el.style.width = '100%';
-    el.style.maxWidth = compact ? '304px' : '372px';
+    el.style.display = 'inline-block';
+    el.style.width = compact ? '164px' : '304px';
+    el.style.maxWidth = '100%';
 
     var wrapper = document.createElement('div');
     wrapper.style.border = '1px solid ' + c.border;
-    wrapper.style.borderRadius = '12px';
+    wrapper.style.borderRadius = '4px';
     wrapper.style.overflow = 'hidden';
     wrapper.style.background = c.cardBg;
     wrapper.style.fontFamily = 'DM Sans, system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
     wrapper.style.color = c.text;
     wrapper.style.boxSizing = 'border-box';
+    wrapper.style.boxShadow = '0 1px 2px rgba(0,0,0,0.04)';
 
     var topBar = document.createElement('div');
     topBar.style.display = 'flex';
-    topBar.style.alignItems = 'center';
-    topBar.style.justifyContent = 'space-between';
-    topBar.style.gap = '12px';
-    topBar.style.padding = compact ? '12px 14px' : '14px 16px';
+    topBar.style.boxSizing = 'border-box';
+    if (compact) {
+      topBar.style.flexDirection = 'column';
+      topBar.style.alignItems = 'center';
+      topBar.style.justifyContent = 'space-between';
+      topBar.style.height = '142px';
+      topBar.style.padding = '14px 12px';
+    } else {
+      topBar.style.alignItems = 'center';
+      topBar.style.justifyContent = 'space-between';
+      topBar.style.gap = '8px';
+      topBar.style.height = '76px';
+      topBar.style.padding = '0 12px';
+    }
 
     var leftBtn = document.createElement('button');
     leftBtn.type = 'button';
     leftBtn.setAttribute('aria-label', 'Verify you are human');
     leftBtn.style.display = 'flex';
     leftBtn.style.alignItems = 'center';
-    leftBtn.style.gap = '11px';
-    leftBtn.style.flex = '1';
+    leftBtn.style.gap = '12px';
+    leftBtn.style.flex = compact ? '0 0 auto' : '1';
     leftBtn.style.border = 'none';
     leftBtn.style.background = 'transparent';
     leftBtn.style.padding = '0';
@@ -218,12 +229,13 @@ const WIDGET_SCRIPT = `(function(){
     leftBtn.style.textAlign = 'left';
 
     var box = document.createElement('span');
-    box.style.width = '26px';
-    box.style.height = '26px';
+    box.style.width = '28px';
+    box.style.height = '28px';
     box.style.flexShrink = '0';
-    box.style.borderRadius = '6px';
+    box.style.borderRadius = '2px';
     box.style.border = '2px solid ' + c.border;
     box.style.background = c.btnBg;
+    box.style.boxSizing = 'border-box';
     box.style.display = 'inline-flex';
     box.style.alignItems = 'center';
     box.style.justifyContent = 'center';
@@ -237,11 +249,11 @@ const WIDGET_SCRIPT = `(function(){
     var labelText = document.createElement('span');
     labelText.textContent = 'I am human';
     labelText.style.fontSize = '14px';
-    labelText.style.fontWeight = '600';
-    labelText.style.lineHeight = '1.2';
+    labelText.style.fontWeight = '400';
+    labelText.style.lineHeight = '17px';
 
     var subText = document.createElement('span');
-    subText.style.fontSize = '11px';
+    subText.style.fontSize = '10px';
     subText.style.color = c.muted;
     subText.style.marginTop = '2px';
     subText.style.display = 'none';
@@ -256,16 +268,16 @@ const WIDGET_SCRIPT = `(function(){
     brand.style.flexDirection = 'column';
     brand.style.alignItems = 'center';
     brand.style.flexShrink = '0';
-    brand.style.borderLeft = '1px solid ' + c.border;
-    brand.style.paddingLeft = '12px';
+    brand.style.textAlign = 'center';
     brand.style.lineHeight = '1';
-    brand.innerHTML = createLogoSvg() +
-      '<span style="margin-top:4px;font-size:11px;font-weight:700;letter-spacing:-0.01em;">' +
+    brand.innerHTML =
+      createLogoSvg() +
+      '<span style="margin-top:4px;font-size:10px;font-weight:600;letter-spacing:-0.01em;line-height:11px;">' +
         '<span style="color:' + c.accent + ';">Pictura</span><span>CAPTCHA</span>' +
       '</span>' +
-      '<span style="margin-top:4px;font-size:9px;color:' + c.muted + ';">' +
+      '<span style="margin-top:2px;font-size:8.5px;color:' + c.muted + ';line-height:10px;">' +
         '<a href="https://picturaai.sbs/captcha/privacy" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">Privacy</a>' +
-        ' · ' +
+        ' - ' +
         '<a href="https://picturaai.sbs/legal" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">Terms</a>' +
       '</span>';
 
@@ -276,7 +288,7 @@ const WIDGET_SCRIPT = `(function(){
     panel.style.display = 'none';
     panel.style.borderTop = '1px solid ' + c.border;
     panel.style.background = c.panelBg;
-    panel.style.padding = compact ? '12px 14px' : '14px 16px';
+    panel.style.padding = '12px 14px';
 
     var hiddenPrimary = document.createElement('input');
     hiddenPrimary.type = 'hidden';
@@ -329,12 +341,13 @@ const WIDGET_SCRIPT = `(function(){
       clearTimers();
       state.status = 'verified';
       panel.style.display = 'none';
+      if (compact) el.style.width = '164px';
       leftBtn.disabled = true;
       box.textContent = '✓';
       box.style.background = c.accent;
       box.style.borderColor = c.accent;
       box.style.color = '#FFFFFF';
-      labelText.textContent = 'You are human';
+      labelText.textContent = 'Verified';
       subText.style.display = 'none';
 
       var token = base64Encode({
@@ -386,51 +399,23 @@ const WIDGET_SCRIPT = `(function(){
       box.innerHTML = '<span style="width:9px;height:9px;border-radius:999px;background:' + c.accent + ';display:block;"></span>';
       box.style.borderColor = c.accent;
       box.style.background = c.accentSoft;
-      labelText.textContent = 'Complete check';
-      if (!subText.textContent || subText.style.color !== c.danger) {
-        subText.textContent = ch.label;
-        subText.style.color = c.muted;
-        subText.style.display = 'block';
+      labelText.textContent = "Verify you're human";
+      if (subText.style.color !== c.danger) {
+        subText.textContent = '';
+        subText.style.display = 'none';
       }
 
       panel.innerHTML = '';
       panel.style.display = 'block';
-
-      var header = document.createElement('div');
-      header.style.display = 'flex';
-      header.style.alignItems = 'center';
-      header.style.justifyContent = 'space-between';
-      header.style.gap = '8px';
-      header.style.marginBottom = '10px';
+      if (compact) el.style.width = '304px';
 
       var qEl = document.createElement('div');
       qEl.textContent = ch.question;
       qEl.style.fontSize = '13px';
-      qEl.style.fontWeight = '600';
+      qEl.style.fontWeight = '500';
       qEl.style.color = c.text;
-
-      var refreshBtn = document.createElement('button');
-      refreshBtn.type = 'button';
-      refreshBtn.textContent = '↻';
-      refreshBtn.title = 'Load a different challenge';
-      refreshBtn.setAttribute('aria-label', 'Load a different challenge');
-      refreshBtn.style.width = '28px';
-      refreshBtn.style.height = '28px';
-      refreshBtn.style.flexShrink = '0';
-      refreshBtn.style.borderRadius = '8px';
-      refreshBtn.style.border = '1px solid ' + c.border;
-      refreshBtn.style.background = c.btnBg;
-      refreshBtn.style.color = c.muted;
-      refreshBtn.style.cursor = 'pointer';
-      refreshBtn.style.fontSize = '14px';
-      refreshBtn.addEventListener('click', function(){
-        subText.textContent = '';
-        openChallenge(ch.type);
-      });
-
-      header.appendChild(qEl);
-      header.appendChild(refreshBtn);
-      panel.appendChild(header);
+      qEl.style.marginBottom = '10px';
+      panel.appendChild(qEl);
 
       if (ch.options) {
         var grid = document.createElement('div');
@@ -472,44 +457,36 @@ const WIDGET_SCRIPT = `(function(){
         slider.style.accentColor = c.accent;
         slider.style.cursor = 'pointer';
 
-        var foot = document.createElement('div');
-        foot.style.display = 'flex';
-        foot.style.alignItems = 'center';
-        foot.style.justifyContent = 'space-between';
-        foot.style.marginTop = '8px';
-
-        var readout = document.createElement('span');
-        readout.textContent = 'Current: 50 (target ' + ch.target + ')';
+        var readout = document.createElement('div');
+        readout.textContent = '50 / ' + ch.target;
+        readout.style.marginTop = '8px';
+        readout.style.textAlign = 'center';
         readout.style.fontSize = '11px';
         readout.style.color = c.muted;
 
-        var verifyBtn = document.createElement('button');
-        verifyBtn.type = 'button';
-        verifyBtn.textContent = 'Verify';
-        verifyBtn.style.padding = '5px 12px';
-        verifyBtn.style.borderRadius = '8px';
-        verifyBtn.style.border = 'none';
-        verifyBtn.style.background = c.accent;
-        verifyBtn.style.color = '#FFFFFF';
-        verifyBtn.style.fontSize = '12px';
-        verifyBtn.style.fontWeight = '600';
-        verifyBtn.style.cursor = 'pointer';
-
+        var autoTimer = null;
         var checkSlider = function(){
+          if (state.status !== 'challenge') return;
           var val = parseInt(slider.value, 10);
           if (Math.abs(val - ch.target) <= 4) completeVerification();
           else failAttempt();
         };
 
         slider.addEventListener('input', function(){
-          readout.textContent = 'Current: ' + slider.value + ' (target ' + ch.target + ')';
+          var val = parseInt(slider.value, 10);
+          readout.textContent = val + ' / ' + ch.target;
+          if (autoTimer) clearTimeout(autoTimer);
+          if (Math.abs(val - ch.target) <= 4) {
+            autoTimer = setTimeout(checkSlider, 320);
+          }
         });
-        verifyBtn.addEventListener('click', checkSlider);
+        slider.addEventListener('change', function(){
+          if (autoTimer) clearTimeout(autoTimer);
+          checkSlider();
+        });
 
-        foot.appendChild(readout);
-        foot.appendChild(verifyBtn);
         panel.appendChild(slider);
-        panel.appendChild(foot);
+        panel.appendChild(readout);
         return;
       }
 
@@ -583,6 +560,7 @@ const WIDGET_SCRIPT = `(function(){
       hiddenPrimary.value = '';
       hiddenAlt.value = '';
       panel.style.display = 'none';
+      if (compact) el.style.width = '164px';
       leftBtn.disabled = false;
       box.textContent = '';
       box.style.background = c.btnBg;

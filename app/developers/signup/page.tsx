@@ -27,7 +27,6 @@ import {
 import {
   COUNTRIES_CATALOG,
   getCountryByCode,
-  getStarterCreditsFormatted,
 } from '@/lib/pricing'
 import { useGeoPricing } from '@/hooks/use-geo-pricing'
 
@@ -184,7 +183,6 @@ export default function SignupPage() {
   const copy = SIGNUP_TRANSLATIONS[lang]
   const currentLangOption = AUTH_LANGUAGES.find((item) => item.code === lang) || AUTH_LANGUAGES[0]
   const selectedCountry = getCountryByCode(country)
-  const freeCredits = getStarterCreditsFormatted(selectedCountry.currency)
   const otpString = otpDigits.join('')
 
   // Close language dropdown on outside click
@@ -916,7 +914,8 @@ export default function SignupPage() {
                   {copy.welcomeTitle}
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                  Your account is ready with <span className="font-medium text-primary">{freeCredits}</span> in starter credits.
+                  Your developer account is active with pay-as-you-go billing in{' '}
+                  <span className="font-medium text-primary">{selectedCountry.currency}</span>.
                 </p>
                 {bonusCredits && (
                   <p className="text-xs font-medium text-primary">

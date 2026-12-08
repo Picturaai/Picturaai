@@ -232,7 +232,7 @@ const VIDEO_REELS = [
 ] as const
 
 export function Landing() {
-  const { country: geoCountry, starterCreditsFormatted } = useGeoPricing()
+  const { country: geoCountry } = useGeoPricing()
   const [activeImage, setActiveImage] = useState(3)
   const [activeVideoReelIdx, setActiveVideoReelIdx] = useState(0)
   const [likedShowcase, setLikedShowcase] = useState<Record<number, boolean>>({})
@@ -862,7 +862,7 @@ export function Landing() {
 
                   {/* Table rows */}
                   {[
-                    { feature: `Studio / API (${geoCountry.currency})`, pictura: `${geoCountry.symbol}0 Studio · ${starterCreditsFormatted} API`, dalle: '$0.04/img', midjourney: '$10/mo', stable: 'Free*', nano: 'Freemium' },
+                    { feature: 'Pricing', pictura: 'Free Studio · Pay-as-you-go API', dalle: '$0.04/img', midjourney: '$10/mo', stable: 'Free*', nano: 'Freemium' },
                     { feature: 'Max Resolution', pictura: '2048px', dalle: '1024px', midjourney: '1024px', stable: '1024px', nano: '1024px' },
                     { feature: 'Image-to-Image', pictura: true, dalle: false, midjourney: true, stable: true, nano: true },
                     { feature: 'No Sign-Up', pictura: true, dalle: false, midjourney: false, stable: true, nano: false },
@@ -993,10 +993,10 @@ export function Landing() {
               viewport={{ once: true }}
               custom={2}
               variants={fadeUp}
-              className="flex flex-col items-center justify-center rounded-2xl border border-border bg-secondary/35 p-6 sm:p-8"
+              className="flex flex-col items-center justify-center py-4"
             >
               <SmartCaptcha siteKey="demo" />
-              <p className="mt-4 text-center text-xs text-muted-foreground">
+              <p className="mt-3 text-center text-xs text-muted-foreground">
                 Click the checkbox above to test PicturaCAPTCHA live
               </p>
             </motion.div>
@@ -1291,9 +1291,9 @@ export function Landing() {
                   },
                   {
                     icon: CircleDollarSign,
-                    value: starterCreditsFormatted,
-                    label: 'Free API Credits',
-                    sub: `${geoCountry.currency} ($15 USD eq.)`,
+                    value: 'Free',
+                    label: 'Pictura Studio',
+                    sub: 'No card required',
                   },
                   {
                     icon: Maximize2,

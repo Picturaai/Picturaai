@@ -13,8 +13,6 @@ import {
   Loader2,
   AlertCircle,
   Fingerprint,
-  RefreshCw,
-  RotateCcw,
   Car,
   Bike,
   Plane,
@@ -67,18 +65,6 @@ type ChallengeType =
   | 'biometric'
   | 'sequence'
   | 'puzzle'
-
-const CHALLENGE_LABELS: Record<ChallengeType, string> = {
-  math: 'Quick Math',
-  pattern: 'Number Pattern',
-  word: 'Word Unscramble',
-  image: 'Icon Match',
-  typing: 'Character Check',
-  slider: 'Precision Slider',
-  biometric: 'Human Hold',
-  sequence: 'Next in Order',
-  puzzle: 'Number Order',
-}
 
 interface ImageItem {
   id: string
@@ -441,24 +427,6 @@ export function SmartCaptcha({
     setChallenge(generateChallenge(exclude))
   }, [])
 
-  const resetWidget = useCallback(() => {
-    clearAllTimers()
-    submittingRef.current = false
-    holdProgressRef.current = 0
-    setIsHolding(false)
-    setHoldProgress(0)
-    setChallenge(null)
-    setUserAnswer('')
-    setSelectedImages([])
-    setSliderValue(50)
-    setPuzzleSequence([])
-    setAttempts(0)
-    setCooldownTime(0)
-    setCurrentStep(1)
-    setRequiredSteps(1)
-    setStatus('idle')
-  }, [clearAllTimers])
-
   // Always opens a real interactive challenge so users & businesses get genuine verification
   // and server-side token validation (steps >= 1) always succeeds.
   const startChallenge = useCallback(() => {
@@ -673,32 +641,49 @@ export function SmartCaptcha({
     }
   }
 
+  const isChallengeOpen = status === 'challenge' || status === 'showAnswer'
+  const showCompactLayout = isCompact && !isChallengeOpen
+
   return (
     <div
       data-testid="smart-captcha"
       data-status={status}
-      className={`mx-auto w-full ${isCompact ? 'max-w-[310px]' : 'max-w-[380px]'}`}
+      className={`mx-auto max-w-full transition-[width] duration-200 ${
+        showCompactLayout ? 'w-[164px]' : 'w-[304px]'
+      }`}
     >
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
-        {/* Original PicturaCAPTCHA Primary Verification Bar */}
-        <div className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5 sm:py-4">
-          {/* Left: Checkbox & Human Verification Label */}
-          <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="overflow-hidden rounded-[4px] border border-border bg-card shadow-xs">
+        {/* Exact Google reCAPTCHA v2 Checkbox Dimensions: 304x78px (normal) / 164x144px (compact) */}
+        <div
+          className={
+            showCompactLayout
+              ? 'flex h-[142px] flex-col items-center justify-between px-3 py-3.5 text-center'
+              : 'flex h-[76px] items-center justify-between gap-2 px-3'
+          }
+        >
+          {/* Left / Top: 28x28 Checkbox & Verification Status */}
+          <div
+            className={`flex min-w-0 items-center gap-3 ${
+              showCompactLayout ? 'justify-center' : 'flex-1'
+            }`}
+          >
             {(status === 'idle' || status === 'expired') && (
               <button
                 type="button"
                 onClick={startChallenge}
                 aria-label="Verify you are human"
-                className="group flex flex-1 items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-md"
+                className={`group flex items-center gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-[3px] ${
+                  showCompactLayout ? 'justify-center' : 'flex-1'
+                }`}
               >
-                <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md border-2 border-border bg-background transition-colors group-hover:border-primary" />
+                <span className="flex h-[28px] w-[28px] flex-shrink-0 items-center justify-center rounded-[2px] border-2 border-border bg-background transition-colors group-hover:border-primary" />
                 <div className="min-w-0">
-                  <span className="block text-[14px] font-semibold text-foreground leading-tight">
+                  <span className="block text-[14px] font-normal text-foreground leading-[17px]">
                     I am human
                   </span>
                   {status === 'expired' && (
-                    <span className="mt-0.5 block text-[11px] text-primary">
-                      Session expired — verify again
+                    <span className="mt-0.5 block text-[10px] text-primary leading-tight">
+                      Expired — verify again
                     </span>
                   )}
                 </div>
@@ -707,76 +692,59 @@ export function SmartCaptcha({
 
             {(status === 'analyzing' || status === 'verifying') && (
               <div className="flex items-center gap-3">
-                <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center">
-                  <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                <span className="flex h-[28px] w-[28px] flex-shrink-0 items-center justify-center">
+                  <Loader2 className="h-6 w-6 animate-spin text-primary" />
                 </span>
-                <span className="text-[14px] font-medium text-muted-foreground">
-                  {status === 'analyzing' ? 'Loading challenge...' : 'Verifying...'}
+                <span className="text-[14px] font-normal text-muted-foreground leading-[17px]">
+                  Verifying...
                 </span>
               </div>
             )}
 
             {(status === 'challenge' || status === 'showAnswer') && (
               <div className="flex items-center gap-3">
-                <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md border-2 border-primary bg-primary/10">
+                <span className="flex h-[28px] w-[28px] flex-shrink-0 items-center justify-center rounded-[2px] border-2 border-primary bg-primary/10">
                   <span className="h-2.5 w-2.5 rounded-full bg-primary" />
                 </span>
-                <div className="min-w-0">
-                  <span className="block text-[14px] font-semibold text-foreground leading-tight">
-                    Complete check
-                  </span>
-                  <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                    {challenge ? CHALLENGE_LABELS[challenge.type] : 'Human check'}
-                  </span>
-                </div>
+                <span className="text-[14px] font-normal text-foreground leading-[17px]">
+                  Verify you&apos;re human
+                </span>
               </div>
             )}
 
             {status === 'verified' && (
               <div className="flex items-center gap-3 min-w-0">
-                <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                <span className="flex h-[28px] w-[28px] flex-shrink-0 items-center justify-center rounded-[2px] bg-primary text-primary-foreground">
                   <Check className="h-4 w-4" strokeWidth={3} />
                 </span>
-                <div className="min-w-0">
-                  <span className="block text-[14px] font-semibold text-foreground truncate leading-tight">
-                    You are human
-                  </span>
-                  {siteKey === 'demo' && (
-                    <button
-                      type="button"
-                      onClick={resetWidget}
-                      className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
-                    >
-                      <RotateCcw className="h-2.5 w-2.5" />
-                      Try another challenge
-                    </button>
-                  )}
-                </div>
+                <span className="text-[14px] font-normal text-foreground truncate leading-[17px]">
+                  Verified
+                </span>
               </div>
             )}
 
             {status === 'cooldown' && (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <AlertCircle className="h-6 w-6 flex-shrink-0 text-destructive" />
-                <span className="text-sm font-semibold text-destructive tabular-nums">
+                <span className="text-[13px] font-medium text-destructive tabular-nums">
                   Wait {cooldownTime}s
                 </span>
               </div>
             )}
           </div>
 
-          {/* Right: Original Stacked PicturaCAPTCHA Brand Badge */}
-          <div className="flex flex-col items-center flex-shrink-0 border-l border-border/70 pl-3.5 text-center leading-none">
-            <PicturaIcon size={22} />
-            <span className="mt-1 text-[11px] font-bold tracking-tight">
+          {/* Right / Bottom: reCAPTCHA-Proportioned PicturaCAPTCHA Mark */}
+          <div className="flex flex-col items-center flex-shrink-0 text-center leading-none">
+            <PicturaIcon size={24} />
+            <span className="mt-1 text-[10px] font-semibold tracking-tight leading-[11px]">
               <span className="text-primary">Pictura</span>
               <span className="text-foreground">CAPTCHA</span>
             </span>
-            <div className="mt-1 flex items-center gap-1 text-[9px] text-muted-foreground">
+            <div className="mt-0.5 flex items-center gap-1 text-[8.5px] text-muted-foreground leading-[10px]">
               <a href="/captcha/privacy" className="hover:text-foreground transition-colors">
                 Privacy
               </a>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true">-</span>
               <a href="/legal" className="hover:text-foreground transition-colors">
                 Terms
               </a>
@@ -801,9 +769,9 @@ export function SmartCaptcha({
                     <div className="mb-2 inline-flex h-9 w-9 items-center justify-center rounded-full bg-destructive/10 text-destructive">
                       <AlertCircle className="h-4 w-4" />
                     </div>
-                    <p className="text-sm font-semibold text-foreground">Not quite — loading a new check</p>
+                    <p className="text-sm font-medium text-foreground">Try again</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Expected:{' '}
+                      Answer:{' '}
                       <span className="font-semibold text-primary">{lastCorrectAnswer}</span>
                     </p>
                   </div>
@@ -811,21 +779,9 @@ export function SmartCaptcha({
 
                 {status === 'challenge' && challenge && (
                   <div className="space-y-3.5">
-                    {/* Challenge Header with Type Label & Refresh Button */}
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-foreground leading-snug">
-                        {challenge.question}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => loadNewChallenge(challenge.type)}
-                        aria-label="Load a different challenge"
-                        title="Try a different challenge"
-                        className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
-                      >
-                        <RefreshCw className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                    <p className="text-sm font-medium text-foreground leading-snug">
+                      {challenge.question}
+                    </p>
 
                     {requiredSteps > 1 && (
                       <div className="flex items-center gap-2.5">
@@ -883,23 +839,13 @@ export function SmartCaptcha({
                             )
                           })}
                         </div>
-                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                          <span className="font-mono tabular-nums">
-                            Selected {selectedImages.length} / {challenge.targetCount}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => checkAnswer()}
-                            disabled={selectedImages.length === 0}
-                            className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
-                          >
-                            Verify
-                          </button>
-                        </div>
+                        <p className="text-center font-mono text-xs text-muted-foreground tabular-nums">
+                          {selectedImages.length} / {challenge.targetCount} selected
+                        </p>
                       </div>
                     )}
 
-                    {/* Typing */}
+                    {/* Typing (Auto-Verifies on full entry) */}
                     {challenge.type === 'typing' && (
                       <div className="space-y-2.5">
                         <div className="flex h-12 items-center justify-center rounded-xl border border-border bg-secondary/50">
@@ -910,38 +856,28 @@ export function SmartCaptcha({
                             {challenge.distortedText}
                           </span>
                         </div>
-                        <div className="flex gap-2">
-                          <input
-                            type="text"
-                            value={userAnswer}
-                            onChange={(e) =>
-                              setUserAnswer(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+                        <input
+                          type="text"
+                          value={userAnswer}
+                          onChange={(e) =>
+                            setUserAnswer(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault()
+                              checkAnswer(userAnswer)
                             }
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault()
-                                checkAnswer(userAnswer)
-                              }
-                            }}
-                            placeholder="Type 5 characters"
-                            maxLength={challenge.answer.length}
-                            aria-label="Type the verification characters"
-                            autoComplete="off"
-                            className="h-10 flex-1 rounded-xl border border-border bg-card px-3.5 font-mono text-sm uppercase tracking-widest text-foreground outline-none focus:border-primary"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => checkAnswer(userAnswer)}
-                            disabled={userAnswer.length === 0}
-                            className="h-10 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
-                          >
-                            Verify
-                          </button>
-                        </div>
+                          }}
+                          placeholder="Type 5 characters"
+                          maxLength={challenge.answer.length}
+                          aria-label="Type the verification characters"
+                          autoComplete="off"
+                          className="h-10 w-full rounded-xl border border-border bg-card px-3.5 text-center font-mono text-sm uppercase tracking-widest text-foreground outline-none focus:border-primary"
+                        />
                       </div>
                     )}
 
-                    {/* Slider (Auto-verifies on reaching target or Verify click) */}
+                    {/* Slider (Auto-Verifies on target match or release) */}
                     {challenge.type === 'slider' && (
                       <div className="space-y-2.5">
                         <input
@@ -955,18 +891,9 @@ export function SmartCaptcha({
                           onTouchEnd={() => checkAnswer()}
                           className="h-2.5 w-full cursor-pointer appearance-none rounded-full bg-secondary [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
                         />
-                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                          <span className="font-mono tabular-nums">
-                            Current: <strong className="text-foreground">{sliderValue}</strong> (target {challenge.sliderTarget})
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => checkAnswer()}
-                            className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-                          >
-                            Verify
-                          </button>
-                        </div>
+                        <p className="text-center font-mono text-xs text-muted-foreground tabular-nums">
+                          <strong className="text-foreground">{sliderValue}</strong> / {challenge.sliderTarget}
+                        </p>
                       </div>
                     )}
 
