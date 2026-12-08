@@ -124,14 +124,14 @@ export default function NewsletterSuccessPage() {
           >
             <Link
               href="/studio"
-              className="flex-1 inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
+              className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-colors"
             >
               Start Creating
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/blog"
-              className="flex-1 inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl border border-border bg-card text-foreground font-semibold hover:bg-secondary/50 transition-colors"
+              className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 h-12 px-6 rounded-xl border border-border bg-card text-foreground font-semibold hover:bg-secondary/50 transition-colors"
             >
               Read Blog
             </Link>

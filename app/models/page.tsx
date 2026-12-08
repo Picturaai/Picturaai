@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import {
+  Aperture,
   ArrowRight,
   AudioLines,
   Brush,
@@ -20,7 +21,6 @@ import {
   FileImage,
   Film,
   Headphones,
-  Layers,
   Maximize,
   Mic,
   Music,
@@ -230,7 +230,7 @@ export default function ModelsPage() {
                   </Link>
                 </div>
 
-                <div className="overflow-hidden rounded-2xl border border-border bg-[#161210]">
+                <div className="overflow-hidden rounded-2xl border border-border bg-card">
                   <div className="relative aspect-square">
                     <Image
                       src="/images/model-sample-turbo.jpg"
@@ -241,8 +241,8 @@ export default function ModelsPage() {
                       priority
                     />
                   </div>
-                  <div className="border-t border-white/10 px-4 py-3 text-[#F5EFE8]">
-                    <p className="text-[11px] font-mono text-[#B7A99B]">Generated with pi-1.5-turbo</p>
+                  <div className="border-t border-border px-4 py-3 text-foreground">
+                    <p className="text-[11px] font-mono text-muted-foreground">Generated with pi-1.5-turbo</p>
                     <p className="mt-0.5 text-xs font-medium">&ldquo;Hyperrealistic mountain landscape at golden hour&rdquo;</p>
                   </div>
                 </div>
@@ -277,7 +277,7 @@ export default function ModelsPage() {
                     description: 'Produce consistent brand imagery, social media content, and marketing materials.',
                   },
                   {
-                    icon: Layers,
+                    icon: Aperture,
                     title: 'Rapid Prototyping',
                     description: 'Quickly iterate on visual concepts and ideas before committing to full production.',
                   },
@@ -410,7 +410,7 @@ export default function ModelsPage() {
 
                   <div className="flex flex-wrap items-center gap-4">
                     <Link
-                      href="/developers/dashboard"
+                      href="/developers/dashboard?tab=api-keys"
                       prefetch={false}
                       className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
                     >
@@ -650,7 +650,7 @@ export default function ModelsPage() {
                   </div>
                 </div>
 
-                <div className="overflow-hidden rounded-2xl border border-border bg-[#161210]">
+                <div className="overflow-hidden rounded-2xl border border-border bg-card">
                   <div className="relative aspect-square">
                     <Image
                       src="/images/model-sample-pi10.jpg"
@@ -660,8 +660,8 @@ export default function ModelsPage() {
                       className="object-cover"
                     />
                   </div>
-                  <div className="border-t border-white/10 px-4 py-3 text-[#F5EFE8]">
-                    <p className="text-[11px] font-mono text-[#B7A99B]">Generated with pi-1.0</p>
+                  <div className="border-t border-border px-4 py-3 text-foreground">
+                    <p className="text-[11px] font-mono text-muted-foreground">Generated with pi-1.0</p>
                     <p className="mt-0.5 text-xs font-medium">&ldquo;Mountain landscape at golden hour&rdquo;</p>
                   </div>
                 </div>
@@ -772,11 +772,11 @@ export default function ModelsPage() {
               <p className="text-2xl font-bold text-foreground mb-1">From {formatModelPrice('pi-1.0')}</p>
               <p className="text-xs text-muted-foreground mb-4">Pay-as-you-go per request in {country.name} · No subscriptions</p>
               <Link
-                href="/developers/dashboard"
+                href="/developers/dashboard?tab=api-keys"
                 prefetch={false}
-                className="inline-flex items-center justify-center w-full gap-2 px-4 py-2 rounded-xl bg-foreground text-background text-sm font-semibold hover:opacity-90 transition-opacity"
+                className="inline-flex items-center justify-center w-full gap-2 px-4 py-2.5 rounded-full bg-foreground text-background text-sm font-semibold hover:opacity-90 transition-opacity"
               >
-                Open Developer Platform
+                Get API Key
               </Link>
             </div>
           </div>

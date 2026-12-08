@@ -10,11 +10,10 @@ import {
   Download,
   Upload,
   AudioLines,
-  Sparkles,
   Plus,
   Trash2,
   BookOpen,
-  Layers,
+  Disc3,
   LayoutGrid,
   List,
   FolderCheck,
@@ -48,12 +47,12 @@ export function VoiceMethodPicker({
   onSelectVoiceDesign: () => void
 }) {
   return (
-    <div className="max-w-2xl mx-auto py-2 sm:py-4 space-y-6">
+    <div className="w-full py-2 sm:py-4 space-y-6">
       <h2 className="text-center text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
         Pick a method
       </h2>
 
-      <div className="grid grid-cols-1 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Option 1: Instant Voice Clone */}
         <button
           type="button"
@@ -251,7 +250,7 @@ export function VoiceDesignStudio({
   }
 
   return (
-    <form onSubmit={handleCreate} className="max-w-2xl mx-auto rounded-[26px] border border-border bg-card p-6 sm:p-8 space-y-5">
+    <form onSubmit={handleCreate} className="w-full rounded-[26px] border border-border bg-card p-6 sm:p-8 space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-foreground">Voice Design</h2>
@@ -326,7 +325,7 @@ export function VoiceDesignStudio({
         disabled={creating}
         className="w-full h-11 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
       >
-        <Sparkles className="h-4 w-4" />
+        <AudioLines className="h-4 w-4" />
         <span>{creating ? 'Creating voice...' : 'Design & Use Voice'}</span>
       </button>
     </form>
@@ -391,7 +390,7 @@ export function SoundEffectsStudio({
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
+    <div className="w-full space-y-5">
       <form onSubmit={handleGenerate} className="rounded-[26px] border border-border bg-card p-6 sm:p-8 space-y-5">
         <div className="space-y-1">
           <h2 className="text-xl font-semibold text-foreground">Sound Effects</h2>
@@ -554,7 +553,7 @@ export function StemSplitterStudio({
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
+    <div className="w-full space-y-5">
       <div className="rounded-[26px] border border-border bg-card p-6 sm:p-8 space-y-5">
         <div className="space-y-1">
           <h2 className="text-xl font-semibold text-foreground">Stem Splitter</h2>
@@ -564,7 +563,7 @@ export function StemSplitterStudio({
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <label className="flex-1 h-12 rounded-full border border-border bg-background px-5 flex items-center justify-center gap-2 text-sm font-medium text-foreground hover:bg-secondary cursor-pointer transition-colors">
+          <label className="w-full sm:flex-1 h-12 rounded-full border border-border bg-background px-5 flex items-center justify-center gap-2 text-sm font-medium text-foreground hover:bg-secondary cursor-pointer transition-colors">
             <Upload className="h-4 w-4 text-muted-foreground" />
             <span>{sourceName ? `Replace: ${sourceName}` : 'Upload Audio File'}</span>
             <input
@@ -578,7 +577,7 @@ export function StemSplitterStudio({
             type="button"
             onClick={handleUseDemoTrack}
             disabled={processing}
-            className="h-12 rounded-full bg-foreground text-background px-6 text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
+            className="h-12 w-full sm:w-auto rounded-full bg-foreground text-background px-6 text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
           >
             {processing ? 'Separating...' : 'Try Studio Sample'}
           </button>
@@ -596,7 +595,7 @@ export function StemSplitterStudio({
               >
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold text-foreground">{stem.label}</span>
-                  <Layers className="h-4 w-4 text-primary" />
+                  <Disc3 className="h-4 w-4 text-primary" />
                 </div>
                 <audio controls src={stem.url} className="w-full h-9" />
                 <a
@@ -680,7 +679,7 @@ export function AudiobooksStudio({
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
+    <div className="w-full space-y-5">
       <div className="rounded-[26px] border border-border bg-card p-6 sm:p-8 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">

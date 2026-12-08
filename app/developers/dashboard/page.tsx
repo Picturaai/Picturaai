@@ -42,7 +42,7 @@ import {
   Eye,
   EyeOff,
   TerminalSquare,
-  Layers,
+  Aperture,
   Search,
   MoreHorizontal,
   ReceiptText,
@@ -151,7 +151,7 @@ const PLATFORM_UPDATES = [
     title: 'Batch & 4x Upscale API',
     description:
       'Generate multi-variation sets, remove backgrounds, and upscale assets up to 4x in a single pipeline.',
-    icon: Layers,
+    icon: Aperture,
   },
   {
     id: 'pictura-captcha',
@@ -381,7 +381,8 @@ export default function DeveloperDashboard() {
           localStorage.removeItem('pictura_session')
           localStorage.removeItem('pictura_developer')
         }
-        window.location.replace('/developers/login')
+        const redirectTarget = encodeURIComponent(window.location.pathname + window.location.search)
+        window.location.replace(`/developers/login?redirect=${redirectTarget}`)
         return
       }
 
@@ -391,15 +392,16 @@ export default function DeveloperDashboard() {
       })
 
       if (!res.ok) {
+        const redirectTarget = encodeURIComponent(window.location.pathname + window.location.search)
         if (res.status === 401) {
           localStorage.removeItem('pictura_session')
           localStorage.removeItem('pictura_developer')
-          window.location.replace('/developers/login')
+          window.location.replace(`/developers/login?redirect=${redirectTarget}`)
           return
         }
         const errorData = await res.json().catch(() => ({}))
         toast.error(errorData.error || 'Failed to load developer platform')
-        window.location.replace('/developers/login')
+        window.location.replace(`/developers/login?redirect=${redirectTarget}`)
         return
       }
 
@@ -442,7 +444,19 @@ export default function DeveloperDashboard() {
       // ignore malformed localStorage
     }
 
-    const paymentState = new URLSearchParams(window.location.search).get('payment')
+    const urlParams = new URLSearchParams(window.location.search)
+    const tabParam = urlParams.get('tab')
+    if (
+      tabParam === 'home' ||
+      tabParam === 'api-keys' ||
+      tabParam === 'usage' ||
+      tabParam === 'billing' ||
+      tabParam === 'settings'
+    ) {
+      setActiveTab(tabParam)
+    }
+
+    const paymentState = urlParams.get('payment')
     const pendingUrl = localStorage.getItem('pictura_pending_payment_url')
     if (pendingUrl) setPendingPaymentUrl(pendingUrl)
 
@@ -1123,7 +1137,7 @@ export default function DeveloperDashboard() {
                 prefetch={false}
                 className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted-foreground hover:bg-secondary/50 hover:text-foreground transition-colors"
               >
-                <Layers className="h-4 w-4 flex-shrink-0" strokeWidth={1.75} />
+                <Aperture className="h-4 w-4 flex-shrink-0" strokeWidth={1.75} />
                 <span>Models</span>
               </Link>
               <Link
@@ -1167,7 +1181,7 @@ export default function DeveloperDashboard() {
 
         {/* Main Workspace Content */}
         <main className="flex-1 min-w-0">
-          <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-9">
+          <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-9">
             {/* HOME TAB (Screenshots 1, 4, 6) */}
             {activeTab === 'home' && (
               <div className="space-y-8">
@@ -1414,39 +1428,20 @@ export default function DeveloperDashboard() {
                         prefetch={false}
                         className={`group relative overflow-hidden rounded-2xl border p-6 transition-colors ${
                           model.featured
-                            ? 'md:col-span-2 border-[#2A221D] bg-[#161210] text-[#FAF8F5] hover:border-primary/70'
+                            ? 'md:col-span-2 border-primary/40 bg-secondary/45 text-foreground hover:border-primary'
                             : 'border-border bg-card text-foreground hover:border-primary/50'
                         }`}
                       >
-                        {model.featured && (
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 360 180"
-                            className="pointer-events-none absolute right-0 top-0 h-full w-64 opacity-35"
-                          >
-                            <circle cx="240" cy="64" r="2.2" fill="#E8C9A4" />
-                            <circle cx="272" cy="82" r="1.5" fill="#C87941" />
-                            <circle cx="298" cy="54" r="1.8" fill="#FAF8F5" />
-                            <circle cx="322" cy="96" r="2" fill="#E8C9A4" />
-                            <circle cx="212" cy="94" r="1.4" fill="#FAF8F5" />
-                            <circle cx="260" cy="116" r="1.6" fill="#C87941" />
-                            <circle cx="310" cy="132" r="1.4" fill="#E8C9A4" />
-                            <circle cx="192" cy="52" r="1.2" fill="#C87941" />
-                            <line x1="240" y1="36" x2="240" y2="92" stroke="#E8C9A4" strokeWidth="0.9" opacity="0.65" />
-                            <line x1="212" y1="64" x2="268" y2="64" stroke="#E8C9A4" strokeWidth="0.9" opacity="0.65" />
-                            <circle cx="240" cy="64" r="18" fill="none" stroke="#C87941" strokeWidth="0.8" opacity="0.45" />
-                          </svg>
-                        )}
                         <div className="relative flex items-start justify-between gap-3">
                           <div
                             className={`flex h-12 w-12 flex-col items-center justify-center rounded-xl border font-mono leading-none ${
                               model.featured
-                                ? 'border-white/15 bg-white/10 text-[#FAF8F5]'
-                                : 'border-border bg-[#161210] text-[#FAF8F5]'
+                                ? 'border-primary/30 bg-primary/12 text-primary'
+                                : 'border-border bg-secondary text-foreground'
                             }`}
                           >
                             <span className="text-sm font-semibold">{model.badgeTop}</span>
-                            <span className="mt-0.5 text-[9px] text-white/75">
+                            <span className="mt-0.5 text-[9px] text-muted-foreground">
                               {model.badgeBottom}
                             </span>
                           </div>
@@ -1463,11 +1458,7 @@ export default function DeveloperDashboard() {
                         </div>
 
                         <h3 className="relative mt-5 text-lg font-semibold tracking-tight">{model.name}</h3>
-                        <p
-                          className={`relative mt-1.5 text-sm leading-relaxed max-w-xl ${
-                            model.featured ? 'text-[#D6CBC0]' : 'text-muted-foreground'
-                          }`}
-                        >
+                        <p className="relative mt-1.5 text-sm leading-relaxed max-w-xl text-muted-foreground">
                           {model.description}
                         </p>
                       </Link>

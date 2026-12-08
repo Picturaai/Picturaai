@@ -20,7 +20,7 @@ import {
   MessageSquareText,
   Code2,
   ArrowRight,
-  Sparkles,
+  Tag,
 } from 'lucide-react'
 import type { FishAudioFormat, FishTtsModel, VoicePersona } from '@/lib/fish-audio'
 import type { StudioGenerationItem } from '@/lib/voice-studio-utils'
@@ -652,7 +652,7 @@ export function ExpressionGuideSheet({
             <ArrowRight className="h-4 w-4" />
           </button>
           <p className="text-center text-xs text-muted-foreground">
-            Need a starting point? <Sparkles className="inline h-3 w-3 text-primary" /> Auto Tag adds directions to your script.
+            Need a starting point? <Tag className="inline h-3 w-3 text-primary" /> Auto Tag adds directions to your script.
           </p>
         </div>
       </div>

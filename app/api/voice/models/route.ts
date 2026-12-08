@@ -5,8 +5,20 @@ import {
   getVoiceApiKey,
   normalizeFishModelsResponse,
 } from '@/lib/fish-audio'
+import { getAuthenticatedDeveloper } from '@/lib/developer-session'
 
 export async function GET(req: NextRequest) {
+  const developer = await getAuthenticatedDeveloper(req)
+  if (!developer) {
+    return NextResponse.json(
+      {
+        error: 'Sign in to access Pictura Voice models and studio features.',
+        code: 'AUTH_REQUIRED',
+      },
+      { status: 401 }
+    )
+  }
+
   const apiKey = getVoiceApiKey()
   const search = req.nextUrl.searchParams.get('q')?.trim().slice(0, 64) || ''
   const language = req.nextUrl.searchParams.get('language')?.trim().slice(0, 10) || ''

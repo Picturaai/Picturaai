@@ -18,7 +18,7 @@ import {
   ChevronDown,
   Languages,
   Plus,
-  Sparkles,
+  Tag,
   GripVertical,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -659,7 +659,7 @@ export function VoiceWorkbench({
                 aria-label="Auto tag script with expressions"
                 className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground hover:border-primary transition-colors whitespace-nowrap"
               >
-                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                <Tag className="h-3.5 w-3.5 text-primary" />
                 <span>Auto Tag</span>
               </button>
 

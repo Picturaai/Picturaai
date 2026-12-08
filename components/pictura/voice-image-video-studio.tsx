@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import {
   Plus,
@@ -9,7 +9,7 @@ import {
   UserRound,
   ChevronRight,
   ChevronDown,
-  Wand2,
+  Type,
   History,
   X,
   Image as ImageIcon,
@@ -18,7 +18,7 @@ import {
   ArrowUp,
   Loader2,
   Download,
-  Sparkles,
+  Aperture,
   Check,
   ExternalLink,
 } from 'lucide-react'
@@ -59,7 +59,7 @@ const QUICK_CHIPS: Array<{
     label: 'Image',
     mode: 'image',
     model: 'pi-1.5-turbo',
-    presetPrompt: 'Editorial Lagos twilight portrait of @Zainab in dark obsidian silk and warm copper lighting',
+    presetPrompt: 'Editorial Lagos twilight portrait of @Zainab in terracotta silk and soft golden hour lighting',
   },
   {
     label: 'Video',
@@ -77,13 +77,13 @@ const QUICK_CHIPS: Array<{
     label: 'Pictura 1.5 Turbo',
     mode: 'image',
     model: 'pi-1.5-turbo',
-    presetPrompt: 'Ultra-detailed Afrofuturist studio visual of @Image 1 with terracotta rim lighting',
+    presetPrompt: 'Ultra-detailed Afrofuturist editorial visual of @Image 1 with warm terracotta sunlight',
   },
   {
     label: 'Pictura 1.0',
     mode: 'image',
     model: 'pi-1.0',
-    presetPrompt: 'Warm editorial photography of @Amina in an indigo headwrap inside a dark mahogany gallery',
+    presetPrompt: 'Warm editorial photography of @Amina in an indigo headwrap inside a sunlit Lagos gallery',
   },
   {
     label: 'Voice Sync',
@@ -109,7 +109,7 @@ const INITIAL_SHOWCASE_HISTORY: MediaGenerationRecord[] = [
   {
     id: 'showcase-1',
     mode: 'image',
-    prompt: 'Afrofuturist runner crossing Lagos twilight overpass in obsidian streetwear and warm copper accents',
+    prompt: 'Afrofuturist runner crossing Lagos twilight overpass in streetwear and warm copper accents',
     model: 'Pictura 1.5 Turbo',
     aspectRatio: '16:9',
     mediaUrl: '/images/african/lagos-runner.jpg',
@@ -153,6 +153,17 @@ export function VoiceImageVideoStudio() {
   const [generating, setGenerating] = useState(false)
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const modelMenuRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const onOutsideClick = (e: MouseEvent) => {
+      if (modelMenuRef.current && !modelMenuRef.current.contains(e.target as Node)) {
+        setModelMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', onOutsideClick)
+    return () => document.removeEventListener('mousedown', onOutsideClick)
+  }, [])
 
   const selectedModelMeta =
     MODEL_OPTIONS.find((m) => m.id === selectedModel) || MODEL_OPTIONS[0]
@@ -192,7 +203,7 @@ export function VoiceImageVideoStudio() {
   const handleEnhancePrompt = async () => {
     const base =
       prompt.trim() ||
-      'Editorial African studio visual of @Image 1 in rich obsidian shadows and warm terracotta highlights'
+      'Editorial African studio visual of @Image 1 with warm natural daylight and subtle terracotta accents'
     setEnhancing(true)
     try {
       const res = await fetch('/api/improve-prompt', {
@@ -214,12 +225,12 @@ export function VoiceImageVideoStudio() {
         }
       }
       setPrompt(
-        `${base}, cinematic dark espresso studio backdrop, subtle warm terracotta rim lighting, sharp 85mm editorial detail`
+        `${base}, warm natural studio daylight, clean editorial framing, subtle terracotta highlights, sharp 85mm detail`
       )
       toast.success('Refined prompt with studio lighting cues')
     } catch {
       setPrompt(
-        `${base}, cinematic dark espresso studio backdrop, subtle warm terracotta rim lighting, sharp 85mm editorial detail`
+        `${base}, warm natural studio daylight, clean editorial framing, subtle terracotta highlights, sharp 85mm detail`
       )
       toast.success('Refined prompt with studio lighting cues')
     } finally {
@@ -299,12 +310,31 @@ export function VoiceImageVideoStudio() {
         toast.error(data?.error || 'Image generation service is busy — try again shortly')
         return
       } else {
+        let effectivePrompt = finalPrompt
+        if (composerMode === 'agent') {
+          try {
+            const improveRes = await fetch('/api/improve-prompt', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ prompt: finalPrompt, mode: 'image', force: true }),
+            })
+            if (improveRes.ok) {
+              const improvedData = await improveRes.json().catch(() => ({}))
+              if (typeof improvedData?.improvedPrompt === 'string' && improvedData.improvedPrompt.trim()) {
+                effectivePrompt = improvedData.improvedPrompt.trim()
+                setPrompt(effectivePrompt)
+              }
+            }
+          } catch {
+            // Proceed with original prompt
+          }
+        }
         const res = await fetch('/api/generate/text-to-image', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             requestId,
-            prompt: `${finalPrompt} (aspect ratio ${aspectRatio})`,
+            prompt: `${effectivePrompt} (aspect ratio ${aspectRatio})`,
             model: selectedModel,
           }),
         })
@@ -314,8 +344,8 @@ export function VoiceImageVideoStudio() {
           const item: MediaGenerationRecord = {
             id: requestId,
             mode: composerMode,
-            prompt: finalPrompt,
-            model: selectedModelMeta.label,
+            prompt: effectivePrompt,
+            model: composerMode === 'agent' ? `${selectedModelMeta.label} · Agent` : selectedModelMeta.label,
             aspectRatio,
             mediaUrl,
             mediaType: 'image',
@@ -323,7 +353,11 @@ export function VoiceImageVideoStudio() {
           }
           setHistory((prev) => [item, ...prev])
           setActiveTab('history')
-          toast.success('Image generated in Pictura Studio')
+          toast.success(
+            composerMode === 'agent'
+              ? 'Agent refined and generated your visual'
+              : 'Image generated in Pictura Studio'
+          )
           return
         }
         toast.error(data?.error || 'Could not generate right now — please try again')
@@ -336,9 +370,9 @@ export function VoiceImageVideoStudio() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto w-full space-y-5 pb-6">
-      {/* Upper Dark Canvas Card (Matches Screenshot 2's Explore / History + Quick Chips + Avatars) */}
-      <div className="rounded-[26px] border border-[#2C221D] bg-[#161210] text-[#FAF6F0] p-5 sm:p-6 space-y-5 shadow-xl">
+    <div className="w-full space-y-5 pb-6">
+      {/* Upper Warm Light Canvas Card (Explore / History + Quick Chips + Avatars) */}
+      <div className="rounded-[26px] border border-border bg-card text-foreground p-5 sm:p-7 space-y-5 shadow-xs">
         {/* Sub-Tabs Row: Explore | History + ? + Trophy */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-6">
@@ -347,13 +381,13 @@ export function VoiceImageVideoStudio() {
               onClick={() => setActiveTab('explore')}
               className={`relative pb-2 text-base font-semibold transition-colors ${
                 activeTab === 'explore'
-                  ? 'text-[#FAF6F0]'
-                  : 'text-[#8F8073] hover:text-[#D9CBBF]'
+                  ? 'text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <span>Explore</span>
               {activeTab === 'explore' && (
-                <span className="absolute left-1/2 -translate-x-1/2 bottom-0 h-0.5 w-6 rounded-full bg-[#C87941]" />
+                <span className="absolute left-1/2 -translate-x-1/2 bottom-0 h-0.5 w-6 rounded-full bg-primary" />
               )}
             </button>
             <button
@@ -361,13 +395,13 @@ export function VoiceImageVideoStudio() {
               onClick={() => setActiveTab('history')}
               className={`relative pb-2 text-base font-semibold transition-colors ${
                 activeTab === 'history'
-                  ? 'text-[#FAF6F0]'
-                  : 'text-[#8F8073] hover:text-[#D9CBBF]'
+                  ? 'text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <span>History</span>
               {activeTab === 'history' && (
-                <span className="absolute left-1/2 -translate-x-1/2 bottom-0 h-0.5 w-6 rounded-full bg-[#C87941]" />
+                <span className="absolute left-1/2 -translate-x-1/2 bottom-0 h-0.5 w-6 rounded-full bg-primary" />
               )}
             </button>
           </div>
@@ -380,7 +414,7 @@ export function VoiceImageVideoStudio() {
                 setShowcaseOpen(false)
               }}
               aria-label="Image and Video guide"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#2F241E] bg-[#1E1815] text-[#CBBCAE] hover:border-[#C87941] hover:text-[#FAF6F0] transition-colors"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground transition-colors"
             >
               <HelpCircle className="h-4 w-4" />
             </button>
@@ -391,7 +425,7 @@ export function VoiceImageVideoStudio() {
                 setHelpOpen(false)
               }}
               aria-label="Featured creator showcase"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#2F241E] bg-[#1E1815] text-[#CBBCAE] hover:border-[#C87941] hover:text-[#FAF6F0] transition-colors"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground transition-colors"
             >
               <Trophy className="h-4 w-4" />
             </button>
@@ -400,21 +434,22 @@ export function VoiceImageVideoStudio() {
 
         {/* Guide Popover */}
         {helpOpen && (
-          <div className="rounded-2xl border border-[#382C25] bg-[#1E1815] p-4 text-xs text-[#D5C8BB] space-y-2">
+          <div className="rounded-2xl border border-border bg-secondary/50 p-4 text-xs text-muted-foreground space-y-2">
             <div className="flex items-center justify-between">
-              <p className="font-semibold text-[#FAF6F0]">How @References Work</p>
+              <p className="font-semibold text-foreground">How @References Work</p>
               <button
                 type="button"
                 onClick={() => setHelpOpen(false)}
-                className="text-[#9E8F81] hover:text-[#FAF6F0]"
+                aria-label="Close guide"
+                className="text-muted-foreground hover:text-foreground"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
             <p className="leading-relaxed">
               Pick an African Avatar or upload your own reference frame, then mention{' '}
-              <span className="font-mono text-[#E8A977]">@Image 1</span> or{' '}
-              <span className="font-mono text-[#E8A977]">@Zainab</span> in your prompt to keep
+              <span className="font-mono text-primary">@Image 1</span> or{' '}
+              <span className="font-mono text-primary">@Zainab</span> in your prompt to keep
               facial identity and styling consistent across scenes.
             </p>
           </div>
@@ -422,17 +457,17 @@ export function VoiceImageVideoStudio() {
 
         {/* Showcase Banner */}
         {showcaseOpen && (
-          <div className="rounded-2xl border border-[#C87941]/40 bg-[#211915] p-4 flex items-center justify-between gap-3">
+          <div className="rounded-2xl border border-primary/35 bg-primary/8 p-4 flex items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <p className="text-xs font-semibold text-[#E8A977]">Lagos Creator Showcase</p>
-              <p className="text-xs text-[#CFC2B5]">
+              <p className="text-xs font-semibold text-primary">Lagos Creator Showcase</p>
+              <p className="text-xs text-muted-foreground">
                 Explore full multi-model canvas controls inside Pictura Studio.
               </p>
             </div>
             <Link
               href="/studio"
               prefetch={false}
-              className="inline-flex h-8 items-center gap-1 rounded-full bg-[#C87941] px-3.5 text-xs font-semibold text-[#161210] shrink-0"
+              className="inline-flex h-8 items-center gap-1 rounded-full bg-foreground px-3.5 text-xs font-semibold text-background hover:bg-primary transition-colors shrink-0"
             >
               <span>Full Studio</span>
               <ExternalLink className="h-3 w-3" />
@@ -442,7 +477,7 @@ export function VoiceImageVideoStudio() {
 
         {activeTab === 'explore' ? (
           <>
-            {/* 2 Rows of Quick Preset + Chips (Matches Screenshot 2) */}
+            {/* Quick Preset + Chips */}
             <div className="flex flex-wrap gap-2">
               {QUICK_CHIPS.map((chip) => (
                 <button
@@ -454,37 +489,36 @@ export function VoiceImageVideoStudio() {
                     setPrompt(chip.presetPrompt)
                     toast.success(`Loaded ${chip.label} preset`)
                   }}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#342821] bg-[#1E1815] px-3.5 text-xs sm:text-sm font-medium text-[#EFE7DE] hover:border-[#C87941] hover:bg-[#261E1A] transition-colors"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-background px-3.5 text-xs sm:text-sm font-medium text-foreground hover:border-primary hover:bg-secondary/60 transition-colors"
                 >
-                  <Plus className="h-3.5 w-3.5 text-[#C87941]" />
+                  <Plus className="h-3.5 w-3.5 text-primary" />
                   <span>{chip.label}</span>
                 </button>
               ))}
             </div>
 
-            {/* Avatars Feature Card (Matches Screenshot 2 with 3 overlapping African portraits) */}
-            <div className="rounded-[22px] border border-[#342821] bg-[#1D1714] p-5 flex items-center justify-between gap-4 overflow-hidden">
+            {/* Avatars Feature Card (3 overlapping African portraits in warm light card) */}
+            <div className="rounded-[22px] border border-border bg-secondary/45 p-5 sm:p-6 flex items-center justify-between gap-4 overflow-hidden">
               <div className="space-y-2.5 min-w-0">
                 <div className="flex items-center gap-2">
-                  <UserRound className="h-5 w-5 text-[#E4A876]" />
-                  <h3 className="text-lg sm:text-xl font-semibold tracking-tight text-[#FAF6F0]">
+                  <UserRound className="h-5 w-5 text-primary" />
+                  <h3 className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
                     Avatars
                   </h3>
                 </div>
-                <p className="text-xs sm:text-sm text-[#B7A89B] leading-snug max-w-[175px]">
-                  Keep characters consistent
+                <p className="text-xs sm:text-sm text-muted-foreground leading-snug max-w-[240px]">
+                  Keep characters consistent across images, videos, and lip sync
                 </p>
                 <button
                   type="button"
                   onClick={() => setAvatarsModalOpen(true)}
-                  className="inline-flex h-9 items-center gap-1 rounded-full border border-[#3D3028] bg-[#261E1A] px-4 text-xs sm:text-sm font-medium text-[#FAF6F0] hover:border-[#C87941] transition-colors"
+                  className="inline-flex h-9 items-center gap-1 rounded-full border border-border bg-card px-4 text-xs sm:text-sm font-medium text-foreground hover:border-primary transition-colors"
                 >
                   <span>View all</span>
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
 
-              {/* 3 Overlapping African Studio Portrait Cards (Exact fan arrangement of Screenshot 2) */}
               <button
                 type="button"
                 onClick={() => setAvatarsModalOpen(true)}
@@ -495,32 +529,32 @@ export function VoiceImageVideoStudio() {
                   src="/images/african/tunde.jpg"
                   alt="Tunde Adeyemi avatar"
                   referrerPolicy="no-referrer"
-                  className="h-14 w-12 sm:h-16 sm:w-14 rounded-xl object-cover object-top border-2 border-[#1D1714] -rotate-6 translate-y-2 group-hover:-translate-x-1 transition-transform"
+                  className="h-14 w-12 sm:h-18 sm:w-16 rounded-xl object-cover object-top border-2 border-card -rotate-6 translate-y-2 shadow-sm group-hover:-translate-x-1 transition-transform"
                 />
                 <img
                   src="/images/african/zainab.jpg"
                   alt="Zainab Bello avatar"
                   referrerPolicy="no-referrer"
-                  className="relative z-10 h-20 w-16 sm:h-24 sm:w-20 rounded-2xl object-cover object-top border-2 border-[#C87941]/70 -mx-3 shadow-xl group-hover:scale-105 transition-transform"
+                  className="relative z-10 h-20 w-16 sm:h-26 sm:w-22 rounded-2xl object-cover object-top border-2 border-primary/70 -mx-3 shadow-md group-hover:scale-105 transition-transform"
                 />
                 <img
                   src="/images/african/amina.jpg"
                   alt="Amina Diallo avatar"
                   referrerPolicy="no-referrer"
-                  className="h-16 w-14 sm:h-20 sm:w-16 rounded-xl object-cover object-top border-2 border-[#1D1714] rotate-6 translate-y-2 group-hover:translate-x-1 transition-transform"
+                  className="h-16 w-14 sm:h-22 sm:w-18 rounded-xl object-cover object-top border-2 border-card rotate-6 translate-y-2 shadow-sm group-hover:translate-x-1 transition-transform"
                 />
               </button>
             </div>
           </>
         ) : (
           /* History Tab Grid */
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {history.map((item) => (
               <div
                 key={item.id}
-                className="rounded-2xl border border-[#312620] bg-[#1C1613] overflow-hidden"
+                className="rounded-2xl border border-border bg-background overflow-hidden"
               >
-                <div className="relative aspect-[4/3] bg-[#120E0C]">
+                <div className="relative aspect-[4/3] bg-secondary">
                   {item.mediaType === 'video' ? (
                     <video
                       src={item.mediaUrl}
@@ -540,17 +574,17 @@ export function VoiceImageVideoStudio() {
                     href={item.mediaUrl}
                     download={`pictura-${item.id}.jpg`}
                     aria-label="Download media"
-                    className="absolute right-2.5 bottom-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-[#161210]/85 text-[#FAF6F0] hover:bg-[#C87941] hover:text-[#161210] transition-colors"
+                    className="absolute right-2.5 bottom-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-card/90 text-foreground border border-border hover:bg-primary hover:text-primary-foreground transition-colors"
                   >
                     <Download className="h-3.5 w-3.5" />
                   </a>
                 </div>
                 <div className="p-3.5 space-y-1">
-                  <div className="flex items-center justify-between text-[11px] text-[#B5A699]">
-                    <span className="font-semibold text-[#E4A876]">{item.model}</span>
+                  <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                    <span className="font-semibold text-primary">{item.model}</span>
                     <span>{item.createdAt}</span>
                   </div>
-                  <p className="text-xs text-[#E7DDD3] line-clamp-2">{item.prompt}</p>
+                  <p className="text-xs text-foreground line-clamp-2">{item.prompt}</p>
                 </div>
               </div>
             ))}
@@ -558,11 +592,11 @@ export function VoiceImageVideoStudio() {
         )}
       </div>
 
-      {/* Bottom Interactive Composer Sheet (Matches Screenshot 2's bottom sheet) */}
-      <div className="rounded-[26px] border border-[#332720] bg-[#1B1512] text-[#FAF6F0] p-4 sm:p-5 space-y-4 shadow-2xl">
-        {/* Top Row: Segmented Mode Tabs + Magic Enhance + History + Clear */}
+      {/* Bottom Interactive Composer Sheet (Warm Light Pictura Card) */}
+      <div className="rounded-[26px] border border-border bg-card text-foreground p-4 sm:p-6 space-y-4 shadow-sm">
+        {/* Top Row: Segmented Mode Tabs + Refine + History + Clear */}
         <div className="flex items-center justify-between gap-1.5">
-          <div className="inline-flex items-center rounded-full bg-[#261E1A] p-0.5 sm:p-1 border border-[#352922] min-w-0">
+          <div className="inline-flex items-center rounded-full bg-secondary p-0.5 sm:p-1 border border-border min-w-0">
             {(
               [
                 { id: 'image', label: 'Image' },
@@ -575,10 +609,10 @@ export function VoiceImageVideoStudio() {
                 key={tab.id}
                 type="button"
                 onClick={() => setComposerMode(tab.id)}
-                className={`rounded-full px-2.5 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`rounded-full px-2.5 sm:px-4 py-1.5 text-[11px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
                   composerMode === tab.id
-                    ? 'bg-[#FAF6F0] text-[#161210] font-semibold'
-                    : 'text-[#BDB0A3] hover:text-[#FAF6F0]'
+                    ? 'bg-card text-foreground font-semibold shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {tab.label}
@@ -591,21 +625,21 @@ export function VoiceImageVideoStudio() {
               type="button"
               disabled={enhancing}
               onClick={handleEnhancePrompt}
-              aria-label="Enhance prompt"
-              title="Enhance prompt"
-              className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[#D9CBBF] hover:bg-[#2A201B] hover:text-[#E8A977] transition-colors"
+              aria-label="Refine prompt"
+              title="Refine prompt"
+              className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-primary transition-colors"
             >
               {enhancing ? (
                 <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 animate-spin" />
               ) : (
-                <Wand2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <Type className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               )}
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('history')}
               aria-label="Open media history"
-              className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[#D9CBBF] hover:bg-[#2A201B] hover:text-[#FAF6F0] transition-colors"
+              className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
             >
               <History className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
@@ -616,19 +650,19 @@ export function VoiceImageVideoStudio() {
                 toast.info('Cleared prompt')
               }}
               aria-label="Clear prompt"
-              className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-[#D9CBBF] hover:bg-[#2A201B] hover:text-[#FAF6F0] transition-colors"
+              className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
             >
               <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
           </div>
         </div>
 
-        {/* Reference Tray: @Image 1 card + Image refs tile (Exact Screenshot 2 structure) */}
+        {/* Reference Tray */}
         <div className="flex items-center gap-2.5 overflow-x-auto pb-0.5">
           {references.map((refItem) => (
             <div
               key={refItem.id}
-              className="relative h-24 w-24 shrink-0 rounded-2xl overflow-hidden border border-[#3A2D25] bg-[#120E0C]"
+              className="relative h-24 w-24 shrink-0 rounded-2xl overflow-hidden border border-border bg-secondary"
             >
               <img
                 src={refItem.url}
@@ -636,7 +670,7 @@ export function VoiceImageVideoStudio() {
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-2 py-1.5">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-2 py-1.5">
                 <span className="text-[11px] font-semibold text-white truncate block">
                   {refItem.label}
                 </span>
@@ -647,14 +681,13 @@ export function VoiceImageVideoStudio() {
                   setReferences((prev) => prev.filter((r) => r.id !== refItem.id))
                 }
                 aria-label={`Remove ${refItem.label}`}
-                className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#FAF6F0] text-[#161210] hover:bg-[#C87941] transition-colors"
+                className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-card text-foreground shadow-xs hover:bg-primary hover:text-primary-foreground transition-colors"
               >
                 <X className="h-3 w-3" />
               </button>
             </div>
           ))}
 
-          {/* Image refs upload / gallery picker tile */}
           <div className="relative h-24 w-24 shrink-0">
             <input
               ref={fileInputRef}
@@ -666,7 +699,7 @@ export function VoiceImageVideoStudio() {
             <button
               type="button"
               onClick={() => setRefPickerOpen((prev) => !prev)}
-              className="h-full w-full rounded-2xl border border-[#382C25] bg-[#241C18] hover:border-[#C87941] flex flex-col items-center justify-center gap-1.5 text-[#C8B9AB] hover:text-[#FAF6F0] transition-colors"
+              className="h-full w-full rounded-2xl border border-border bg-secondary/60 hover:border-primary flex flex-col items-center justify-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
             >
               <ImageIcon className="h-5 w-5" />
               <span className="text-[11px] font-medium">Image refs</span>
@@ -675,7 +708,7 @@ export function VoiceImageVideoStudio() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               aria-label="Upload image reference from device"
-              className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#FAF6F0] text-[#161210] hover:bg-[#C87941] transition-colors"
+              className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-card text-foreground border border-border hover:bg-primary hover:text-primary-foreground transition-colors"
             >
               <MoreHorizontal className="h-3 w-3" />
             </button>
@@ -684,20 +717,20 @@ export function VoiceImageVideoStudio() {
 
         {/* Inline Reference Quick Picker */}
         {refPickerOpen && (
-          <div className="rounded-2xl border border-[#352922] bg-[#161210] p-3 space-y-2.5">
+          <div className="rounded-2xl border border-border bg-background p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#FAF6F0]">
+              <span className="text-xs font-semibold text-foreground">
                 Pick a Pictura Reference or Upload
               </span>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="rounded-full bg-[#C87941] px-3 py-1 text-[11px] font-semibold text-[#161210]"
+                className="rounded-full bg-foreground px-3 py-1 text-[11px] font-semibold text-background hover:bg-primary transition-colors"
               >
                 Upload File
               </button>
             </div>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
               {GALLERY_REFS.map((g) => (
                 <button
                   key={g.id}
@@ -707,7 +740,7 @@ export function VoiceImageVideoStudio() {
                     setRefPickerOpen(false)
                     toast.success(`Attached ${g.label}`)
                   }}
-                  className="group relative aspect-square rounded-xl overflow-hidden border border-[#342821] hover:border-[#C87941]"
+                  className="group relative aspect-square rounded-xl overflow-hidden border border-border hover:border-primary"
                 >
                   <img
                     src={g.url}
@@ -715,7 +748,7 @@ export function VoiceImageVideoStudio() {
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover object-top"
                   />
-                  <span className="absolute inset-x-0 bottom-0 bg-black/75 py-0.5 text-[10px] font-medium text-white text-center">
+                  <span className="absolute inset-x-0 bottom-0 bg-black/70 py-0.5 text-[10px] font-medium text-white text-center">
                     {g.label}
                   </span>
                 </button>
@@ -728,15 +761,23 @@ export function VoiceImageVideoStudio() {
         <textarea
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          rows={2}
-          placeholder="Describe your image or reference by using @..."
-          className="w-full resize-none bg-transparent text-sm sm:text-base text-[#FAF6F0] placeholder:text-[#8E7F72] focus:outline-none leading-relaxed"
+          rows={3}
+          placeholder={
+            composerMode === 'video'
+              ? 'Describe camera motion, lighting, and scene using @...'
+              : composerMode === 'lipsync'
+                ? 'Describe your talking character scene and narration tone using @...'
+                : composerMode === 'agent'
+                  ? 'Give the Creative Agent a rough idea — it will expand and render it...'
+                  : 'Describe your image or reference by using @...'
+          }
+          className="w-full resize-none bg-transparent text-sm sm:text-base text-foreground placeholder:text-muted-foreground focus:outline-none leading-relaxed"
         />
 
         {/* Settings Popover (Aspect Ratio) */}
         {settingsOpen && (
-          <div className="rounded-2xl border border-[#352922] bg-[#161210] p-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-[#CBBCAE]">Frame Ratio</span>
+          <div className="rounded-2xl border border-border bg-secondary/50 p-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Frame Ratio</span>
             <div className="flex items-center gap-1.5">
               {(['1:1', '16:9', '9:16'] as const).map((ratio) => (
                 <button
@@ -745,8 +786,8 @@ export function VoiceImageVideoStudio() {
                   onClick={() => setAspectRatio(ratio)}
                   className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                     aspectRatio === ratio
-                      ? 'bg-[#C87941] text-[#161210] font-semibold'
-                      : 'border border-[#352922] bg-[#221B17] text-[#D8CBBF]'
+                      ? 'bg-foreground text-background font-semibold'
+                      : 'border border-border bg-card text-foreground hover:border-primary'
                   }`}
                 >
                   {ratio}
@@ -756,22 +797,22 @@ export function VoiceImageVideoStudio() {
           </div>
         )}
 
-        {/* Bottom Controls Bar: Model Selector + Settings Sliders + Submit ↑ */}
-        <div className="flex items-center justify-between gap-2 pt-1">
-          <div className="flex items-center gap-2">
-            <div className="relative">
+        {/* Bottom Controls Bar: Model Selector (Aperture icon) + Settings + Submit ↑ */}
+        <div className="flex items-center justify-between gap-2 pt-1 border-t border-border">
+          <div className="flex items-center gap-2 pt-2">
+            <div ref={modelMenuRef} className="relative">
               <button
                 type="button"
                 onClick={() => setModelMenuOpen((prev) => !prev)}
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-[#362A23] bg-[#261E1A] px-3.5 text-xs sm:text-sm font-medium text-[#FAF6F0] hover:border-[#C87941] transition-colors"
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-secondary/70 px-3.5 text-xs sm:text-sm font-medium text-foreground hover:border-primary transition-colors"
               >
-                <Sparkles className="h-3.5 w-3.5 text-[#E4A876]" />
+                <Aperture className="h-4 w-4 text-primary" />
                 <span>{selectedModelMeta.label}</span>
-                <ChevronDown className="h-3.5 w-3.5 text-[#A99A8D]" />
+                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
               </button>
 
               {modelMenuOpen && (
-                <div className="absolute left-0 bottom-12 z-30 w-56 rounded-2xl border border-[#382C25] bg-[#161210] p-1.5 shadow-2xl space-y-1">
+                <div className="absolute left-0 bottom-12 z-30 w-56 rounded-2xl border border-border bg-card p-1.5 shadow-xl space-y-1">
                   {MODEL_OPTIONS.map((opt) => (
                     <button
                       key={opt.id}
@@ -782,16 +823,16 @@ export function VoiceImageVideoStudio() {
                       }}
                       className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-left transition-colors ${
                         selectedModel === opt.id
-                          ? 'bg-[#2A201B] text-[#FAF6F0]'
-                          : 'text-[#CBBCAE] hover:bg-[#211A16]'
+                          ? 'bg-secondary text-foreground'
+                          : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
                       }`}
                     >
                       <div>
-                        <p className="text-xs font-semibold">{opt.label}</p>
-                        <p className="text-[10px] text-[#9A8B7E]">{opt.tag}</p>
+                        <p className="text-xs font-semibold text-foreground">{opt.label}</p>
+                        <p className="text-[10px] text-muted-foreground">{opt.tag}</p>
                       </div>
                       {selectedModel === opt.id && (
-                        <Check className="h-3.5 w-3.5 text-[#E8A977]" />
+                        <Check className="h-3.5 w-3.5 text-primary" />
                       )}
                     </button>
                   ))}
@@ -805,38 +846,45 @@ export function VoiceImageVideoStudio() {
               aria-label="Generation frame settings"
               className={`flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
                 settingsOpen
-                  ? 'border-[#C87941] bg-[#C87941]/20 text-[#FAF6F0]'
-                  : 'border-[#362A23] bg-[#261E1A] text-[#DFD3C6] hover:border-[#C87941]'
+                  ? 'border-primary bg-primary/12 text-primary'
+                  : 'border-border bg-secondary/70 text-foreground hover:border-primary'
               }`}
             >
               <SlidersHorizontal className="h-4 w-4" />
             </button>
           </div>
 
-          <button
-            type="button"
-            disabled={generating}
-            onClick={handleSubmitGeneration}
-            aria-label="Generate visual"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C87941] text-[#161210] hover:bg-[#D8884F] disabled:opacity-50 transition-colors"
-          >
-            {generating ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <ArrowUp className="h-4 w-4 stroke-[2.5]" />
-            )}
-          </button>
+          <div className="pt-2">
+            <button
+              type="button"
+              disabled={generating}
+              onClick={handleSubmitGeneration}
+              aria-label="Generate visual"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-foreground text-background hover:bg-primary disabled:opacity-50 transition-colors"
+            >
+              {generating ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ArrowUp className="h-4 w-4 stroke-[2.5]" />
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Consistent African Avatars Modal */}
+      {/* Consistent African Avatars Modal (Warm Light Card) */}
       {avatarsModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-[26px] border border-[#352922] bg-[#161210] text-[#FAF6F0] p-5 sm:p-6 space-y-4 shadow-2xl">
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-foreground/45 p-4 backdrop-blur-xs"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAvatarsModalOpen(false)
+          }}
+        >
+          <div className="w-full max-w-2xl rounded-[26px] border border-border bg-card text-foreground p-5 sm:p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-lg font-semibold">Consistent African Avatars</h3>
-                <p className="text-xs text-[#A99A8D]">
+                <h3 className="text-lg font-semibold text-foreground">Consistent African Avatars</h3>
+                <p className="text-xs text-muted-foreground">
                   Tap any character to attach their @handle into your prompt
                 </p>
               </div>
@@ -844,21 +892,21 @@ export function VoiceImageVideoStudio() {
                 type="button"
                 onClick={() => setAvatarsModalOpen(false)}
                 aria-label="Close avatars modal"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#241C18] text-[#D4C6B9] hover:text-[#FAF6F0]"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-muted-foreground hover:text-foreground"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {CONSISTENT_AFRICAN_AVATARS.map((av) => (
                 <button
                   key={av.id}
                   type="button"
                   onClick={() => handleAttachAvatar(av)}
-                  className="group text-left rounded-2xl border border-[#312620] bg-[#1E1815] overflow-hidden hover:border-[#C87941] transition-colors"
+                  className="group text-left rounded-2xl border border-border bg-background overflow-hidden hover:border-primary transition-colors"
                 >
-                  <div className="aspect-[4/3] w-full overflow-hidden bg-[#120E0C]">
+                  <div className="aspect-[4/3] w-full overflow-hidden bg-secondary">
                     <img
                       src={av.avatar}
                       alt={av.name}
@@ -868,14 +916,14 @@ export function VoiceImageVideoStudio() {
                   </div>
                   <div className="p-3 space-y-0.5">
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-semibold text-[#FAF6F0] truncate">
+                      <span className="text-xs font-semibold text-foreground truncate">
                         {av.name}
                       </span>
-                      <span className="font-mono text-[10px] font-semibold text-[#E8A977]">
+                      <span className="font-mono text-[10px] font-semibold text-primary">
                         {av.handle}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#A49588] truncate">{av.style}</p>
+                    <p className="text-[11px] text-muted-foreground truncate">{av.style}</p>
                   </div>
                 </button>
               ))}

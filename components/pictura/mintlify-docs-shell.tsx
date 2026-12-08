@@ -29,7 +29,6 @@ import {
   Code2,
   KeyRound,
   Lock,
-  Layers,
   Terminal,
   FileText,
   ExternalLink,
@@ -64,7 +63,7 @@ const CARD_ICONS: Record<DocCardItem['icon'], React.ComponentType<{ className?: 
   code: Code2,
   key: KeyRound,
   lock: Lock,
-  layers: Layers,
+  layers: Blocks,
   terminal: Terminal,
 }
 

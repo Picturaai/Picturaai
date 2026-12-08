@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
-import { ArrowRight, Layers, Server, FlaskConical, Cpu, BadgeCheck, Fingerprint, BarChart3, BookOpen, Microscope, GitBranch, Check, X, MapPin, CircleDollarSign, Image as ImageIcon, Clock, Clapperboard, Music, ChevronDown, Wand2, Lightbulb, Maximize2, Aperture, Type, Bell, Mic2, SlidersHorizontal, Download, Star, CircleDot, Users, Heart, Lock, Pencil } from 'lucide-react'
+import { ArrowRight, Server, FlaskConical, Cpu, BadgeCheck, Fingerprint, BarChart3, BookOpen, Microscope, GitBranch, Check, X, MapPin, CircleDollarSign, Image as ImageIcon, Clock, Clapperboard, Music, ChevronDown, Wand2, Lightbulb, Maximize2, Aperture, Type, Bell, Mic2, SlidersHorizontal, Download, Star, CircleDot, Users, Heart, Lock, Pencil } from 'lucide-react'
 import { PicturaIcon } from './pictura-logo'
 import { AudioPreviewPlayer, type InstrumentalInfo } from './audio-preview-player'
 import { GitHubIcon, GitHubStarButton } from './github-star-button'
@@ -34,7 +34,7 @@ const features = [
     description: 'Describe any scene, concept, or idea and Pictura generates it in seconds.',
   },
   {
-    icon: Layers,
+    icon: ImageIcon,
     title: 'Image to Image',
     description: 'Upload a reference and describe transformations to reimagine existing visuals.',
   },
@@ -907,7 +907,7 @@ export function Landing() {
               <div className="flex flex-col md:hidden">
                 {[
                   { icon: Cpu, label: 'Prompt Analysis', desc: 'NLP parsing & intent detection' },
-                  { icon: Layers, label: 'Model Router', desc: 'Style-optimized model selection' },
+                  { icon: GitBranch, label: 'Model Router', desc: 'Style-optimized model selection' },
                   { icon: Aperture, label: 'Diffusion Engine', desc: 'Multi-pass image generation' },
                   { icon: BadgeCheck, label: 'Safety & Enhance', desc: 'Content filter & upscaling' },
                   { icon: Server, label: 'Edge Delivery', desc: 'CDN-backed global output' },
@@ -940,7 +940,7 @@ export function Landing() {
                   </div>
                   {[
                     { icon: Cpu, label: 'Prompt Analysis', desc: 'NLP parsing' },
-                    { icon: Layers, label: 'Model Router', desc: 'Style routing' },
+                    { icon: GitBranch, label: 'Model Router', desc: 'Style routing' },
                     { icon: Aperture, label: 'Diffusion', desc: 'Generation' },
                     { icon: BadgeCheck, label: 'Safety', desc: 'Filter & enhance' },
                     { icon: Server, label: 'Delivery', desc: 'CDN output' },

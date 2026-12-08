@@ -57,19 +57,19 @@ export default function ApiDocsPage() {
             <span className="font-semibold text-foreground">{formatModelPrice('pi-1.0')}</span>{' '}
             per image.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-3 pt-1">
             <Link
-              href="/developers/dashboard"
+              href={isLoggedIn ? '/developers/dashboard?tab=api-keys' : '/developers/signup'}
               prefetch={false}
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 whitespace-nowrap"
+              className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 whitespace-nowrap"
             >
-              <span>{isLoggedIn ? 'Open Dashboard' : 'Get Free API Key'}</span>
+              <span>{isLoggedIn ? 'Manage API Keys' : 'Get Free API Key'}</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               href="/developers/playground"
               prefetch={false}
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-6 text-sm font-medium text-foreground transition-colors hover:bg-secondary whitespace-nowrap"
+              className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-border bg-card px-6 text-sm font-medium text-foreground transition-colors hover:bg-secondary whitespace-nowrap"
             >
               <TerminalSquare className="h-4 w-4 text-primary" />
               <span>Playground</span>
@@ -77,7 +77,7 @@ export default function ApiDocsPage() {
             <Link
               href="/docs"
               prefetch={false}
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-6 text-sm font-medium text-foreground transition-colors hover:bg-secondary whitespace-nowrap"
+              className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-border bg-card px-6 text-sm font-medium text-foreground transition-colors hover:bg-secondary whitespace-nowrap"
             >
               <BookOpen className="h-4 w-4 text-muted-foreground" />
               <span>Full Docs</span>
@@ -306,11 +306,11 @@ export default function ApiDocsPage() {
                 </li>
               </ul>
               <Link
-                href="/developers/dashboard"
+                href={isLoggedIn ? '/developers/dashboard?tab=billing' : '/developers/signup'}
                 prefetch={false}
                 className="mt-5 inline-flex h-10 w-full items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
               >
-                {isLoggedIn ? 'Top Up Credits' : 'Start Building'}
+                {isLoggedIn ? 'Top Up Credits' : 'Get API Key'}
               </Link>
             </div>
           </div>

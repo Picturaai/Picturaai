@@ -3,13 +3,13 @@
 import { motion } from 'framer-motion'
 import Link from 'next/link'
 import {
+  Aperture,
   ArrowRight,
   AudioLines,
   Check,
   Cpu,
   Film,
   Image as ImageIcon,
-  Layers,
   MapPin,
   SlidersHorizontal,
   Wand2,
@@ -64,7 +64,7 @@ const MODEL_TIERS = [
     resolution: 'Up to 2048 × 2048',
     latency: '2–5s',
     highlight: true,
-    icon: Layers,
+    icon: Aperture,
     note: 'Photorealistic studio imagery, product shots, 2x faster inference & enhanced micro-detail.',
   },
   {
@@ -281,7 +281,7 @@ export default function PricingPage() {
                 <Link
                   href="/developers/signup"
                   prefetch={false}
-                  className="group inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+                  className="group inline-flex h-12 w-full sm:flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 whitespace-nowrap"
                 >
                   Get API Key
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -289,7 +289,7 @@ export default function PricingPage() {
                 <Link
                   href="/docs"
                   prefetch={false}
-                  className="inline-flex h-12 items-center justify-center rounded-full border border-border bg-background px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+                  className="inline-flex h-12 w-full sm:w-auto items-center justify-center rounded-full border border-border bg-background px-6 text-sm font-medium text-foreground transition-colors hover:bg-secondary whitespace-nowrap"
                 >
                   Read Docs
                 </Link>

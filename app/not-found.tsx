@@ -115,14 +115,14 @@ export default function NotFound() {
           >
             <Link
               href="/"
-              className="flex-1 inline-flex items-center justify-center gap-2 h-14 px-8 rounded-xl bg-primary text-primary-foreground text-base font-semibold hover:bg-primary/90 transition-colors"
+              className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 h-14 px-8 rounded-xl bg-primary text-primary-foreground text-base font-semibold hover:bg-primary/90 transition-colors"
             >
               <Home className="h-5 w-5" />
               Go Home
             </Link>
             <button
               onClick={() => window.history.back()}
-              className="flex-1 inline-flex items-center justify-center gap-2 h-14 px-8 rounded-xl border border-border bg-card text-foreground text-base font-semibold hover:bg-secondary/50 transition-colors"
+              className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 h-14 px-8 rounded-xl border border-border bg-card text-foreground text-base font-semibold hover:bg-secondary/50 transition-colors"
             >
               <ArrowLeft className="h-5 w-5" />
               Go Back

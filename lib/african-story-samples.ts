@@ -1,12 +1,9 @@
-import { encodeWavFromMonoSamples } from './voice-studio-utils'
-
 export interface StorySpeaker {
   id: string
+  referenceId: string
   name: string
   role: string
   avatar: string
-  pitch: number
-  rate: number
   accentNote: string
 }
 
@@ -29,7 +26,6 @@ export interface AfricanStoryTemplate {
   category: string
   badge: string
   excerpt: string
-  soundscape: 'harmattan' | 'sahel' | 'lagos-night' | 'benin-brass'
   durationLabel: string
   speakers: StorySpeaker[]
   chapters: StoryChapter[]
@@ -50,38 +46,34 @@ export interface ConsistentAvatar {
 export const AFRICAN_STORY_SPEAKERS: Record<string, StorySpeaker> = {
   tunde: {
     id: 'tunde',
+    referenceId: 'bf322df2096a46f18c579d0baa36f41d',
     name: 'Tunde Adeyemi',
     role: 'Baritone Narrator',
     avatar: '/images/african/tunde.jpg',
-    pitch: 0.9,
-    rate: 0.96,
     accentNote: 'Lagos Studio Baritone',
   },
   zainab: {
     id: 'zainab',
+    referenceId: 'bebd3797a58b4b3d9934bf86776b7d2b',
     name: 'Zainab Bello',
     role: 'Lead Voice & Investigator',
     avatar: '/images/african/zainab.jpg',
-    pitch: 1.06,
-    rate: 1.0,
     accentNote: 'Crisp West African Alto',
   },
   amina: {
     id: 'amina',
+    referenceId: 'c2623f0c075b4492ac367989aee1576f',
     name: 'Amina Diallo',
     role: 'Elder Chronicler',
     avatar: '/images/african/amina.jpg',
-    pitch: 0.94,
-    rate: 0.91,
     accentNote: 'Warm Literary Mezzo',
   },
   kofi: {
     id: 'kofi',
+    referenceId: '536d3a5e000945adb7038665781a4aca',
     name: 'Kofi Mensah',
     role: 'Documentary Host',
     avatar: '/images/voice/voice_portrait_black_man_1796638252438.jpg',
-    pitch: 0.93,
-    rate: 0.98,
     accentNote: 'Accra Warm Tenor',
   },
 }
@@ -130,12 +122,11 @@ export const AFRICAN_STORY_TEMPLATES: AfricanStoryTemplate[] = [
     badge: 'Official Template',
     excerpt:
       'The harmattan dust had not settled over Ikoyi for three days when the brass vault went silent. Somewhere behind its carved mahogany doors...',
-    soundscape: 'harmattan',
-    durationLabel: '0:42',
+    durationLabel: 'S3 Pro',
     isTemplate: true,
     speakers: [AFRICAN_STORY_SPEAKERS.tunde, AFRICAN_STORY_SPEAKERS.zainab, AFRICAN_STORY_SPEAKERS.amina],
     sampleNarration:
-      'The harmattan dust had not settled over Ikoyi for three days when the brass vault went silent. Somewhere behind its carved mahogany doors, the last royal ledger had vanished without a single broken seal.',
+      '(calm) The harmattan dust had not settled over Ikoyi for three days when the brass vault went silent. Somewhere behind its carved mahogany doors, the last royal ledger had vanished without a single broken seal.',
     chapters: [
       {
         id: 'hv-ch1',
@@ -189,12 +180,11 @@ export const AFRICAN_STORY_TEMPLATES: AfricanStoryTemplate[] = [
     badge: 'Official Template',
     excerpt:
       'Before steel roads crossed the savannah, gold caravans moved by starlight from Timbuktu to Kano. Every bell carried the cadence of an empire...',
-    soundscape: 'sahel',
-    durationLabel: '0:38',
+    durationLabel: 'S3 Pro',
     isTemplate: true,
     speakers: [AFRICAN_STORY_SPEAKERS.amina, AFRICAN_STORY_SPEAKERS.kofi],
     sampleNarration:
-      'Before steel roads crossed the savannah, gold caravans moved by starlight from Timbuktu to Kano. Every brass bell on a lead camel carried the rhythm of scholars, astronomers, and master weavers.',
+      '(calm) Before steel roads crossed the savannah, gold caravans moved by starlight from Timbuktu to Kano. Every brass bell on a lead camel carried the rhythm of scholars, astronomers, and master weavers.',
     chapters: [
       {
         id: 'cs-ch1',
@@ -222,12 +212,11 @@ export const AFRICAN_STORY_TEMPLATES: AfricanStoryTemplate[] = [
     badge: 'Official Template',
     excerpt:
       'At 1:15 AM the lagoon turns to liquid obsidian, and the bridge lamps stretch like copper thread across Lagos. Tonight we explore African cinema sound...',
-    soundscape: 'lagos-night',
-    durationLabel: '0:34',
+    durationLabel: 'S3 Pro',
     isTemplate: true,
     speakers: [AFRICAN_STORY_SPEAKERS.tunde, AFRICAN_STORY_SPEAKERS.zainab],
     sampleNarration:
-      'At 1:15 AM the lagoon turns to liquid obsidian, and the bridge lights stretch like warm copper thread across Lagos. Welcome back to Night Shift Audio, where we craft soundscapes for African film.',
+      '(calm) At one fifteen AM the lagoon turns to liquid obsidian, and the bridge lights stretch like warm copper thread across Lagos. Welcome back to Night Shift Audio, where we craft soundscapes for African film.',
     chapters: [
       {
         id: 'tm-ch1',
@@ -255,12 +244,11 @@ export const AFRICAN_STORY_TEMPLATES: AfricanStoryTemplate[] = [
     badge: 'Official Template',
     excerpt:
       'Listen closely to the furnace before the bronze is poured. Centuries of lost-wax artistry live in that quiet breath between clay and fire...',
-    soundscape: 'benin-brass',
-    durationLabel: '0:36',
+    durationLabel: 'S3 Pro',
     isTemplate: true,
     speakers: [AFRICAN_STORY_SPEAKERS.kofi, AFRICAN_STORY_SPEAKERS.amina],
     sampleNarration:
-      'Listen closely to the furnace before the bronze is poured on Igun Street. Centuries of Benin lost-wax artistry live in that quiet breath between beeswax, red earth, and glowing fire.',
+      '(calm) Listen closely to the furnace before the bronze is poured on Igun Street. Centuries of Benin lost-wax artistry live in that quiet breath between beeswax, red earth, and glowing fire.',
     chapters: [
       {
         id: 'bg-ch1',
@@ -311,8 +299,7 @@ export function createBlankStoryProject(title = 'Untitled Audio Story'): African
     category: 'Custom Project',
     badge: 'My Project',
     excerpt: 'Start writing multi-speaker dialogue, podcasts, or lessons with inline pacing tags.',
-    soundscape: 'harmattan',
-    durationLabel: '0:20',
+    durationLabel: 'S3 Pro',
     isTemplate: false,
     updatedAt: 'Just now',
     speakers: [AFRICAN_STORY_SPEAKERS.tunde, AFRICAN_STORY_SPEAKERS.zainab],
@@ -339,89 +326,19 @@ export function createBlankStoryProject(title = 'Untitled Audio Story'): African
   }
 }
 
-export function stripStoryTagsForSpeech(text: string): string {
+/**
+ * Converts editorial inline tags like [pause], [whisper], [soft], [dramatic]
+ * into Fish Audio expressive control tokens so Fish Audio S3 Pro delivers authentic prosody.
+ */
+export function formatStoryScriptForFishAudio(text: string): string {
   return text
+    .replace(/\[long pause\]/gi, ' ... ... ')
     .replace(/\[pause\]/gi, ' ... ')
-    .replace(/\[long pause\]/gi, ' ...... ')
-    .replace(/\[[^\]]{1,48}\]/g, '')
-    .replace(/<\/?[a-zA-Z\s-]{2,24}>/g, '')
+    .replace(/\[soft\]/gi, '(soft)')
+    .replace(/\[whisper\]/gi, '(whisper)')
+    .replace(/\[dramatic\]/gi, '(dramatic)')
+    .replace(/\[warm\]/gi, '(calm)')
+    .replace(/\[([^\]]{1,32})\]/g, '($1)')
     .replace(/\s{2,}/g, ' ')
     .trim()
-}
-
-/**
- * Synthesizes a distinct, rich African-inspired studio acoustic bed (kora/kalimba pentatonic plucks + warm pad)
- * as a real playable WAV buffer so every single sample has unmistakable, musical, downloadable audio.
- */
-export function renderAfricanSampleWav(
-  soundscape: AfricanStoryTemplate['soundscape'],
-  durationSec = 8,
-  sampleRate = 22050
-): Uint8Array {
-  const safeDuration = Math.min(14, Math.max(3, durationSec))
-  const length = Math.floor(safeDuration * sampleRate)
-  const samples = new Float32Array(length)
-
-  // Distinct pentatonic scales & tempos per African story sample
-  const config = {
-    harmattan: {
-      // Moody minor pentatonic (D minor — mystery atmosphere)
-      notes: [293.66, 349.23, 392.0, 440.0, 523.25, 440.0, 349.23, 293.66],
-      stepSec: 0.52,
-      droneHz: 146.83,
-      shimmerHz: 220.0,
-    },
-    sahel: {
-      // Warm golden Kora-inspired G major pentatonic
-      notes: [392.0, 440.0, 493.88, 587.33, 659.25, 587.33, 493.88, 440.0],
-      stepSec: 0.44,
-      droneHz: 196.0,
-      shimmerHz: 293.66,
-    },
-    'lagos-night': {
-      // Smooth late-night Lagos neo-soul Rhodes progression
-      notes: [261.63, 311.13, 392.0, 466.16, 523.25, 466.16, 392.0, 311.13],
-      stepSec: 0.62,
-      droneHz: 130.81,
-      shimmerHz: 196.0,
-    },
-    'benin-brass': {
-      // Deep resonant bronze bell & percussion cadence
-      notes: [220.0, 261.63, 329.63, 392.0, 440.0, 329.63, 293.66, 220.0],
-      stepSec: 0.56,
-      droneHz: 110.0,
-      shimmerHz: 164.81,
-    },
-  }[soundscape]
-
-  for (let i = 0; i < length; i++) {
-    const t = i / sampleRate
-    const fadeEnv = Math.min(1, t / 0.2) * Math.min(1, (safeDuration - t) / 0.45)
-
-    // Warm resonant bass drone pad
-    const pad =
-      (Math.sin(2 * Math.PI * config.droneHz * t) * 0.16 +
-        Math.sin(2 * Math.PI * config.shimmerHz * t) * 0.09) *
-      (0.85 + 0.15 * Math.sin(2 * Math.PI * 0.35 * t))
-
-    // Plucked kora / kalimba harmonic melody
-    const stepIdx = Math.floor(t / config.stepSec)
-    const localT = t - stepIdx * config.stepSec
-    const noteFreq = config.notes[stepIdx % config.notes.length]
-    const pluckEnv = Math.exp(-localT * 5.2) * Math.min(1, localT / 0.008)
-    const pluck =
-      (Math.sin(2 * Math.PI * noteFreq * localT) * 0.24 +
-        Math.sin(2 * Math.PI * noteFreq * 2 * localT) * 0.09 * Math.exp(-localT * 9)) *
-      pluckEnv
-
-    // Subtle warm talking-drum pulse on every 2nd step
-    const drumCycle = t % (config.stepSec * 2)
-    const drumEnv = drumCycle < 0.18 ? Math.exp(-drumCycle * 22) : 0
-    const drumFreq = 92 + 38 * Math.exp(-drumCycle * 18)
-    const drum = Math.sin(2 * Math.PI * drumFreq * drumCycle) * drumEnv * 0.15
-
-    samples[i] = Math.max(-0.92, Math.min(0.92, (pad + pluck + drum) * fadeEnv))
-  }
-
-  return encodeWavFromMonoSamples(samples, sampleRate)
 }

@@ -1,11 +1,10 @@
 'use client'
 
 import React, { useEffect, useRef, useState } from 'react'
-import { X, Share2, FolderPlus, Check, Download, ArrowDown, Play, Pause } from 'lucide-react'
+import { X, Share2, FolderPlus, Check, Download, ArrowDown, Play, Pause, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { StudioGenerationItem } from '@/lib/voice-studio-utils'
-import { renderProceduralSoundEffect, encodeWavFromMonoSamples } from '@/lib/voice-studio-utils'
-import { formatDuration } from '@/lib/fish-audio'
+import { CURATED_VOICE_PERSONAS, formatDuration } from '@/lib/fish-audio'
 
 interface VoiceAudioPlayerModalProps {
   open: boolean
@@ -21,6 +20,12 @@ const WAVE_HEIGHTS = [
   20, 14, 12, 16, 28, 36, 24, 18, 14, 22, 28, 20, 16, 12, 20, 26, 32, 22, 18, 14, 20,
 ]
 
+function getAuthHeaders(): Record<string, string> {
+  if (typeof window === 'undefined') return {}
+  const token = localStorage.getItem('pictura_session')
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
 export function VoiceAudioPlayerModal({
   open,
   items,
@@ -31,10 +36,12 @@ export function VoiceAudioPlayerModal({
 }: VoiceAudioPlayerModalProps) {
   const activeItem = items.find((item) => item.id === activeId) || items[0] || null
   const [isPlaying, setIsPlaying] = useState(false)
+  const [loadingAudio, setLoadingAudio] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
-  const [fallbackUrl, setFallbackUrl] = useState<string | null>(null)
+  const [streamedUrl, setStreamedUrl] = useState<string | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const cacheRef = useRef<Map<string, string>>(new Map())
 
   useEffect(() => {
     if (!open) {
@@ -49,24 +56,72 @@ export function VoiceAudioPlayerModal({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open, onClose])
 
-  // Ensure every clip is playable even if it came from a starter demo item without a blob URL
+  useEffect(() => {
+    const cache = cacheRef.current
+    return () => {
+      cache.forEach((url) => URL.revokeObjectURL(url))
+      cache.clear()
+    }
+  }, [])
+
+  // For starter items without an audioUrl yet, synthesize real studio audio via Fish Audio API
   useEffect(() => {
     if (!open || !activeItem) return
     if (activeItem.audioUrl) {
-      setFallbackUrl(null)
+      setStreamedUrl(null)
+      setLoadingAudio(false)
       return
     }
-    const samples = renderProceduralSoundEffect(activeItem.text || 'studio voice sample', 4, 22050)
-    const wav = encodeWavFromMonoSamples(samples, 22050)
-    const blob = new Blob([wav.buffer as ArrayBuffer], { type: 'audio/wav' })
-    const url = URL.createObjectURL(blob)
-    setFallbackUrl(url)
-    return () => {
-      URL.revokeObjectURL(url)
-    }
-  }, [open, activeItem?.id, activeItem?.audioUrl, activeItem?.text])
 
-  const playableUrl = activeItem?.audioUrl || fallbackUrl
+    const cached = cacheRef.current.get(activeItem.id)
+    if (cached) {
+      setStreamedUrl(cached)
+      setLoadingAudio(false)
+      return
+    }
+
+    const controller = new AbortController()
+    setLoadingAudio(true)
+    const matchedPersona = CURATED_VOICE_PERSONAS.find((v) => v.id === activeItem.voiceId)
+
+    fetch('/api/voice/tts', {
+      method: 'POST',
+      credentials: 'include',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+      },
+      body: JSON.stringify({
+        text: activeItem.text,
+        referenceId: matchedPersona?.referenceId,
+        model: 's3-pro',
+        format: 'mp3',
+      }),
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}))
+          throw new Error(err?.error || 'Could not synthesize voice sample')
+        }
+        const blob = await res.blob()
+        const url = URL.createObjectURL(blob)
+        cacheRef.current.set(activeItem.id, url)
+        setStreamedUrl(url)
+      })
+      .catch((err) => {
+        if ((err as Error)?.name !== 'AbortError') {
+          toast.error((err as Error)?.message || 'Unable to load audio sample')
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingAudio(false)
+      })
+
+    return () => controller.abort()
+  }, [open, activeItem?.id, activeItem?.audioUrl, activeItem?.text, activeItem?.voiceId])
+
+  const playableUrl = activeItem?.audioUrl || streamedUrl
 
   useEffect(() => {
     if (!open || !playableUrl || !audioRef.current) return
@@ -82,7 +137,7 @@ export function VoiceAudioPlayerModal({
 
   const togglePlay = () => {
     const el = audioRef.current
-    if (!el) return
+    if (!el || loadingAudio) return
     if (isPlaying) {
       el.pause()
     } else {
@@ -109,10 +164,13 @@ export function VoiceAudioPlayerModal({
   }
 
   const handleDownload = () => {
-    if (!playableUrl) return
+    if (!playableUrl) {
+      toast.info('Audio is still loading from Pictura Voice')
+      return
+    }
     const a = document.createElement('a')
     a.href = playableUrl
-    a.download = `pictura-${activeItem.id}.${activeItem.audioUrl ? activeItem.format : 'wav'}`
+    a.download = `pictura-${activeItem.id}.${activeItem.audioUrl ? activeItem.format : 'mp3'}`
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
@@ -128,7 +186,6 @@ export function VoiceAudioPlayerModal({
       aria-label="Audio playback studio"
       className="fixed inset-0 z-50 flex flex-col justify-between bg-[#12100E] text-[#FAF6F0]"
     >
-      {/* Top Action Row (Matching Reference Screenshot 1: Save to Assets, Share, Close) */}
       <div className="flex items-center justify-between px-5 pt-5 sm:px-8 sm:pt-6">
         <div className="min-w-0 pr-4">
           <p className="text-sm font-medium text-[#FAF6F0] truncate">{activeItem.voiceName}</p>
@@ -171,13 +228,13 @@ export function VoiceAudioPlayerModal({
         </div>
       </div>
 
-      {/* Center Live Bar Visualizer + Play/Pause Button */}
       <div className="flex-1 flex flex-col items-center justify-center px-6 py-8">
         <button
           type="button"
           onClick={togglePlay}
+          disabled={loadingAudio}
           aria-label={isPlaying ? 'Pause audio' : 'Play audio'}
-          className="group flex flex-col items-center gap-6 focus:outline-none"
+          className="group flex flex-col items-center gap-6 focus:outline-none disabled:opacity-70"
         >
           <div className="flex items-center justify-center gap-[4px] sm:gap-[6px] h-20">
             {WAVE_HEIGHTS.map((h, idx) => {
@@ -198,10 +255,19 @@ export function VoiceAudioPlayerModal({
           </div>
 
           <div className="flex items-center gap-3 rounded-full border border-[#FAF6F0]/15 bg-[#FAF6F0]/8 px-4 py-2 text-xs text-[#FAF6F0]">
-            {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
-            <span className="font-mono tabular-nums">
-              {formatDuration(currentTime)} / {formatDuration(duration)}
-            </span>
+            {loadingAudio ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <span>Synthesizing studio audio...</span>
+              </>
+            ) : (
+              <>
+                {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
+                <span className="font-mono tabular-nums">
+                  {formatDuration(currentTime)} / {formatDuration(duration)}
+                </span>
+              </>
+            )}
           </div>
         </button>
 
@@ -210,10 +276,8 @@ export function VoiceAudioPlayerModal({
         </p>
       </div>
 
-      {/* Bottom White/Card Tray Sheet with Waveform Thumbnails & Download CTA */}
       <div className="rounded-t-[28px] bg-card text-foreground border-t border-border px-4 pt-5 pb-6 sm:px-8">
         <div className="max-w-3xl mx-auto space-y-5">
-          {/* Horizontal Scrollable Waveform Clip Switcher */}
           <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
             {items.slice(0, 12).map((clip) => {
               const isSelected = clip.id === activeItem.id
@@ -245,7 +309,6 @@ export function VoiceAudioPlayerModal({
             })}
           </div>
 
-          {/* Download Action Row */}
           <div className="flex items-center gap-3">
             <button
               type="button"

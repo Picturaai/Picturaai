@@ -12,7 +12,6 @@ import {
   GitBranch,
   Server,
   Image as ImageIcon,
-  Layers,
   Maximize2,
   Scissors,
   Search,
@@ -167,7 +166,7 @@ const TOOL_TILES = [
   { id: 'image', label: 'Image Gen', endpoint: 'Up to 2048px pi-1.5-turbo', icon: ImageIcon },
   { id: 'bg', label: 'Remove BG', endpoint: 'POST /api/v1/remove-background', icon: Scissors },
   { id: 'upscale', label: 'Upscale 4x', endpoint: 'POST /api/v1/upscale', icon: Maximize2 },
-  { id: 'batch', label: 'Batch Jobs', endpoint: 'POST /api/v1/batch', icon: Layers },
+  { id: 'batch', label: 'Batch Jobs', endpoint: 'POST /api/v1/batch', icon: Blocks },
 ]
 
 const PARTNER_TILES = [
@@ -487,7 +486,7 @@ export function PlatformUseCases() {
                 Plug Pictura directly into Vercel edge apps, AWS S3 storage, SendPulse campaigns, and GitHub workflows with Bearer auth.
               </p>
               <Link
-                href="/developers/dashboard"
+                href="/developers/dashboard?tab=api-keys"
                 prefetch={false}
                 className="mt-3.5 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
               >

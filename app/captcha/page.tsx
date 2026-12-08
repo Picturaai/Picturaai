@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { Check, EyeOff, Activity, BadgeCheck, Layers, Server, Code2, ArrowRight, Copy, CheckCircle2, X, Lock, Eye, Fingerprint } from 'lucide-react'
+import { Check, EyeOff, Activity, BadgeCheck, Cpu, Server, Code2, ArrowRight, Copy, CheckCircle2, X, Lock, Eye, Fingerprint } from 'lucide-react'
 import { Navbar } from '@/components/pictura/navbar'
 import { Footer } from '@/components/pictura/footer'
 import { OpenSourceBanner } from '@/components/pictura/open-source-banner'
@@ -434,7 +434,7 @@ export default function CaptchaPage() {
             >
               <div className="flex items-center gap-3 mb-4">
                 <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <Layers className="h-5 w-5 text-primary" />
+                  <Cpu className="h-5 w-5 text-primary" />
                 </div>
                 <h3 className="font-semibold text-foreground text-lg">9 Challenge Types</h3>
               </div>

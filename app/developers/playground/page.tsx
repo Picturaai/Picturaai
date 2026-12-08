@@ -334,7 +334,7 @@ function PlaygroundWorkbench() {
                   API Key
                 </label>
                 <Link
-                  href="/developers/dashboard"
+                  href="/developers/dashboard?tab=api-keys"
                   prefetch={false}
                   className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline whitespace-nowrap"
                 >
