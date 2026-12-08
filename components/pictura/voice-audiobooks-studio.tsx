@@ -23,8 +23,8 @@ import {
   X,
   UserPlus,
   Loader2,
-  Clock3,
-} from 'lucide-react'
+} from './voice-studio-icons'
+import { EmotionIcon, PauseCircleIcon, GenerateIcon } from './voice-studio-icons'
 import { toast } from 'sonner'
 import {
   AFRICAN_STORY_SPEAKERS,
@@ -663,13 +663,13 @@ export function VoiceAudiobooksStudio({
                   setHistoryOpen(false)
                 }}
                 aria-label="Open chapters list"
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
                   chaptersOpen
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border bg-background text-foreground hover:border-primary'
+                    ? 'bg-primary/10 text-primary'
+                    : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
                 }`}
               >
-                <List className="h-4 w-4" />
+                <List className="h-5 w-5" />
               </button>
               <span className="h-5 w-px bg-border shrink-0" />
               <input
@@ -686,6 +686,25 @@ export function VoiceAudiobooksStudio({
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
+                disabled={isChapterLoading || generatingChapter}
+                onClick={() => synthesizeAndPlayChapter(false)}
+                aria-label={isChapterPlaying ? 'Pause chapter preview' : 'Play chapter preview'}
+                className={`flex h-9 w-9 items-center justify-center rounded-full border transition-colors ${
+                  isChapterPlaying
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border bg-background text-foreground hover:border-primary'
+                }`}
+              >
+                {isChapterLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : isChapterPlaying ? (
+                  <Pause className="h-4 w-4" />
+                ) : (
+                  <Play className="h-4 w-4" />
+                )}
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   setSettingsOpen((prev) => !prev)
                   setHistoryOpen(false)
@@ -698,7 +717,7 @@ export function VoiceAudiobooksStudio({
                     : 'border-border bg-background text-foreground hover:border-primary'
                 }`}
               >
-                <Settings className="h-4 w-4" />
+                <Settings className="h-5 w-5" />
               </button>
               <button
                 type="button"
@@ -706,7 +725,7 @@ export function VoiceAudiobooksStudio({
                 aria-label="Share story link"
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground hover:border-primary transition-colors"
               >
-                <Link2 className="h-4 w-4" />
+                <Link2 className="h-5 w-5" />
               </button>
               <button
                 type="button"
@@ -715,7 +734,7 @@ export function VoiceAudiobooksStudio({
                 aria-label="Download chapter audio"
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground hover:border-primary disabled:opacity-50 transition-colors"
               >
-                <Download className="h-4 w-4" />
+                <Download className="h-5 w-5" />
               </button>
             </div>
           </div>
@@ -1097,8 +1116,18 @@ export function VoiceAudiobooksStudio({
                   : 'border-border bg-background text-foreground hover:border-primary'
               }`}
             >
-              <Tag className="h-3.5 w-3.5 text-primary hidden sm:block" />
               <span>Tags</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTagsPopoverOpen((prev) => !prev)}
+              aria-label="Add emotion"
+              aria-expanded={tagsPopoverOpen}
+              title="Add an emotion or delivery cue"
+              className="voice-story-tool flex shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground hover:border-primary hover:text-primary transition-colors"
+            >
+              <EmotionIcon className="h-5 w-5" />
             </button>
 
             <button
@@ -1106,29 +1135,9 @@ export function VoiceAudiobooksStudio({
               onClick={handleAutoPausePass}
               aria-label="Insert natural pauses"
               title="Insert natural [pause] cues"
-              className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground hover:border-primary hover:text-primary transition-colors"
+              className="voice-story-tool flex shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground hover:border-primary hover:text-primary transition-colors"
             >
-              <Clock3 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-            </button>
-
-            <button
-              type="button"
-              disabled={isChapterLoading || generatingChapter}
-              onClick={() => synthesizeAndPlayChapter(false)}
-              aria-label={isChapterPlaying ? 'Pause chapter preview' : 'Play chapter preview'}
-              className={`flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border transition-colors ${
-                isChapterPlaying
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-background text-foreground hover:border-primary'
-              }`}
-            >
-              {isChapterLoading ? (
-                <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 animate-spin" />
-              ) : isChapterPlaying ? (
-                <Pause className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              ) : (
-                <Play className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-current ml-0.5" />
-              )}
+              <PauseCircleIcon className="h-5 w-5" />
             </button>
 
             <button
@@ -1139,9 +1148,9 @@ export function VoiceAudiobooksStudio({
                 setChaptersOpen(false)
               }}
               aria-label="Voice engine settings"
-              className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground hover:border-primary transition-colors"
+              className="voice-story-tool flex shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground hover:border-primary transition-colors"
             >
-              <SlidersHorizontal className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <SlidersHorizontal className="h-5 w-5" />
             </button>
 
             <button
@@ -1152,9 +1161,9 @@ export function VoiceAudiobooksStudio({
                 setChaptersOpen(false)
               }}
               aria-label="Chapter generation history"
-              className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground hover:border-primary transition-colors"
+              className="voice-story-tool flex shrink-0 items-center justify-center rounded-full border border-border bg-background text-foreground hover:border-primary transition-colors"
             >
-              <History className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <History className="h-5 w-5" />
             </button>
           </div>
 
@@ -1162,14 +1171,15 @@ export function VoiceAudiobooksStudio({
             type="button"
             disabled={generatingChapter}
             onClick={() => synthesizeAndPlayChapter(true)}
-            className="inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-full bg-foreground px-4 sm:px-5 text-xs sm:text-sm font-semibold text-background hover:bg-primary disabled:opacity-60 transition-colors shrink-0"
+            aria-label={generatingChapter ? 'Generating chapter audio' : 'Generate chapter audio'}
+            className="voice-story-generate inline-flex h-10 min-w-0 items-center gap-2 rounded-full bg-foreground px-4 sm:px-5 text-sm font-medium text-background hover:bg-primary disabled:opacity-60 transition-colors"
           >
             {generatingChapter ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-[18px] w-[18px] shrink-0 animate-spin" />
             ) : (
-              <Play className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-current" />
+              <GenerateIcon className="h-5 w-5 shrink-0" />
             )}
-            <span>{generatingChapter ? 'Generating...' : 'Generate'}</span>
+            <span className="voice-ellipsis">{generatingChapter ? 'Generating...' : 'Generate'}</span>
           </button>
         </div>
       </div>

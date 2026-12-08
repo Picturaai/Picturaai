@@ -22,7 +22,7 @@ import {
   Code2,
   ArrowRight,
   Tag,
-} from 'lucide-react'
+} from './voice-studio-icons'
 import type { FishAudioFormat, FishTtsModel, VoicePersona } from '@/lib/fish-audio'
 import type { StudioGenerationItem } from '@/lib/voice-studio-utils'
 
@@ -64,16 +64,16 @@ export function MoreActionsSheet({
           </button>
         </div>
 
-        <div className="divide-y divide-border/50">
+        <div className="voice-more-actions space-y-0.5">
           <button
             type="button"
             onClick={() => {
               onShare(item)
               onClose()
             }}
-            className="w-full flex items-center gap-3.5 py-3.5 px-2 text-sm font-medium text-foreground hover:bg-secondary/50 rounded-xl transition-colors"
+            className="w-full flex items-center gap-4 py-3 px-2 text-[15px] font-normal text-foreground hover:bg-secondary/50 rounded-xl transition-colors"
           >
-            <Share2 className="h-4 w-4 text-muted-foreground" />
+            <Share2 className="h-[22px] w-[22px] text-foreground" />
             <span>Share</span>
           </button>
 
@@ -83,9 +83,9 @@ export function MoreActionsSheet({
               onEdit(item)
               onClose()
             }}
-            className="w-full flex items-center gap-3.5 py-3.5 px-2 text-sm font-medium text-foreground hover:bg-secondary/50 rounded-xl transition-colors"
+            className="w-full flex items-center gap-4 py-3 px-2 text-[15px] font-normal text-foreground hover:bg-secondary/50 rounded-xl transition-colors"
           >
-            <Pencil className="h-4 w-4 text-muted-foreground" />
+            <Pencil className="h-[22px] w-[22px] text-foreground" />
             <span>Edit</span>
           </button>
 
@@ -95,9 +95,9 @@ export function MoreActionsSheet({
               onRecreate(item)
               onClose()
             }}
-            className="w-full flex items-center gap-3.5 py-3.5 px-2 text-sm font-medium text-foreground hover:bg-secondary/50 rounded-xl transition-colors"
+            className="w-full flex items-center gap-4 py-3 px-2 text-[15px] font-normal text-foreground hover:bg-secondary/50 rounded-xl transition-colors"
           >
-            <RotateCcw className="h-4 w-4 text-muted-foreground" />
+            <RotateCcw className="h-[22px] w-[22px] text-foreground" />
             <span>Recreate</span>
           </button>
 
@@ -107,9 +107,9 @@ export function MoreActionsSheet({
               onDownload(item)
               onClose()
             }}
-            className="w-full flex items-center gap-3.5 py-3.5 px-2 text-sm font-medium text-foreground hover:bg-secondary/50 rounded-xl transition-colors"
+            className="w-full flex items-center gap-4 py-3 px-2 text-[15px] font-normal text-foreground hover:bg-secondary/50 rounded-xl transition-colors"
           >
-            <Download className="h-4 w-4 text-muted-foreground" />
+            <Download className="h-[22px] w-[22px] text-foreground" />
             <span>Download</span>
           </button>
 
@@ -119,10 +119,10 @@ export function MoreActionsSheet({
               onToggleSave(item)
               onClose()
             }}
-            className="w-full flex items-center justify-between py-3.5 px-2 text-sm font-medium text-foreground hover:bg-secondary/50 rounded-xl transition-colors"
+            className="w-full flex items-center justify-between py-3 px-2 text-[15px] font-normal text-foreground hover:bg-secondary/50 rounded-xl transition-colors"
           >
-            <span className="flex items-center gap-3.5">
-              <FolderPlus className="h-4 w-4 text-muted-foreground" />
+            <span className="flex items-center gap-4">
+              <FolderPlus className="h-[22px] w-[22px] text-foreground" />
               <span>{item.savedToAssets ? 'Remove from Assets' : 'Save to Assets'}</span>
             </span>
             {item.savedToAssets && <Check className="h-4 w-4 text-primary" />}
@@ -134,9 +134,9 @@ export function MoreActionsSheet({
               onDelete(item)
               onClose()
             }}
-            className="w-full flex items-center gap-3.5 py-3.5 px-2 text-sm font-medium text-[#D94F3D] hover:bg-destructive/5 rounded-xl transition-colors"
+            className="w-full flex items-center gap-4 py-3 px-2 text-[15px] font-normal text-[#D94F3D] hover:bg-destructive/5 rounded-xl transition-colors"
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-[22px] w-[22px]" />
             <span>Delete</span>
           </button>
         </div>
@@ -569,7 +569,7 @@ export function ExpressionGuideSheet({
         {/* 3 Feature Rows */}
         <div className="space-y-4 pt-1">
           <div className="flex items-start gap-3">
-            <Smile className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+            <Smile className="h-5 w-5 text-primary shrink-0" />
             <div>
               <p className="text-sm font-semibold text-foreground">Add a little performance</p>
               <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
@@ -579,7 +579,7 @@ export function ExpressionGuideSheet({
           </div>
 
           <div className="flex items-start gap-3">
-            <MessageSquareText className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+            <MessageSquareText className="h-5 w-5 text-primary shrink-0" />
             <div>
               <p className="text-sm font-semibold text-foreground">Describe it in your own words</p>
               <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
@@ -589,7 +589,7 @@ export function ExpressionGuideSheet({
           </div>
 
           <div className="flex items-start gap-3">
-            <Code2 className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+            <Code2 className="h-5 w-5 text-primary shrink-0" />
             <div>
               <p className="text-sm font-semibold text-foreground">Choose exactly which words change</p>
               <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">

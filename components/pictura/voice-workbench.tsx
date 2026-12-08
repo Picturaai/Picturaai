@@ -20,7 +20,7 @@ import {
   Plus,
   Tag,
   History,
-} from 'lucide-react'
+} from './voice-studio-icons'
 import { toast } from 'sonner'
 import {
   VOICE_LANGUAGES,

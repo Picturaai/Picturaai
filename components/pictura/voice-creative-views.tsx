@@ -21,7 +21,7 @@ import {
   Volume2,
   ArrowRight,
   Mic,
-} from 'lucide-react'
+} from './voice-studio-icons'
 import { toast } from 'sonner'
 import type { VoicePersona } from '@/lib/fish-audio'
 import {

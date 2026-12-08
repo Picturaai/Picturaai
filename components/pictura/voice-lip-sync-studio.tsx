@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, AudioLines, Check, Download, ImagePlus, Loader2, RefreshCw, Video } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, AudioLines, Check, Download, ImagePlus, Loader2, RefreshCw, Video } from './voice-studio-icons'
 import { VideoPreviewPlayer } from '@/components/pictura/video-preview-player'
 import { VideoDownloadModal } from '@/components/pictura/video-download-modal'
 import { VoiceSignal } from '@/components/pictura/voice-studio-primitives'

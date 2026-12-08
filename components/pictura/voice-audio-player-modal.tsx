@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useEffect, useRef, useState } from 'react'
-import { X, Share2, FolderPlus, Check, Download, ArrowDown, Play, Pause, Loader2 } from 'lucide-react'
+import { X, Share2, FolderPlus, Check, Download, ArrowDown, Play, Pause, Loader2 } from './voice-studio-icons'
 import { toast } from 'sonner'
 import type { StudioGenerationItem } from '@/lib/voice-studio-utils'
 import { CURATED_VOICE_PERSONAS, formatDuration } from '@/lib/fish-audio'

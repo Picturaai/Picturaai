@@ -23,4 +23,16 @@ describe('Pictura studio visual contract', () => {
     expect(source).toContain('<summary')
     expect(source).toContain('Developer platform')
   })
+
+  it.each(files.filter(name => name.endsWith('.tsx')))('%s draws icons from the studio set, not lucide', name => {
+    const source = readFileSync(resolve(directory, name), 'utf8')
+    expect(source).not.toMatch(/from ['"]lucide-react['"]/)
+  })
+
+  it('opens More as a flyout menu with the reference tools', () => {
+    const source = readFileSync(resolve(directory, 'voice-workspace.tsx'), 'utf8')
+    expect(source).toContain('role="menu" aria-label="More tools"')
+    for (const icon of ['SoundEffectsIcon', 'StemSplitterIcon', 'SpeechToTextIcon', 'CreativeWorkspaceIcon', 'ChevronsUpDownIcon'])
+      expect(source).toContain(icon)
+  })
 })

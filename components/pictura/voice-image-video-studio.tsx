@@ -22,7 +22,11 @@ import {
   Aperture,
   Check,
   ExternalLink,
-} from 'lucide-react'
+} from './voice-studio-icons'
+import { ImageStackIcon } from './voice-studio-icons'
+
+/** Reference images a prompt can carry at once. */
+const MAX_REFERENCES = 4
 import { toast } from 'sonner'
 import { VoiceLipSyncStudio } from '@/components/pictura/voice-lip-sync-studio'
 import type { StudioGenerationItem } from '@/lib/voice-studio-utils'
@@ -193,7 +197,7 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
     setReferences((prev) => {
       if (prev.some((r) => r.url === item.url)) return prev
       const nextLabel = item.label || `@Image ${prev.length + 1}`
-      return [...prev.slice(0, 3), { id: `ref-${Date.now()}`, ...item, label: nextLabel }]
+      return [...prev.slice(0, MAX_REFERENCES - 1), { id: `ref-${Date.now()}`, ...item, label: nextLabel }]
     })
     setPrompt((prev) =>
       prev.includes(item.label) ? prev : `${prev ? `${prev.trim()} ` : ''}${item.label} `
@@ -443,7 +447,7 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
               aria-label="Image and Video guide"
               className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground transition-colors"
             >
-              <HelpCircle className="h-4 w-4" />
+              <HelpCircle className="h-[22px] w-[22px]" />
             </button>
             <button
               type="button"
@@ -454,7 +458,7 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
               aria-label="Featured creator showcase"
               className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground transition-colors"
             >
-              <Trophy className="h-4 w-4" />
+              <Trophy className="h-[22px] w-[22px]" />
             </button>
           </div>
         </div>
@@ -532,7 +536,7 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
             <div className="voice-avatar-feature rounded-[22px] border border-border bg-background p-5 sm:p-6 flex flex-row items-center justify-between gap-4">
               <div className="space-y-2.5 min-w-0">
                 <div className="flex items-center gap-2">
-                  <UserRound className="h-5 w-5 text-primary" />
+                  <UserRound className="h-6 w-6 text-primary" />
                   <h3 className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
                     Avatars
                   </h3>
@@ -663,7 +667,7 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
               {enhancing ? (
                 <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 animate-spin" />
               ) : (
-                <Type className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <Type className="h-5 w-5" />
               )}
             </button>
             <button
@@ -673,7 +677,7 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
               aria-label="Open media history"
               className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
             >
-              <History className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <History className="h-5 w-5" />
             </button>
             <button
               type="button"
@@ -733,7 +737,7 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
               onClick={() => setRefPickerOpen((prev) => !prev)}
               className="h-full w-full rounded-2xl border border-border bg-secondary/60 hover:border-primary flex flex-col items-center justify-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
             >
-              <ImageIcon className="h-5 w-5" />
+              <ImageIcon className="h-6 w-6" />
               <span className="text-[11px] font-medium">Image refs</span>
             </button>
             <button
@@ -883,22 +887,27 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
                   : 'border-border bg-secondary/70 text-foreground hover:border-primary'
               }`}
             >
-              <SlidersHorizontal className="h-4 w-4" />
+              <SlidersHorizontal className="h-5 w-5" />
             </button>
           </div>
 
-          <div className="pt-2">
+          <div className="flex items-center gap-3 pt-2">
+            <span className="voice-ref-slots inline-flex items-center gap-1.5 text-sm text-muted-foreground"
+              aria-label={`${Math.max(0, MAX_REFERENCES - references.length)} image reference slots left`}>
+              <ImageStackIcon className="h-[18px] w-[18px]" />
+              <span aria-hidden="true">{Math.max(0, MAX_REFERENCES - references.length)} left</span>
+            </span>
             <button
               type="button"
               disabled={generating || !prompt.trim()}
               onClick={handleSubmitGeneration}
               aria-label="Generate visual"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-foreground text-background hover:bg-primary disabled:opacity-50 transition-colors"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-foreground text-background hover:bg-primary disabled:bg-primary/35 disabled:text-background disabled:opacity-100 transition-colors"
             >
               {generating ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <ArrowUp className="h-4 w-4 stroke-[2.5]" />
+                <ArrowUp className="h-5 w-5" strokeWidth={2} />
               )}
             </button>
           </div>

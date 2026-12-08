@@ -259,3 +259,38 @@ body:has(.voice-studio) [data-sonner-toast] {
   background: var(--card);
   backdrop-filter: none;
 }
+
+/* Studio icon set: one stroke family, ink by default, copper where the surface already used it. */
+[data-studio-icon] { flex-shrink: 0; }
+.voice-sidebar nav :is(button, a) [data-studio-icon], .voice-more-flyout [data-studio-icon] { width: 22px; height: 22px; }
+.voice-mode-switcher summary [data-studio-icon="creative-workspace"] { width: 24px; height: 24px; }
+.voice-mode-switcher summary [data-studio-icon="chevrons-up-down"] { width: 20px; height: 20px; }
+/* More: a flat card beside the rail on desktop, under its row inside the drawer. Border only. */
+.voice-more-flyout { width: 232px; animation: voice-flyout-in 140ms ease-out; }
+.voice-studio > aside .voice-more-flyout { left: calc(100% + 8px); }
+.voice-dialog .voice-more-flyout { right: 12px; width: min(232px, 68%); }
+.voice-more-flyout button { min-height: 44px; }
+@keyframes voice-flyout-in { from { opacity: 0; translate: -4px 0; } to { opacity: 1; translate: 0 0; } }
+.voice-topbar .voice-wave-button { border: 0; }
+.voice-team-pill { font-size: 14px; }
+.voice-more-actions button { min-height: 48px; }
+/* Story editor: Tags, five tools and Generate on one row, as the reference. */
+.voice-story-tool { width: 40px; height: 40px; }
+.voice-story-toolbar button.voice-story-tool { min-width: 40px; min-height: 40px; }
+.voice-story-toolbar { flex-wrap: nowrap; }
+.voice-ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.voice-ref-slots { white-space: nowrap; }
+@media (min-width: 640px) { .voice-story-tool { width: 44px; height: 44px; } }
+@media (max-width: 639px) {
+  .voice-story-toolbar { flex-wrap: nowrap; gap: 4px; padding: 6px; }
+  .voice-story-toolbar > :first-child { flex: 0 0 auto; justify-content: flex-start; gap: 4px; }
+  .voice-story-toolbar > button { width: auto; flex: 1 1 auto; justify-content: center; padding-inline: 12px; }
+  .voice-story-toolbar > button svg { display: block; }
+  .voice-story-toolbar > :first-child > button:first-child { padding-inline: 14px; }
+  .voice-chapter-toolbar { flex-wrap: nowrap; }
+  .voice-chapter-toolbar > :first-child { flex-basis: auto; }
+  .voice-chapter-toolbar > :last-child button { width: 40px; height: 40px; min-width: 40px; min-height: 40px; }
+  .voice-chapter-toolbar [aria-label="Chapter title"] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .voice-team-pill { padding-left: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .voice-more-flyout { animation: none; } }

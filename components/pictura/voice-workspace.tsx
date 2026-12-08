@@ -35,7 +35,11 @@ import {
   MoreHorizontal,
   Info,
   Loader2,
-} from 'lucide-react'
+} from './voice-studio-icons'
+import {
+  VoicesIcon, CreateVoiceIcon, AudiobookIcon, TextToSpeechIcon, ImageVideoIcon, SoundEffectsIcon,
+  StemSplitterIcon, SpeechToTextIcon, CreativeWorkspaceIcon, ChevronsUpDownIcon, PicturaWaveIcon,
+} from './voice-studio-icons'
 import { toast } from 'sonner'
 import { PicturaLogo } from './pictura-logo'
 import { Navbar } from './navbar'
@@ -150,6 +154,7 @@ export function VoiceWorkspace() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
   const [moreToolsOpen, setMoreToolsOpen] = useState(false)
+  const [moreFlyoutTop, setMoreFlyoutTop] = useState<number | null>(null)
   const [workspaceMode, setWorkspaceMode] = useState<'creative' | 'api'>('creative')
   const [carouselIdx, setCarouselIdx] = useState(0)
 
@@ -491,9 +496,43 @@ export function VoiceWorkspace() {
     return matchesQuery && matchesLang
   })
 
+  // The More flyout is anchored to whichever rail instance opened it (desktop aside or drawer).
+  const toggleMoreTools = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (moreToolsOpen) {
+      setMoreToolsOpen(false)
+      return
+    }
+    const trigger = event.currentTarget
+    const root = trigger.closest('.voice-sidebar')
+    if (!root) return
+    const triggerBox = trigger.getBoundingClientRect()
+    const rootBox = root.getBoundingClientRect()
+    // Beside the rail on desktop; under the row inside the mobile drawer, as in the reference.
+    setMoreFlyoutTop(trigger.closest('aside')
+      ? triggerBox.top - rootBox.top
+      : triggerBox.bottom - rootBox.top + 8)
+    setMoreToolsOpen(true)
+  }
+
   useEffect(() => {
-    if (['sfx', 'stem', 'stt'].includes(section)) setMoreToolsOpen(true)
-  }, [section])
+    if (!moreToolsOpen) return
+    const close = (event: Event) => {
+      const target = event.target as Element | null
+      if (target?.closest?.('.voice-more-flyout, [aria-haspopup="menu"][aria-label="More tools"]')) return
+      setMoreToolsOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setMoreToolsOpen(false) }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('scroll', close, true)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('scroll', close, true)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [moreToolsOpen])
+
+  useEffect(() => { if (!mobileDrawerOpen) setMoreToolsOpen(false) }, [mobileDrawerOpen])
 
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 1024px)')
@@ -529,7 +568,7 @@ export function VoiceWorkspace() {
   const activeSlide = PROMO_SLIDES[carouselIdx] || PROMO_SLIDES[0]
 
   const renderSidebarContent = (moreToolsId: string) => (
-    <div className="voice-sidebar flex h-full flex-col bg-card">
+    <div className="voice-sidebar relative flex h-full flex-col bg-card">
       {/* Sidebar Header */}
       <div className="flex items-center justify-between px-4 h-16 border-b border-border">
         <Link href="/" prefetch={false} className="flex items-center gap-2">
@@ -552,8 +591,8 @@ export function VoiceWorkspace() {
       {/* The studio switcher keeps the current workspace explicit. */}
       <details className="voice-mode-switcher mx-3 mt-4 relative">
         <summary className="flex cursor-pointer list-none items-center justify-between rounded-2xl border border-border bg-card px-4 py-3 text-sm font-medium">
-          <span className="flex items-center gap-3"><AudioLines className="h-4 w-4 text-primary" />Creative</span>
-          <ChevronDown className="h-4 w-4 text-muted-foreground" />
+          <span className="flex items-center gap-3"><CreativeWorkspaceIcon className="h-5 w-5 text-foreground" />Creative</span>
+          <ChevronsUpDownIcon className="h-4 w-4 text-muted-foreground" />
         </summary>
         <div className="absolute inset-x-0 top-full z-40 mt-2 rounded-2xl border border-border bg-card p-2">
           <button type="button" onClick={(event) => {
@@ -596,7 +635,7 @@ export function VoiceWorkspace() {
                   : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
               }`}
             >
-              <Users className="h-4 w-4 shrink-0" />
+              <VoicesIcon className="h-4 w-4 shrink-0" />
               <span>Voices</span>
             </button>
             <button
@@ -617,7 +656,7 @@ export function VoiceWorkspace() {
                 : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
             }`}
           >
-            <Mic className="h-4 w-4 shrink-0" />
+            <CreateVoiceIcon className="h-4 w-4 shrink-0" />
             <span>Create Voice</span>
           </button>
         </div>
@@ -635,7 +674,7 @@ export function VoiceWorkspace() {
                 : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
             }`}
           >
-            <BookOpen className="h-4 w-4 shrink-0" />
+            <AudiobookIcon className="h-4 w-4 shrink-0" />
             <span>Audiobooks</span>
           </button>
           <button
@@ -648,7 +687,7 @@ export function VoiceWorkspace() {
                 : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
             }`}
           >
-            <AudioLines className="h-4 w-4 shrink-0" />
+            <TextToSpeechIcon className="h-4 w-4 shrink-0" />
             <span>Text to Speech</span>
           </button>
           <button
@@ -662,61 +701,24 @@ export function VoiceWorkspace() {
             }`}
           >
             <span className="flex items-center gap-3">
-              <ImageIcon className="h-4 w-4 shrink-0" />
+              <ImageVideoIcon className="h-4 w-4 shrink-0" />
               <span>Image &amp; Video</span>
             </span>
             <span className="rounded-full bg-primary/12 px-2 py-0.5 text-[10px] font-semibold text-primary">
               New
             </span>
           </button>
-          <button type="button" onClick={() => setMoreToolsOpen((value) => !value)}
+          <button type="button" onClick={toggleMoreTools}
+            aria-label="More tools" aria-haspopup="menu"
             aria-expanded={moreToolsOpen} aria-controls={moreToolsId}
-            className="w-full flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary">
-            <span className="flex items-center gap-3"><MoreHorizontal className="h-4 w-4" />More tools</span>
-            <ChevronDown className={`h-4 w-4 transition-transform ${moreToolsOpen ? 'rotate-180' : ''}`} />
-          </button>
-          <div id={moreToolsId} hidden={!moreToolsOpen} className="pl-2">
-          <button
-            type="button"
-            aria-current={section === 'sfx' ? 'page' : undefined}
-            onClick={() => navigateSection('sfx')}
-            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
-              section === 'sfx'
+            className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+              moreToolsOpen || section === 'sfx' || section === 'stem' || section === 'stt'
                 ? 'bg-secondary text-foreground'
                 : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
-            }`}
-          >
-            <Music2 className="h-4 w-4 shrink-0" />
-            <span>Sound Effects</span>
+            }`}>
+            <span className="flex items-center gap-3"><MoreHorizontal className="h-4 w-4" />More</span>
+            <ChevronRight className="h-4 w-4" />
           </button>
-          <button
-            type="button"
-            aria-current={section === 'stem' ? 'page' : undefined}
-            onClick={() => navigateSection('stem')}
-            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
-              section === 'stem'
-                ? 'bg-secondary text-foreground'
-                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
-            }`}
-          >
-            <Disc3 className="h-4 w-4 shrink-0" />
-            <span>Stem Splitter</span>
-          </button>
-          <button
-            type="button"
-            aria-current={section === 'stt' ? 'page' : undefined}
-            onClick={() => navigateSection('stt')}
-            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
-              section === 'stt'
-                ? 'bg-secondary text-foreground'
-                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
-            }`}
-          >
-            <Captions className="h-4 w-4 shrink-0" />
-            <span>Speech to Text</span>
-          </button>
-          </div>
-
         </div>
 
         {/* PLATFORM GROUP */}
@@ -778,6 +780,29 @@ export function VoiceWorkspace() {
           </Link>
         </div>
       </nav>
+
+      {/* More tools flyout: a flat card beside the rail (desktop) or under the row (drawer). */}
+      {moreToolsOpen && moreFlyoutTop !== null && (
+        <div id={moreToolsId} role="menu" aria-label="More tools"
+          style={{ top: moreFlyoutTop }}
+          className="voice-more-flyout absolute z-50 rounded-2xl border border-border bg-card p-1.5">
+          {([
+            { id: 'sfx', label: 'Sound Effects', Icon: SoundEffectsIcon },
+            { id: 'stem', label: 'Stem Splitter', Icon: StemSplitterIcon },
+            { id: 'stt', label: 'Speech to Text', Icon: SpeechToTextIcon },
+          ] as const).map(({ id, label, Icon }) => (
+            <button key={id} type="button" role="menuitem"
+              aria-current={section === id ? 'page' : undefined}
+              onClick={() => { setMoreToolsOpen(false); navigateSection(id) }}
+              className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-left transition-colors ${
+                section === id ? 'bg-secondary text-primary' : 'text-foreground hover:bg-secondary'
+              }`}>
+              <Icon className="h-[19px] w-[19px] shrink-0" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Bottom Sticky CTA (Signed in -> API & Billing, Signed out -> Log in / Sign up) */}
       <div className="border-t border-border p-3">
@@ -860,7 +885,7 @@ export function VoiceWorkspace() {
                 sidebarOpen ? 'lg:hidden' : ''
               }`}
             >
-              <PanelLeft className="h-4 w-4" />
+              <PanelLeft className="h-5 w-5" />
             </button>
             {!sidebarOpen && (
               <Link href="/" prefetch={false} className="hidden lg:inline-flex items-center pr-1" aria-label="Pictura home">
@@ -878,9 +903,9 @@ export function VoiceWorkspace() {
               type="button"
               onClick={() => handleOpenPlayer()}
               aria-label="Open focused audio player"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-secondary transition-colors"
+              className="voice-wave-button flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-foreground hover:bg-primary/12 hover:text-primary transition-colors"
             >
-              <AudioLines className="h-4 w-4" />
+              <PicturaWaveIcon className="h-5 w-5" />
             </button>
 
             {/* Voice Language Dropdown */}
@@ -892,7 +917,7 @@ export function VoiceWorkspace() {
                 aria-expanded={langMenuOpen}
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground hover:bg-secondary transition-colors"
               >
-                <Languages className="h-4 w-4" />
+                <Languages className="h-[18px] w-[18px]" />
               </button>
 
               {langMenuOpen && (
@@ -934,10 +959,10 @@ export function VoiceWorkspace() {
                   aria-label="Open account menu"
                   aria-expanded={accountMenuOpen}
                   onClick={() => setAccountMenuOpen((prev) => !prev)}
-                  className="inline-flex h-9 items-center gap-1.5 sm:gap-2 rounded-full border border-border bg-card pl-2.5 sm:pl-3 pr-1.5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"
+                  className="voice-team-pill inline-flex h-10 items-center gap-2.5 rounded-full border border-border bg-card pl-4 pr-1 text-xs font-medium text-foreground hover:bg-secondary transition-colors"
                 >
-                  <span className="hidden sm:inline max-w-[110px] truncate">{developer.name || 'My Team'}</span>
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground shrink-0">
+                  <span className="max-w-[120px] truncate text-sm">My Team</span>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-card bg-primary text-xs font-semibold text-primary-foreground shrink-0">
                     {(developer.name || developer.email || 'P').charAt(0).toUpperCase()}
                   </span>
                 </button>
