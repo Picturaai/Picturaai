@@ -32,6 +32,7 @@ import {
   Wand2,
   Rocket,
   MoreHorizontal,
+  Info,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { PicturaLogo } from './pictura-logo'
@@ -44,20 +45,22 @@ import {
 } from '@/lib/fish-audio'
 import {
   type StudioGenerationItem,
-  type AudiobookProject,
   formatShortTimestamp,
   renderProceduralSoundEffect,
   encodeWavFromMonoSamples,
 } from '@/lib/voice-studio-utils'
+import type { AfricanStoryTemplate } from '@/lib/african-story-samples'
+import { useGeoPricing } from '@/hooks/use-geo-pricing'
 import { VoiceWorkbench, type VoiceWorkbenchTab } from './voice-workbench'
 import {
   VoiceMethodPicker,
   VoiceDesignStudio,
   SoundEffectsStudio,
   StemSplitterStudio,
-  AudiobooksStudio,
   GenerationHistoryView,
 } from './voice-creative-views'
+import { VoiceAudiobooksStudio } from './voice-audiobooks-studio'
+import { VoiceImageVideoStudio } from './voice-image-video-studio'
 import { VoiceAudioPlayerModal } from './voice-audio-player-modal'
 import {
   MoreActionsSheet,
@@ -78,6 +81,7 @@ type WorkspaceSection =
   | 'stem'
   | 'stt'
   | 'audiobooks'
+  | 'image-video'
   | 'library'
   | 'history'
   | 'billing'
@@ -121,8 +125,8 @@ const STARTER_SAMPLE_HISTORY: StudioGenerationItem[] = [
     model: 'S3 Pro',
     format: 'wav',
     provider: 'pictura-voice',
-    createdAt: formatShortTimestamp(Date.now() - 3600_000),
-    timestamp: Date.now() - 3600_000,
+    createdAt: 'Studio Sample',
+    timestamp: 1765200000000,
     savedToAssets: false,
   },
 ]
@@ -156,7 +160,9 @@ export function VoiceWorkspace() {
   const [secondaryVoiceId, setSecondaryVoiceId] = useState<string | null>(null)
   const [fishConfigured, setFishConfigured] = useState<boolean | null>(null)
   const [history, setHistory] = useState<StudioGenerationItem[]>(STARTER_SAMPLE_HISTORY)
-  const [projects, setProjects] = useState<AudiobookProject[]>([])
+  const [storyProjects, setStoryProjects] = useState<AfricanStoryTemplate[]>([])
+  const [activeStoryTitle, setActiveStoryTitle] = useState<string | null>(null)
+  const geoPricing = useGeoPricing()
 
   // TTS Workbench Settings state (synced with TtsSettingsSheet)
   const [ttsModel, setTtsModel] = useState<FishTtsModel>('s3-pro')
@@ -202,6 +208,8 @@ export function VoiceWorkspace() {
   // Billing view state
   const [billingScope, setBillingScope] = useState<'individual' | 'team'>('individual')
   const [billedAnnually, setBilledAnnually] = useState(true)
+  const [billingManageOpen, setBillingManageOpen] = useState(false)
+  const [billingInfoOpen, setBillingInfoOpen] = useState(false)
 
   const getSessionHeaders = (): Record<string, string> => {
     if (typeof window === 'undefined') return {}
@@ -222,6 +230,7 @@ export function VoiceWorkspace() {
         tab === 'sfx' ||
         tab === 'stem' ||
         tab === 'audiobooks' ||
+        tab === 'image-video' ||
         tab === 'history'
       ) {
         setSection(tab)
@@ -446,7 +455,8 @@ export function VoiceWorkspace() {
     sfx: 'Sound Effects',
     stem: 'Stem Splitter',
     stt: 'Speech to Text',
-    audiobooks: 'Audiobooks',
+    audiobooks: activeStoryTitle || 'Audiobooks',
+    'image-video': 'Image & Video',
     library: 'Asset Library',
     history: 'Generation History',
     billing: 'Billing',
@@ -620,10 +630,14 @@ export function VoiceWorkspace() {
             <Captions className="h-4 w-4 shrink-0" />
             <span>Speech to Text</span>
           </button>
-          <Link
-            href="/studio"
-            prefetch={false}
-            className="w-full flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary/60 hover:text-foreground transition-colors"
+          <button
+            type="button"
+            onClick={() => navigateSection('image-video')}
+            className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+              section === 'image-video'
+                ? 'bg-secondary text-foreground'
+                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+            }`}
           >
             <span className="flex items-center gap-3">
               <ImageIcon className="h-4 w-4 shrink-0" />
@@ -632,7 +646,7 @@ export function VoiceWorkspace() {
             <span className="rounded-full bg-primary/12 px-2 py-0.5 text-[10px] font-semibold text-primary">
               New
             </span>
-          </Link>
+          </button>
         </div>
 
         {/* PLATFORM GROUP */}
@@ -669,20 +683,18 @@ export function VoiceWorkspace() {
               </span>
             )}
           </button>
-          {developer && (
-            <button
-              type="button"
-              onClick={() => navigateSection('billing')}
-              className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
-                section === 'billing'
-                  ? 'bg-secondary text-foreground'
-                  : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
-              }`}
-            >
-              <CreditCard className="h-4 w-4 shrink-0" />
-              <span>Billing</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => navigateSection('billing')}
+            className={`w-full flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+              section === 'billing'
+                ? 'bg-secondary text-foreground'
+                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+            }`}
+          >
+            <CreditCard className="h-4 w-4 shrink-0" />
+            <span>Billing</span>
+          </button>
           <Link
             href="/docs"
             prefetch={false}
@@ -932,10 +944,10 @@ export function VoiceWorkspace() {
               </div>
 
               {/* Wide Featured Card: Image & Video New */}
-              <Link
-                href="/studio"
-                prefetch={false}
-                className="group block rounded-[22px] border border-border bg-card p-5 hover:border-primary transition-colors"
+              <button
+                type="button"
+                onClick={() => navigateSection('image-video')}
+                className="group w-full text-left block rounded-[22px] border border-border bg-card p-5 hover:border-primary transition-colors"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-2.5">
@@ -951,20 +963,20 @@ export function VoiceWorkspace() {
                       </span>
                     </div>
                     <p className="text-xs sm:text-sm text-muted-foreground max-w-md">
-                      Generate and sync visuals, videos, and expressive voiceovers in Pictura Studio
+                      Generate and sync visuals, videos, consistent African avatars, and voiceovers
                     </p>
                   </div>
 
                   <div className="flex items-center gap-2 self-end sm:self-center">
                     <div className="flex items-center -space-x-3">
                       <img
-                        src="/images/deck-fashion.jpg"
+                        src="/images/african/lagos-runner.jpg"
                         alt="Pictura visual preview"
                         referrerPolicy="no-referrer"
                         className="h-14 w-12 rounded-xl object-cover border-2 border-card -rotate-6"
                       />
                       <img
-                        src="/images/voice/voice_portrait_latina_woman_1796638254739.jpg"
+                        src="/images/african/zainab.jpg"
                         alt="Pictura creator preview"
                         referrerPolicy="no-referrer"
                         className="h-16 w-14 rounded-xl object-cover object-top border-2 border-card relative z-10"
@@ -975,7 +987,7 @@ export function VoiceWorkspace() {
                     </span>
                   </div>
                 </div>
-              </Link>
+              </button>
 
               {/* Featured Upgrade Banner (Matching Screenshot 1 bottom card) */}
               <Link
@@ -1063,18 +1075,18 @@ export function VoiceWorkspace() {
               <div className="space-y-3 pt-1">
                 <div className="flex items-center justify-between">
                   <h2 className="text-lg font-semibold tracking-tight text-foreground">Projects</h2>
-                  {projects.length > 0 && (
+                  {storyProjects.length > 0 && (
                     <button
                       type="button"
                       onClick={() => navigateSection('audiobooks')}
                       className="text-xs font-medium text-primary hover:underline"
                     >
-                      Open Timeline
+                      Open Story Studio
                     </button>
                   )}
                 </div>
 
-                {projects.length === 0 ? (
+                {storyProjects.length === 0 ? (
                   <div className="rounded-[24px] border border-border bg-card px-6 py-9 text-center space-y-4">
                     <div className="flex justify-center">
                       <AudioLines className="h-8 w-8 text-foreground" />
@@ -1084,7 +1096,7 @@ export function VoiceWorkspace() {
                         Start your audio creation journey
                       </h3>
                       <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                        Audiobooks combines text, voices, and sound effects on a multi-track timeline.
+                        Audiobooks combines multi-speaker African voices, pacing tags, and rich studio soundscapes.
                       </p>
                     </div>
                     <button
@@ -1098,7 +1110,7 @@ export function VoiceWorkspace() {
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    {projects.map((proj) => (
+                    {storyProjects.map((proj) => (
                       <button
                         key={proj.id}
                         type="button"
@@ -1107,7 +1119,7 @@ export function VoiceWorkspace() {
                       >
                         <p className="text-sm font-semibold text-foreground truncate">{proj.title}</p>
                         <p className="text-xs text-muted-foreground">
-                          {proj.blocks.length} tracks · Updated {proj.updatedAt}
+                          {proj.chapters.length} chapters · Updated {proj.updatedAt || 'Just now'}
                         </p>
                       </button>
                     ))}
@@ -1309,16 +1321,22 @@ export function VoiceWorkspace() {
             />
           )}
 
-          {/* AUDIOBOOKS TIMELINE STUDIO */}
+          {/* AUDIOBOOKS HUB & STORY STUDIO EDITOR (Screenshots 3 & 4) */}
           {section === 'audiobooks' && (
-            <AudiobooksStudio
-              voices={voices}
-              projects={projects}
-              onSaveProject={(proj) =>
-                setProjects((prev) => [proj, ...prev.filter((p) => p.id !== proj.id)])
+            <VoiceAudiobooksStudio
+              userProjects={storyProjects}
+              onUpdateProjects={setStoryProjects}
+              onActiveProjectTitleChange={setActiveStoryTitle}
+              onGenerationSaved={(item) => setHistory((prev) => [item, ...prev])}
+              isAuthenticated={Boolean(developer)}
+              onRequireAuth={() =>
+                openAuthPopup('Log in to sync Story Studio projects across devices')
               }
             />
           )}
+
+          {/* IMAGE & VIDEO WORKSPACE (Screenshot 2) */}
+          {section === 'image-video' && <VoiceImageVideoStudio />}
 
           {/* WORKBENCH VIEWS (TTS, INSTANT CLONE, STT) */}
           {(section === 'tts' || section === 'clone' || section === 'stt') && (
@@ -1362,126 +1380,320 @@ export function VoiceWorkspace() {
             />
           )}
 
-          {/* BILLING VIEW — Strictly gated to signed-in developer accounts */}
+          {/* BILLING VIEW — Mirrors Screenshot 1 in Pictura dark espresso & terracotta with automatic geo currency */}
           {section === 'billing' && (
-            !developer ? (
-              <div className="max-w-lg w-full rounded-2xl border border-border bg-card p-6 sm:p-8 space-y-4">
-                <h2 className="text-xl font-semibold tracking-tight text-foreground">
-                  Sign in to view billing &amp; usage
+            <div className="space-y-5 max-w-2xl mx-auto w-full pb-8">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+                  {developer ? developer.name || 'My Team' : 'Plans & Billing'}
                 </h2>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Billing details and account balances are only available after signing in to your Pictura developer account.
-                </p>
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => openAuthPopup('Log in to access your billing and API usage')}
-                    className="inline-flex h-10 items-center justify-center rounded-full bg-primary px-5 text-xs font-semibold text-primary-foreground hover:opacity-90 transition-opacity"
-                  >
-                    Log in / Sign up
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigateSection('tts')}
-                    className="inline-flex h-10 items-center justify-center rounded-full border border-border bg-background px-5 text-xs font-medium text-foreground hover:bg-secondary transition-colors"
-                  >
-                    Back to Text to Speech
-                  </button>
-                </div>
               </div>
-            ) : (
-              <div className="space-y-5 max-w-3xl w-full">
-                <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-                  {developer.name || 'My Workspace'}
-                </h2>
 
-                <div className="rounded-[22px] border border-border bg-card p-5 sm:p-6 space-y-3">
+              {/* Account Plan & Real Balance Cards — Strictly visible ONLY when logged in */}
+              {developer ? (
+                <>
+                  <div className="rounded-[24px] border border-[#2E241E] bg-[#161210] text-[#FAF6F0] p-5 sm:p-6 space-y-3 shadow-lg">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-base font-semibold text-[#FAF6F0]">Current Plan</p>
+                      <Link
+                        href="/developers/dashboard"
+                        prefetch={false}
+                        className="inline-flex h-10 items-center rounded-full bg-[#C87941] px-5 text-sm font-semibold text-[#161210] hover:bg-[#D8884F] transition-colors whitespace-nowrap"
+                      >
+                        Upgrade
+                      </Link>
+                    </div>
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#FAF6F0]">
+                        Free
+                      </span>
+                      <span className="text-sm text-[#A99A8D]">Monthly</span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-[#B8A99B] leading-relaxed">
+                      Upgrade for more voice minutes, higher concurrency, and priority African studio rendering.
+                    </p>
+                  </div>
+
+                  <div className="rounded-[24px] border border-[#2E241E] bg-[#161210] text-[#FAF6F0] p-5 sm:p-6 space-y-4 shadow-lg">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <p className="text-base font-semibold text-[#FAF6F0]">Balance</p>
+                        <button
+                          type="button"
+                          onClick={() => setBillingInfoOpen((prev) => !prev)}
+                          aria-label="How credit balance works"
+                          className="text-[#9E8F81] hover:text-[#E8A977] transition-colors"
+                        >
+                          <Info className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <Link
+                        href="/developers/dashboard"
+                        prefetch={false}
+                        className="inline-flex h-9 items-center rounded-full border border-[#3A2E27] bg-[#241C18] px-4 text-xs sm:text-sm font-medium text-[#FAF6F0] hover:border-[#C87941] transition-colors whitespace-nowrap"
+                      >
+                        Buy more credits
+                      </Link>
+                    </div>
+
+                    {billingInfoOpen && (
+                      <p className="rounded-xl border border-[#342821] bg-[#1E1815] px-3.5 py-2.5 text-xs text-[#CBBCAE]">
+                        Credits cover Pictura 1.0, Pictura 1.5 Turbo, and Pictura Voice S3 Pro API generations in your local currency ({geoPricing.country.currency}).
+                      </p>
+                    )}
+
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="text-3xl sm:text-4xl font-semibold font-mono tabular-nums text-[#FAF6F0]">
+                        {typeof developer.credits === 'number'
+                          ? developer.credits.toLocaleString('en-US')
+                          : '0'}
+                      </span>
+                      <span className="text-sm text-[#A99A8D]">Credits Remaining</span>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="h-2 w-full rounded-full bg-[#2A201B] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#C87941] transition-all"
+                          style={{
+                            width: `${Math.min(
+                              100,
+                              Math.max(6, ((developer.credits || 0) / 10000) * 100)
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                      <p className="text-xs text-[#A39487]">
+                        Automatic billing cycle · Local currency detected ({geoPricing.country.name})
+                      </p>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="rounded-[24px] border border-[#2E241E] bg-[#161210] text-[#FAF6F0] p-5 sm:p-6 space-y-3.5 shadow-lg">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-sm font-semibold text-foreground">Current Plan</p>
-                    <Link
-                      href="/developers/dashboard"
-                      prefetch={false}
-                      className="inline-flex h-9 items-center rounded-full bg-foreground px-4 text-xs font-semibold text-background hover:opacity-90 transition-opacity whitespace-nowrap"
+                    <p className="text-base font-semibold text-[#FAF6F0]">
+                      Sign in to view your plan &amp; balance
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => openAuthPopup('Log in to access your plan, usage, and invoices')}
+                      className="inline-flex h-10 items-center justify-center rounded-full bg-[#C87941] px-5 text-xs sm:text-sm font-semibold text-[#161210] hover:bg-[#D8884F] transition-colors"
                     >
-                      Open Developer Dashboard
-                    </Link>
+                      Log in / Sign up
+                    </button>
                   </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-semibold text-foreground">Pay-As-You-Go</span>
-                  </div>
-                  <p className="text-xs sm:text-sm text-muted-foreground">
-                    Billed per successful API request with automatic local currency conversion.
+                  <p className="text-xs sm:text-sm text-[#B8A99B] leading-relaxed">
+                    Account balances and active subscriptions only appear once you sign in. Explore transparent plans below in your automatic local currency.
                   </p>
                 </div>
+              )}
 
-                <div className="rounded-[22px] border border-border bg-card p-5 sm:p-6 space-y-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-sm font-semibold text-foreground">Account Balance</p>
-                    <Link
-                      href="/developers/dashboard"
-                      prefetch={false}
-                      className="inline-flex h-9 items-center rounded-full bg-secondary border border-border px-4 text-xs font-semibold text-foreground hover:bg-secondary/80 transition-colors whitespace-nowrap"
-                    >
-                      Manage in Dashboard
-                    </Link>
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-3xl font-semibold font-mono tabular-nums text-foreground">
-                      {typeof developer.credits === 'number'
-                        ? developer.credits.toLocaleString('en-US')
-                        : '0'}
-                    </span>
-                    <span className="text-sm text-muted-foreground">Available Balance</span>
-                  </div>
-                </div>
+              {/* Individual / Team & Enterprise Segmented Switcher (Exact Screenshot 1) */}
+              <div className="inline-flex rounded-full border border-[#2E241E] bg-[#1A1411] p-1">
+                <button
+                  type="button"
+                  onClick={() => setBillingScope('individual')}
+                  className={`rounded-full px-5 py-2 text-sm font-medium transition-colors ${
+                    billingScope === 'individual'
+                      ? 'bg-[#FAF6F0] text-[#161210] font-semibold'
+                      : 'text-[#B5A698] hover:text-[#FAF6F0]'
+                  }`}
+                >
+                  Individual
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBillingScope('team')}
+                  className={`rounded-full px-5 py-2 text-sm font-medium transition-colors ${
+                    billingScope === 'team'
+                      ? 'bg-[#FAF6F0] text-[#161210] font-semibold'
+                      : 'text-[#B5A698] hover:text-[#FAF6F0]'
+                  }`}
+                >
+                  Team &amp; Enterprise
+                </button>
+              </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                  <div className="inline-flex rounded-full border border-border bg-secondary/60 p-1">
-                    <button
-                      type="button"
-                      onClick={() => setBillingScope('individual')}
-                      className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-                        billingScope === 'individual'
-                          ? 'bg-card text-foreground border border-border'
-                          : 'text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      Individual
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBillingScope('team')}
-                      className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-                        billingScope === 'team'
-                          ? 'bg-card text-foreground border border-border'
-                          : 'text-muted-foreground hover:text-foreground'
-                      }`}
-                    >
-                      Team &amp; Enterprise
-                    </button>
-                  </div>
+              {/* Billed Annually Switch + "3 months off" Terracotta Badge (Exact Screenshot 1) */}
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={billedAnnually}
+                  onClick={() => setBilledAnnually((prev) => !prev)}
+                  className={`relative h-6 w-11 rounded-full transition-colors ${
+                    billedAnnually ? 'bg-[#161210]' : 'bg-secondary border border-border'
+                  }`}
+                >
+                  <span
+                    className={`block h-4 w-4 rounded-full bg-[#FAF6F0] transition-transform ${
+                      billedAnnually ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+                <span className="text-sm font-medium text-foreground">Billed Annually</span>
+                <span className="rounded-full bg-[#C87941]/15 border border-[#C87941]/30 px-3 py-1 text-xs font-semibold text-[#C87941]">
+                  3 months off
+                </span>
+              </div>
 
-                  <label className="inline-flex items-center gap-2.5 cursor-pointer text-xs font-medium text-foreground">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={billedAnnually}
-                      onClick={() => setBilledAnnually((prev) => !prev)}
-                      className={`relative h-6 w-11 rounded-full transition-colors ${
-                        billedAnnually ? 'bg-foreground' : 'bg-secondary border border-border'
-                      }`}
-                    >
-                      <span
-                        className={`block h-4 w-4 rounded-full bg-card transition-transform ${
-                          billedAnnually ? 'translate-x-6' : 'translate-x-1'
-                        }`}
-                      />
-                    </button>
-                    <span>Billed Annually</span>
-                  </label>
+              {/* Automatic Currency Read-Only Pill (NO currency switcher!) + Manage v Dropdown */}
+              <div className="flex items-center justify-between gap-3">
+                <span
+                  title="Currency is automatically localized from your region"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-xs sm:text-sm font-medium text-foreground"
+                >
+                  <span>
+                    {geoPricing.country.currency} {geoPricing.country.symbol}
+                  </span>
+                  <span className="text-[11px] text-muted-foreground">· Auto</span>
+                </span>
+
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setBillingManageOpen((prev) => !prev)}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-xs sm:text-sm font-medium text-foreground hover:border-primary transition-colors"
+                  >
+                    <span>Manage</span>
+                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                  </button>
+
+                  {billingManageOpen && (
+                    <div className="absolute right-0 mt-2 w-52 rounded-2xl border border-[#342821] bg-[#161210] text-[#FAF6F0] p-1.5 shadow-2xl z-30 space-y-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBillingManageOpen(false)
+                          if (!developer) {
+                            openAuthPopup('Log in to manage invoices and payment methods')
+                          } else {
+                            toast.success('Opened billing preferences')
+                          }
+                        }}
+                        className="w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-[#E8DDD2] hover:bg-[#241C18]"
+                      >
+                        Payment Methods
+                      </button>
+                      <Link
+                        href="/developers/dashboard"
+                        prefetch={false}
+                        onClick={() => setBillingManageOpen(false)}
+                        className="block w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-[#E8DDD2] hover:bg-[#241C18]"
+                      >
+                        Invoices &amp; API Usage
+                      </Link>
+                      <Link
+                        href="/pricing"
+                        prefetch={false}
+                        onClick={() => setBillingManageOpen(false)}
+                        className="block w-full rounded-xl px-3 py-2 text-left text-xs font-medium text-[#E8DDD2] hover:bg-[#241C18]"
+                      >
+                        Full Model Rate Card
+                      </Link>
+                    </div>
+                  )}
                 </div>
               </div>
-            )
+
+              {/* Plan Cards Row (Plus / Pro / Enterprise — localized via automatic geoPricing) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                {(billingScope === 'individual'
+                  ? [
+                      {
+                        name: 'Plus',
+                        badge: 'Most Popular',
+                        usdMonthly: billedAnnually ? 9 : 12,
+                        desc: 'Ideal for African storytellers, podcasters, and daily voice & visual creators.',
+                        features: [
+                          'Full Pictura Voice S3 Pro & Story Studio',
+                          'Instant Voice Cloning & Voice Design',
+                          'Priority Pictura 1.5 Turbo & Avatars',
+                        ],
+                      },
+                      {
+                        name: 'Pro',
+                        badge: 'Studio Power',
+                        usdMonthly: billedAnnually ? 24 : 32,
+                        desc: 'High-volume audiobook production, multi-track narration, and studio API throughput.',
+                        features: [
+                          'Unlimited Audiobooks chapters & WAV exports',
+                          'High-concurrency Voice & Image API keys',
+                          'Commercial broadcast rights included',
+                        ],
+                      },
+                    ]
+                  : [
+                      {
+                        name: 'Team Studio',
+                        badge: 'Growing Studios',
+                        usdMonthly: billedAnnually ? 49 : 65,
+                        desc: 'Shared voice libraries, African Avatar rosters, and unified team billing.',
+                        features: [
+                          'Up to 10 creator seats & shared projects',
+                          'Centralized usage analytics & invoices',
+                          'Dedicated studio support channel',
+                        ],
+                      },
+                      {
+                        name: 'Enterprise',
+                        badge: 'Custom SLA',
+                        usdMonthly: billedAnnually ? 149 : 199,
+                        desc: 'Custom voice model hosting, dedicated African edge nodes, and enterprise SLAs.',
+                        features: [
+                          'Dedicated capacity & custom concurrency',
+                          'Private voice vault & RBAC permissions',
+                          'Direct engineering onboarding',
+                        ],
+                      },
+                    ]
+                ).map((plan) => (
+                  <div
+                    key={plan.name}
+                    className="rounded-[24px] border border-[#2E241E] bg-[#161210] text-[#FAF6F0] p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-lg"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-xl font-semibold text-[#FAF6F0]">{plan.name}</h3>
+                        <span className="rounded-full bg-[#C87941]/18 border border-[#C87941]/35 px-2.5 py-0.5 text-[11px] font-semibold text-[#E8A977]">
+                          {plan.badge}
+                        </span>
+                      </div>
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-3xl font-semibold font-mono tabular-nums text-[#FAF6F0]">
+                          {geoPricing.formatUsd(plan.usdMonthly)}
+                        </span>
+                        <span className="text-xs text-[#A39487]">/ month</span>
+                      </div>
+                      <p className="text-xs text-[#B8A99B] leading-relaxed">{plan.desc}</p>
+                      <ul className="space-y-2 pt-1">
+                        {plan.features.map((feat) => (
+                          <li key={feat} className="flex items-start gap-2 text-xs text-[#DFD3C6]">
+                            <Check className="h-3.5 w-3.5 text-[#C87941] shrink-0 mt-0.5" />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!developer) {
+                          openAuthPopup(`Log in to activate the Pictura ${plan.name} plan`)
+                        } else {
+                          toast.success(`Selected ${plan.name} plan — opening checkout in dashboard`)
+                        }
+                      }}
+                      className="w-full h-10 rounded-full bg-[#C87941] text-[#161210] text-xs sm:text-sm font-semibold hover:bg-[#D8884F] transition-colors"
+                    >
+                      Get {plan.name}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
         </main>
       </div>
