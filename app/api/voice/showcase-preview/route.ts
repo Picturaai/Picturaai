@@ -72,6 +72,7 @@ export async function GET(req: NextRequest) {
           format: 'mp3',
           speed: 1.0,
           volume: 0,
+          latency: 'normal',
         },
         apiKey
       )
@@ -121,30 +122,7 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Fallback without reference_id if the specific persona ID is unavailable upstream
-    if ((!upstream || !upstream.ok) && preset.referenceId && upstream?.status !== 401) {
-      for (const candidateModel of ['s3-pro-free', 's2-pro', 's1'] as FishTtsModel[]) {
-        const fallbackRes = await fetch(`${FISH_AUDIO_BASE_URL}/v1/tts`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json',
-            model: candidateModel,
-          },
-          body: JSON.stringify({
-            text: preset.script,
-            format: 'mp3',
-          }),
-        })
-        if (fallbackRes.ok) {
-          upstream = fallbackRes
-          usedModel = candidateModel
-          break
-        }
-        upstream = fallbackRes
-      }
-    }
-
+    // Exhausted reference-preserving models: fail visibly instead of changing the voice.
     if (!upstream || !upstream.ok) {
       return NextResponse.json(
         { error: 'Unable to synthesize showcase sample right now.' },
