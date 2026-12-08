@@ -10,12 +10,11 @@ import { OpenSourceBanner } from '@/components/pictura/open-source-banner'
 import { PicturaIcon } from '@/components/pictura/pictura-logo'
 import { TrustedByBar } from '@/components/pictura/partner-logos'
 import { QuickstartCodeBlock } from '@/components/pictura/quickstart-code-block'
-import { CountryCurrencySwitcher } from '@/components/pictura/country-currency-switcher'
 import { API_ENDPOINTS, buildEndpointSnippet } from '@/lib/api-docs-data'
 import { useGeoPricing } from '@/hooks/use-geo-pricing'
 
 export default function ApiDocsPage() {
-  const { country, formatModelPrice, starterCreditsFormatted, formatUsd } = useGeoPricing()
+  const { country, formatModelPrice, starterCreditsFormatted } = useGeoPricing()
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [expandedEndpoint, setExpandedEndpoint] = useState<string | null>('/api/v1/generate')
@@ -238,16 +237,13 @@ export default function ApiDocsPage() {
 
         {/* Simple Pricing */}
         <section id="pricing" className="mx-auto max-w-4xl px-5 sm:px-6 mt-16 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-1.5">
-              <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-                Transparent <span className="text-primary">pay-as-you-go</span> pricing
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Localized for {country.flag} {country.name} ({country.currency}). Pay only for successful generations. Credits never expire.
-              </p>
-            </div>
-            <CountryCurrencySwitcher variant="full" />
+          <div className="space-y-1.5">
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
+              Transparent <span className="text-primary">pay-as-you-go</span> pricing
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Automatically localized for {country.flag} {country.name} ({country.currency}). Pay only for successful generations. Credits never expire.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -256,29 +252,32 @@ export default function ApiDocsPage() {
               <p className="mt-1 text-3xl font-semibold tracking-tight text-foreground tabular-nums">
                 {starterCreditsFormatted}{' '}
                 <span className="text-sm font-normal text-muted-foreground">
-                  {country.currency === 'USD' ? 'free USD credits' : 'free ($15 USD)'}
+                  {country.currency === 'USD' ? 'free USD credits' : 'free ($15 USD eq.)'}
                 </span>
               </p>
               <ul className="mt-4 space-y-2 text-xs text-muted-foreground">
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 text-primary shrink-0" />
                   <span>
-                    {starterCreditsFormatted}
-                    {country.currency !== 'USD' ? ' ($15)' : ''} free starter credits on signup
+                    {starterCreditsFormatted} free starter credits on signup
                   </span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 text-primary shrink-0" />
                   <span>
-                    Pictura pi-1.0: {formatModelPrice('pi-1.0')}
-                    {country.currency !== 'USD' ? ' ($0.10)' : ''} per image
+                    Pictura pi-1.0: {formatModelPrice('pi-1.0')} per image
                   </span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 text-primary shrink-0" />
                   <span>
-                    Pictura pi-1.5 Turbo: {formatModelPrice('pi-1.5-turbo')}
-                    {country.currency !== 'USD' ? ' ($0.30)' : ''} per image
+                    Pictura pi-1.5 Turbo: {formatModelPrice('pi-1.5-turbo')} per image
+                  </span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-3.5 w-3.5 text-primary shrink-0" />
+                  <span>
+                    Pictura Audio &amp; Voice: {formatModelPrice('picturasound-v1')} per audio
                   </span>
                 </li>
               </ul>
@@ -294,8 +293,8 @@ export default function ApiDocsPage() {
             <div className="rounded-2xl border border-primary/50 bg-card p-6">
               <p className="text-xs font-medium text-primary">Production Scale</p>
               <p className="mt-1 text-3xl font-semibold tracking-tight text-foreground tabular-nums">
-                {formatUsd(30)}{' '}
-                <span className="text-sm font-normal text-muted-foreground">/ 100 pi-1.5 images</span>
+                {formatModelPrice('pi-1.5-turbo')}{' '}
+                <span className="text-sm font-normal text-muted-foreground">/ flagship image</span>
               </p>
               <ul className="mt-4 space-y-2 text-xs text-muted-foreground">
                 <li className="flex items-center gap-2">

@@ -7,38 +7,92 @@ import {
   isCaptchaTokenValid,
   isImageSelectionCorrect,
 } from './captcha-utils'
+import {
+  verifyAndConsumeCaptchaToken,
+  resetSecurityStoresForTest,
+} from './security-utils'
 
-test('generateUniqueNumericOptions always returns 4 strictly unique positive strings containing answer', () => {
-  for (const ans of [2, 5, 12, 48, 120]) {
-    const opts = generateUniqueNumericOptions(ans, 4)
-    assert.equal(opts.length, 4)
-    assert.equal(new Set(opts).size, 4)
-    assert.ok(opts.includes(String(ans)))
-    for (const o of opts) {
-      assert.ok(Number(o) > 0)
+test('generateUniqueNumericOptions always includes exact answer and unique positive choices', () => {
+  for (let i = 0; i < 20; i++) {
+    const options = generateUniqueNumericOptions(14, 4)
+    assert.equal(options.length, 4)
+    assert.equal(new Set(options).size, 4)
+    assert.ok(options.includes('14'))
+    for (const opt of options) {
+      assert.ok(Number(opt) > 0)
     }
   }
 })
 
-test('encodeCaptchaToken and decodeCaptchaToken round-trip and validate expiry', () => {
-  const now = 1_750_000_000_000
+test('encodeCaptchaToken and decodeCaptchaToken round-trip cleanly', () => {
+  const now = Date.now()
   const token = encodeCaptchaToken({
     t: now,
-    s: 'demo',
+    s: 'pic_site_live_123',
     v: true,
-    i: 12,
+    i: 8,
     steps: 1,
-    r: 'abc123',
+    r: 'abc12345',
   })
   const decoded = decodeCaptchaToken(token)
+  assert.ok(decoded)
+  assert.equal(decoded?.t, now)
+  assert.equal(decoded?.s, 'pic_site_live_123')
   assert.equal(decoded?.v, true)
-  assert.equal(decoded?.s, 'demo')
-  assert.deepEqual(isCaptchaTokenValid(decoded, now + 10_000), { valid: true })
-  assert.equal(isCaptchaTokenValid(decoded, now + 6 * 60 * 1000).valid, false)
+  assert.equal(decoded?.steps, 1)
 })
 
-test('isImageSelectionCorrect requires exact set equality regardless of order', () => {
+test('isCaptchaTokenValid enforces completed steps >= 1 and 5-minute TTL', () => {
+  const now = 1_700_000_000_000
+  assert.equal(
+    isCaptchaTokenValid({ t: now - 5_000, s: 'demo', v: true, i: 3, steps: 1, r: 'x' }, now).valid,
+    true
+  )
+  // Silent bypass tokens with steps: 0 must be rejected
+  assert.equal(
+    isCaptchaTokenValid({ t: now - 5_000, s: 'demo', v: true, i: 3, steps: 0, r: 'x' }, now).valid,
+    false
+  )
+  // Expired tokens (> 5 minutes) must be rejected
+  assert.equal(
+    isCaptchaTokenValid({ t: now - 6 * 60 * 1000, s: 'demo', v: true, i: 3, steps: 1, r: 'x' }, now).valid,
+    false
+  )
+  // Future timestamps beyond clock skew must be rejected
+  assert.equal(
+    isCaptchaTokenValid({ t: now + 60_000, s: 'demo', v: true, i: 3, steps: 1, r: 'x' }, now).valid,
+    false
+  )
+})
+
+test('isImageSelectionCorrect matches exact target sets regardless of order', () => {
   assert.equal(isImageSelectionCorrect(['3', '1', '5'], ['1', '3', '5']), true)
   assert.equal(isImageSelectionCorrect(['1', '3'], ['1', '3', '5']), false)
   assert.equal(isImageSelectionCorrect(['1', '3', '2'], ['1', '3', '5']), false)
+})
+
+test('verifyAndConsumeCaptchaToken validates once and blocks replay', () => {
+  resetSecurityStoresForTest()
+  const now = 1_700_000_000_000
+  const token = encodeCaptchaToken({
+    t: now - 1_000,
+    s: 'demo',
+    v: true,
+    i: 4,
+    steps: 1,
+    r: 'replay-test',
+  })
+
+  assert.equal(verifyAndConsumeCaptchaToken(token, now).valid, true)
+  assert.equal(verifyAndConsumeCaptchaToken(token, now).valid, false)
+
+  const zeroStepToken = encodeCaptchaToken({
+    t: now - 1_000,
+    s: 'demo',
+    v: true,
+    i: 4,
+    steps: 0,
+    r: 'zero-step',
+  })
+  assert.equal(verifyAndConsumeCaptchaToken(zeroStepToken, now).valid, false)
 })

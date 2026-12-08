@@ -17,9 +17,15 @@ import {
 import { Navbar } from '@/components/pictura/navbar'
 import { Footer } from '@/components/pictura/footer'
 import { OpenSourceBanner } from '@/components/pictura/open-source-banner'
-import { CountryCurrencySwitcher } from '@/components/pictura/country-currency-switcher'
 import { useGeoPricing } from '@/hooks/use-geo-pricing'
-import { MODEL_PRICES_USD, STARTER_CREDITS_USD, UTILITY_PRICES_USD } from '@/lib/pricing'
+import {
+  MODEL_PRICES_NGN,
+  NGN_PER_USD,
+  STARTER_CREDITS_USD,
+  UTILITY_PRICES_NGN,
+  formatLocalAmount,
+  getUtilityLocalPrice,
+} from '@/lib/pricing'
 
 const fadeUp = {
   hidden: { opacity: 0, y: 16 },
@@ -43,7 +49,7 @@ const MODEL_TIERS = [
     id: 'pi-1.0',
     name: 'Pictura pi-1.0',
     category: 'Image · Foundational',
-    usd: MODEL_PRICES_USD['pi-1.0'],
+    ngn: MODEL_PRICES_NGN['pi-1.0'],
     unit: 'per image',
     resolution: 'Up to 1024 × 1024',
     latency: '4–6s',
@@ -55,7 +61,7 @@ const MODEL_TIERS = [
     id: 'pi-1.5-turbo',
     name: 'Pictura pi-1.5 Turbo',
     category: 'Image · Flagship',
-    usd: MODEL_PRICES_USD['pi-1.5-turbo'],
+    ngn: MODEL_PRICES_NGN['pi-1.5-turbo'],
     unit: 'per image',
     resolution: 'Up to 2048 × 2048',
     latency: '2–5s',
@@ -64,10 +70,22 @@ const MODEL_TIERS = [
     note: 'Photorealistic studio imagery, product shots, 2x faster inference & enhanced micro-detail.',
   },
   {
+    id: 'picturasound-v1',
+    name: 'Pictura Audio & Voice',
+    category: 'Audio · Music & Speech',
+    ngn: MODEL_PRICES_NGN['picturasound-v1'],
+    unit: 'per audio',
+    resolution: '44.1 kHz Stereo / S3 Pro',
+    latency: '3–10s',
+    highlight: false,
+    icon: AudioLines,
+    note: 'Expressive real-time speech, voice cloning, Afrobeats, Amapiano, and studio instrumentals.',
+  },
+  {
     id: 'pi-2.0-pro',
     name: 'Pictura pi-2.0 Pro',
     category: 'Image · Precision',
-    usd: MODEL_PRICES_USD['pi-2.0-pro'],
+    ngn: MODEL_PRICES_NGN['pi-2.0-pro'],
     unit: 'per image',
     resolution: 'Up to 2048 × 2048',
     latency: '4–7s',
@@ -79,7 +97,7 @@ const MODEL_TIERS = [
     id: 'pi-atelier',
     name: 'Pictura Atelier',
     category: 'Image · Editorial Art',
-    usd: MODEL_PRICES_USD['pi-atelier'],
+    ngn: MODEL_PRICES_NGN['pi-atelier'],
     unit: 'per image',
     resolution: 'Up to 2048 × 2048',
     latency: '4–8s',
@@ -91,56 +109,46 @@ const MODEL_TIERS = [
     id: 'picturagen-v2.5',
     name: 'PicturaGen v2.5',
     category: 'Video · HD 24fps',
-    usd: MODEL_PRICES_USD['picturagen-v2.5'],
+    ngn: MODEL_PRICES_NGN['picturagen-v2.5'],
     unit: 'per clip',
     resolution: '1280 × 720 HD',
     latency: '12–25s',
     highlight: false,
     icon: Film,
-    note: 'Cinematic animated and live-action video clips from natural-language prompts.',
-  },
-  {
-    id: 'picturasound-v1',
-    name: 'PicturaSound v1',
-    category: 'Audio · Music & Voice',
-    usd: MODEL_PRICES_USD['picturasound-v1'],
-    unit: 'per track',
-    resolution: '44.1 kHz Stereo',
-    latency: '6–12s',
-    highlight: false,
-    icon: AudioLines,
-    note: 'Expressive vocals, Afrobeats, Amapiano, Highlife, and studio instrumentals.',
+    note: 'Cinematic realistic and animated video clips from natural-language prompts.',
   },
 ] as const
 
 export default function PricingPage() {
   const {
     country,
-    formatUsd,
     starterCreditsFormatted,
     formatModelPrice,
   } = useGeoPricing()
 
   const pi10Formatted = formatModelPrice('pi-1.0')
   const pi15Formatted = formatModelPrice('pi-1.5-turbo')
-  const pi10ImagesFromStarter = Math.floor(STARTER_CREDITS_USD / MODEL_PRICES_USD['pi-1.0'])
-  const pi15ImagesFromStarter = Math.floor(STARTER_CREDITS_USD / MODEL_PRICES_USD['pi-1.5-turbo'])
+  const audioFormatted = formatModelPrice('picturasound-v1')
+  const starterCreditsNgn = STARTER_CREDITS_USD * NGN_PER_USD
+  const pi10ImagesFromStarter = Math.floor(starterCreditsNgn / MODEL_PRICES_NGN['pi-1.0'])
+  const pi15ImagesFromStarter = Math.floor(starterCreditsNgn / MODEL_PRICES_NGN['pi-1.5-turbo'])
+  const audioFromStarter = Math.floor(starterCreditsNgn / MODEL_PRICES_NGN['picturasound-v1'])
 
   const isUsd = country.currency === 'USD'
-  const usdSuffix = (usdText: string) => (isUsd ? '' : ` (${usdText})`)
+  const isNgn = country.currency === 'NGN'
 
   const faqs = [
     {
       q: `How do the ${starterCreditsFormatted} free starter credits work in ${country.name}?`,
-      a: `Every new developer account receives ${starterCreditsFormatted}${isUsd ? ' USD' : ` ($${STARTER_CREDITS_USD} USD equivalent)`} in free starter credits immediately upon verification. That covers up to ${pi10ImagesFromStarter} images on Pictura pi-1.0 (${pi10Formatted}/image) or ${pi15ImagesFromStarter} images on Pictura pi-1.5 Turbo (${pi15Formatted}/image), and unused credits never expire.`,
+      a: `Every new developer account receives ${starterCreditsFormatted}${isUsd ? ' USD' : ` ($${STARTER_CREDITS_USD} USD equivalent)`} in free starter credits immediately upon verification. That covers up to ${pi10ImagesFromStarter.toLocaleString('en-US')} images on Pictura pi-1.0 (${pi10Formatted}/image), ${pi15ImagesFromStarter.toLocaleString('en-US')} images on Pictura pi-1.5 Turbo (${pi15Formatted}/image), or ${audioFromStarter.toLocaleString('en-US')} audio generations (${audioFormatted}/audio), and unused credits never expire.`,
     },
     {
-      q: 'Why are Pictura pi-1.0 and pi-1.5 Turbo priced differently?',
-      a: `Pictura pi-1.0 is our streamlined foundational model priced at ${pi10Formatted}${usdSuffix('$0.10')} per image, ideal for high-volume workflows. Pictura pi-1.5 Turbo delivers up to 2048×2048 studio photorealism and 2x faster inference at ${pi15Formatted}${usdSuffix('$0.30')} per image.`,
+      q: 'Why are Pictura pi-1.0, pi-1.5 Turbo, and Audio priced differently?',
+      a: `Pictura pi-1.0 is our streamlined foundational image model priced at ${pi10Formatted} per image (₦1 base). Pictura pi-1.5 Turbo delivers up to 2048×2048 studio photorealism and 2x faster inference at ${pi15Formatted} per image (₦3 base). Pictura Audio & Voice synthesis is priced at ${audioFormatted} per audio (₦5 base).`,
     },
     {
       q: `Are prices shown in ${country.currency} accurate for ${country.name}?`,
-      a: `Yes. Pictura automatically detects your country (${country.flag} ${country.name}) and converts all USD base rates directly into ${country.currency} (${country.symbol.trim()}) using consistent exchange rates across our website, signup flow, and REST API billing engine. You can also switch countries at any time using the selector above.`,
+      a: `Yes. Pictura automatically detects your country (${country.flag} ${country.name}) and converts all rates cleanly into ${country.currency} (${country.symbol.trim()}) using consistent exchange rates across our website, signup flow, and REST API billing engine.`,
     },
     {
       q: 'Is Pictura Studio still free to use?',
@@ -180,11 +188,6 @@ export default function PricingPage() {
               <span className="font-semibold text-primary">{starterCreditsFormatted}</span>
               {!isUsd && ` ($${STARTER_CREDITS_USD})`} in free credits — no subscription lock-in.
             </p>
-
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <span className="text-xs font-medium text-muted-foreground">Switch country &amp; currency:</span>
-              <CountryCurrencySwitcher variant="full" />
-            </div>
           </motion.div>
 
           {/* Two Primary Plan Cards */}
@@ -266,10 +269,10 @@ export default function PricingPage() {
 
               <ul className="space-y-3 flex-1">
                 {[
-                  `Pictura pi-1.0 at ${pi10Formatted}${usdSuffix('$0.10')} per image — up to ${pi10ImagesFromStarter} free images`,
-                  `Pictura pi-1.5 Turbo at ${pi15Formatted}${usdSuffix('$0.30')} per image — up to ${pi15ImagesFromStarter} free images`,
+                  `Pictura pi-1.0 at ${pi10Formatted} per image — up to ${pi10ImagesFromStarter.toLocaleString('en-US')} free images`,
+                  `Pictura pi-1.5 Turbo at ${pi15Formatted} per image — up to ${pi15ImagesFromStarter.toLocaleString('en-US')} free images`,
+                  `Pictura Audio & Voice at ${audioFormatted} per audio — up to ${audioFromStarter.toLocaleString('en-US')} free generations`,
                   `Instant ${starterCreditsFormatted} credit grant on signup for ${country.name} accounts`,
-                  'Batch generation, image upscaling, background removal & voice synthesis',
                   'Single Bearer API key with automatic multi-provider failover',
                 ].map((label) => (
                   <li key={label} className="flex items-start gap-2.5 text-sm text-foreground">
@@ -328,7 +331,7 @@ export default function PricingPage() {
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {MODEL_TIERS.map((tier) => {
-                const localFormatted = formatUsd(tier.usd)
+                const localFormatted = formatModelPrice(tier.id)
                 const Icon = tier.icon
                 return (
                   <div
@@ -360,9 +363,9 @@ export default function PricingPage() {
                       </span>
                       <span className="text-xs text-muted-foreground">{tier.unit}</span>
                     </div>
-                    {country.currency !== 'USD' && (
+                    {!isNgn && (
                       <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                        ${tier.usd.toFixed(2)} USD equivalent
+                        ₦{tier.ngn} NGN base rate
                       </p>
                     )}
 
@@ -392,43 +395,48 @@ export default function PricingPage() {
                   <tr>
                     <th className="px-5 py-3 font-medium">Endpoint</th>
                     <th className="px-5 py-3 font-medium">Operation</th>
-                    <th className="px-5 py-3 font-medium text-right">USD Base</th>
+                    <th className="px-5 py-3 font-medium text-right">NGN Base</th>
                     <th className="px-5 py-3 font-medium text-right">
                       {country.flag} {country.currency} Price
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {[
-                    {
-                      endpoint: 'POST /api/v1/upscale',
-                      task: '2x–4x Super-Resolution Upscaling',
-                      usd: UTILITY_PRICES_USD.upscale,
-                    },
-                    {
-                      endpoint: 'POST /api/v1/remove-background',
-                      task: 'Transparent PNG Subject Isolation',
-                      usd: UTILITY_PRICES_USD['remove-background'],
-                    },
-                    {
-                      endpoint: 'POST /api/v1/enhance-prompt',
-                      task: 'Art-Directed Prompt Expansion',
-                      usd: UTILITY_PRICES_USD['enhance-prompt'],
-                    },
-                  ].map((row) => (
-                    <tr key={row.endpoint}>
-                      <td className="px-5 py-3 font-mono text-xs text-primary whitespace-nowrap">
-                        {row.endpoint}
-                      </td>
-                      <td className="px-5 py-3 text-muted-foreground">{row.task}</td>
-                      <td className="px-5 py-3 text-right font-mono text-muted-foreground tabular-nums">
-                        ${row.usd.toFixed(2)}
-                      </td>
-                      <td className="px-5 py-3 text-right font-mono font-semibold text-foreground tabular-nums">
-                        {formatUsd(row.usd)}
-                      </td>
-                    </tr>
-                  ))}
+                  {(
+                    [
+                      {
+                        endpoint: 'POST /api/v1/upscale',
+                        task: '2x–4x Super-Resolution Upscaling',
+                        op: 'upscale' as const,
+                      },
+                      {
+                        endpoint: 'POST /api/v1/remove-background',
+                        task: 'Transparent PNG Subject Isolation',
+                        op: 'remove-background' as const,
+                      },
+                      {
+                        endpoint: 'POST /api/v1/enhance-prompt',
+                        task: 'Art-Directed Prompt Expansion',
+                        op: 'enhance-prompt' as const,
+                      },
+                    ] as const
+                  ).map((row) => {
+                    const localAmount = getUtilityLocalPrice(row.op, country.currency, 1)
+                    return (
+                      <tr key={row.endpoint}>
+                        <td className="px-5 py-3 font-mono text-xs text-primary whitespace-nowrap">
+                          {row.endpoint}
+                        </td>
+                        <td className="px-5 py-3 text-muted-foreground">{row.task}</td>
+                        <td className="px-5 py-3 text-right font-mono text-muted-foreground tabular-nums">
+                          {formatLocalAmount(UTILITY_PRICES_NGN[row.op], 'NGN')}
+                        </td>
+                        <td className="px-5 py-3 text-right font-mono font-semibold text-foreground tabular-nums">
+                          {formatLocalAmount(localAmount, country.currency)}
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>

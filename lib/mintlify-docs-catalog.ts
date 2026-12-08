@@ -138,7 +138,7 @@ export const MINTLIFY_DOC_PAGES: MintlifyDocPage[] = [
         callout: {
           kind: 'tip',
           title: 'Starter Credits Included',
-          body: 'New developer accounts automatically receive $15 (₦23,250 NGN equivalent, localized to your country) in free starter credits — up to 150 images on pi-1.0 ($0.10/img) or 50 images on pi-1.5-turbo ($0.30/img).',
+          body: 'New developer accounts automatically receive $15 (₦23,250 NGN equivalent, auto-localized to your country) in free starter credits — covering 23,250 images on pi-1.0 (₦1/img), 7,750 images on pi-1.5-turbo (₦3/img), or 4,650 audio generations (₦5/audio).',
         },
         cards: [
           {
@@ -387,10 +387,10 @@ func main() {
           headers: ['Endpoint', 'Auth Requirement', 'Rate Limit', 'Billing'],
           rows: [
             ['GET /api/v1/models', 'Public (none)', '120 req/min', 'Free (auto-localized)'],
-            ['POST /api/v1/generate', 'Bearer pic_... required', '60 req/min', 'pi-1.0: $0.10 · pi-1.5: $0.30'],
+            ['POST /api/v1/generate', 'Bearer pic_... required', '60 req/min', 'pi-1.0: ₦1 · pi-1.5: ₦3'],
             ['POST /api/v1/batch', 'Bearer pic_... required', '20 jobs/min', 'Per-model rate × count'],
-            ['POST /api/generate/video', 'Session or Bearer key', '15 req/min', '$0.60 / HD clip'],
-            ['POST /api/voice/*', 'Authenticated session / server key', '60 req/min', 'Included in Voice plan'],
+            ['POST /api/generate/video', 'Session or Bearer key', '15 req/min', '₦10 / HD clip'],
+            ['POST /api/voice/*', 'Authenticated session / server key', '60 req/min', '₦5 / audio'],
           ],
         },
       },
@@ -414,10 +414,10 @@ func main() {
         table: {
           headers: ['Model ID', 'Display Name', 'Best For', 'Resolution', 'Latency', 'Cost'],
           rows: [
-            ['pi-1.0', 'Pictura pi-1.0', 'Foundational balanced framing & high-volume workflows', '256–1024 px', '4–6s', '$0.10'],
-            ['pi-1.5-turbo', 'Pictura pi-1.5 Turbo', 'Flagship photorealism, studio products & 2x faster inference', '256–2048 px', '2–5s', '$0.30'],
-            ['pi-2.0-pro', 'Pictura pi-2.0 Pro', 'Precision in-image typography, packaging & posters', '256–2048 px', '4–7s', '$0.40'],
-            ['pi-atelier', 'Pictura Atelier', 'Painterly editorial illustration, gouache & concept art', '256–2048 px', '4–8s', '$0.30'],
+            ['pi-1.0', 'Pictura pi-1.0', 'Foundational balanced framing & high-volume workflows', '256–1024 px', '4–6s', '₦1 ($0.0006)'],
+            ['pi-1.5-turbo', 'Pictura pi-1.5 Turbo', 'Flagship photorealism, studio products & 2x faster inference', '256–2048 px', '2–5s', '₦3 ($0.0019)'],
+            ['pi-2.0-pro', 'Pictura pi-2.0 Pro', 'Precision in-image typography, packaging & posters', '256–2048 px', '4–7s', '₦4 ($0.0026)'],
+            ['pi-atelier', 'Pictura Atelier', 'Painterly editorial illustration, gouache & concept art', '256–2048 px', '4–8s', '₦3 ($0.0019)'],
           ],
         },
       },
@@ -629,15 +629,15 @@ if (!check.valid) return NextResponse.json({ error: 'Verification failed' }, { s
         table: {
           headers: ['Endpoint', 'Operation', 'Multiplier', 'USD', 'NGN'],
           rows: [
-            ['POST /api/v1/generate (pi-1.0)', 'Foundational image generation', '1.0×', '$0.10', '₦155'],
-            ['POST /api/v1/generate (pi-1.5-turbo)', 'Flagship photorealism & studio', '3.0×', '$0.30', '₦465'],
-            ['POST /api/v1/generate (pi-2.0-pro)', 'Precision typography & layout', '4.0×', '$0.40', '₦620'],
-            ['POST /api/v1/batch', 'Batch image job', 'Per model × count', '$0.10–$0.40 / img', '₦155–₦620 / img'],
-            ['POST /api/generate/video', 'PicturaGen v2.5 HD Video', '6.0×', '$0.60', '₦930'],
-            ['POST /api/v1/audio/generate', 'PicturaSound v1 (Beta)', '2.0×', '$0.20', '₦310'],
-            ['POST /api/v1/upscale', '2×–4× upscale', '0.5×', '$0.05', '₦78'],
-            ['POST /api/v1/remove-background', 'Transparent PNG cutout', '0.5×', '$0.05', '₦78'],
-            ['POST /api/v1/enhance-prompt', 'Prompt expansion', '0.1×', '$0.01', '₦16'],
+            ['POST /api/v1/generate (pi-1.0)', 'Foundational image generation', '1.0×', '$0.0006', '₦1'],
+            ['POST /api/v1/generate (pi-1.5-turbo)', 'Flagship photorealism & studio', '3.0×', '$0.0019', '₦3'],
+            ['POST /api/v1/generate (pi-2.0-pro)', 'Precision typography & layout', '4.0×', '$0.0026', '₦4'],
+            ['POST /api/v1/batch', 'Batch image job', 'Per model × count', '$0.0006–$0.0026 / img', '₦1–₦4 / img'],
+            ['POST /api/generate/video', 'PicturaGen v2.5 HD Video', '10.0×', '$0.0065', '₦10'],
+            ['POST /api/v1/audio/generate', 'Pictura Audio & Voice', '5.0×', '$0.0032', '₦5'],
+            ['POST /api/v1/upscale', '2×–4× upscale', '1.0×', '$0.0006', '₦1'],
+            ['POST /api/v1/remove-background', 'Transparent PNG cutout', '1.0×', '$0.0006', '₦1'],
+            ['POST /api/v1/enhance-prompt', 'Prompt expansion', '0.5×', '$0.0003', '₦0.50'],
           ],
         },
       },

@@ -10,8 +10,9 @@ import {
 } from '@/lib/api-v1-utils'
 import {
   buildLocalizedPricingPayload,
-  convertUsdToLocal,
   formatLocalAmount,
+  getModelLocalPrice,
+  getModelNgnPrice,
   resolveCountryFromHeaders,
 } from '@/lib/pricing'
 
@@ -26,9 +27,10 @@ export async function GET(request: NextRequest) {
   const localized = buildLocalizedPricingPayload(profile)
 
   const modelsWithLocalizedPricing = API_V1_MODELS.map((model) => {
-    const localPrice = convertUsdToLocal(model.priceUsd, profile.currency)
+    const localPrice = getModelLocalPrice(model.id, profile.currency, 1)
     return {
       ...model,
+      price_ngn: getModelNgnPrice(model.id),
       price_usd: model.priceUsd,
       price_local: localPrice,
       price_formatted: formatLocalAmount(localPrice, profile.currency),

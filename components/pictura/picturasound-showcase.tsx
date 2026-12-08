@@ -664,13 +664,13 @@ export function PicturaSoundShowcase() {
           />
         </div>
 
-        {/* PART 2: FLOATING CIRCULAR DIVERSE PORTRAIT COLLAGE — "THOUSANDS OF STUDIO VOICES" */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          <div className="lg:col-span-5 space-y-4">
+        {/* PART 2: CENTERED HEADER + FLOATING CIRCULAR DIVERSE PORTRAIT COLLAGE */}
+        <div className="space-y-8">
+          <div className="mx-auto max-w-2xl text-center space-y-3.5">
             <p className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground">
               <span className="text-primary">2,000,000+</span> Voices
             </p>
-            <h3 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground leading-snug">
+            <h3 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground leading-snug text-balance">
               Infinite Possibilities with <span className="text-primary">Studio &amp; Community</span> Voices
             </h3>
             <p className="text-sm sm:text-base leading-relaxed text-muted-foreground">
@@ -678,7 +678,7 @@ export function PicturaSoundShowcase() {
               language, tone, and culture — ideal for creative storytelling, dynamic commercials,
               voice agents, and immersive audiobooks.
             </p>
-            <div className="pt-1 flex flex-wrap gap-2.5">
+            <div className="pt-1 flex justify-center">
               <Link
                 href="/voice"
                 prefetch={false}
@@ -691,26 +691,26 @@ export function PicturaSoundShowcase() {
           </div>
 
           {/* Warm Sandstone Rounded Canvas with Floating Varied-Size Circular Diverse Portraits */}
-          <div className="lg:col-span-7">
-            <div className="relative h-[340px] sm:h-[400px] w-full rounded-[24px] sm:rounded-[28px] border border-border bg-[#F3EAE0] overflow-hidden p-4">
+          <div className="mx-auto max-w-4xl">
+            <div className="relative h-[320px] sm:h-[380px] w-full rounded-[24px] sm:rounded-[28px] border border-border bg-[#F3EAE0] overflow-hidden p-4">
               {/* Subtle geometric arc line */}
               <svg
                 aria-hidden="true"
-                viewBox="0 0 500 380"
+                viewBox="0 0 640 380"
                 className="pointer-events-none absolute inset-0 h-full w-full"
               >
-                <circle cx="80" cy="40" r="140" fill="none" stroke="#E4D6C5" strokeWidth="1.5" />
-                <circle cx="420" cy="340" r="160" fill="none" stroke="#E4D6C5" strokeWidth="1.5" />
+                <circle cx="95" cy="40" r="150" fill="none" stroke="#E4D6C5" strokeWidth="1.5" />
+                <circle cx="545" cy="340" r="170" fill="none" stroke="#E4D6C5" strokeWidth="1.5" />
               </svg>
 
               {/* 6 Floating Interactive Circular Portraits (All Skin Tones & Cultures) */}
               {[
-                { persona: floatingPortraits[0], pos: 'left-[35%] top-[6%] h-20 w-20 sm:h-28 sm:w-28' },
-                { persona: floatingPortraits[1], pos: 'right-[6%] top-[6%] h-16 w-16 sm:h-24 sm:w-24' },
-                { persona: floatingPortraits[3], pos: 'right-[5%] top-[34%] h-24 w-24 sm:h-36 sm:w-36' },
-                { persona: floatingPortraits[2], pos: 'left-[32%] top-[42%] h-20 w-20 sm:h-28 sm:w-28' },
-                { persona: floatingPortraits[5], pos: 'left-[5%] top-[16%] h-16 w-16 sm:h-24 sm:w-24' },
-                { persona: floatingPortraits[4], pos: 'left-[6%] bottom-[16%] sm:bottom-[8%] h-20 w-20 sm:h-28 sm:w-28' },
+                { persona: floatingPortraits[0], pos: 'left-[37%] top-[7%] h-20 w-20 sm:h-28 sm:w-28' },
+                { persona: floatingPortraits[1], pos: 'right-[12%] top-[7%] h-16 w-16 sm:h-24 sm:w-24' },
+                { persona: floatingPortraits[3], pos: 'right-[8%] top-[34%] h-24 w-24 sm:h-36 sm:w-36' },
+                { persona: floatingPortraits[2], pos: 'left-[35%] top-[44%] h-20 w-20 sm:h-28 sm:w-28' },
+                { persona: floatingPortraits[5], pos: 'left-[10%] top-[14%] h-16 w-16 sm:h-24 sm:w-24' },
+                { persona: floatingPortraits[4], pos: 'left-[11%] bottom-[16%] sm:bottom-[10%] h-20 w-20 sm:h-28 sm:w-28' },
               ].map(({ persona, pos }) => {
                 const isSelected = selectedVoiceId === persona.id
                 const isPlayingCard = playingVoiceId === persona.id
@@ -747,27 +747,27 @@ export function PicturaSoundShowcase() {
               })}
 
               {/* Bottom caption tag */}
-              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-4 z-20 max-w-[calc(100%-24px)] truncate rounded-full border border-border bg-card/95 px-3.5 py-1.5 text-xs font-medium text-foreground">
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 max-w-[calc(100%-24px)] truncate rounded-full border border-border bg-card/95 px-4 py-1.5 text-xs font-medium text-foreground">
                 Click any speaker to audition · {selectedVoice.name}
               </div>
             </div>
           </div>
         </div>
 
-        {/* PART 3: MULTI-MODAL STUDIO SHOWCASE — MATCHING SCREENSHOT 3 */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          <div className="lg:col-span-5 space-y-4">
+        {/* PART 3: CENTERED HEADER + MULTI-MODAL STUDIO SHOWCASE */}
+        <div className="space-y-8">
+          <div className="mx-auto max-w-2xl text-center space-y-3.5">
             <p className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground">
               All-in-One <span className="text-primary">Studio</span>
             </p>
-            <h3 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground leading-snug">
+            <h3 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground leading-snug text-balance">
               Create Anything with <span className="text-primary">Pictura&apos;s</span> Image, Video, and Voice Models
             </h3>
             <p className="text-sm sm:text-base leading-relaxed text-muted-foreground">
-              Pictura pi-1.5 Turbo, PicturaGen Video, and Pictura Voice S3 Pro — all built to work
+              Pictura pi-1.5 Turbo, PicturaGen Video, and Pictura Voice S3 Pro — built to work
               together in one unified creative studio.
             </p>
-            <div className="flex flex-col items-start gap-2 pt-1">
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
               {[
                 { label: 'AI Voice Studio', href: '/voice' },
                 { label: 'AI Video Generator', href: '/studio' },
@@ -777,7 +777,7 @@ export function PicturaSoundShowcase() {
                   key={item.label}
                   href={item.href}
                   prefetch={false}
-                  className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary/70 px-5 py-2.5 text-sm font-medium text-foreground hover:bg-secondary transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/70 px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary transition-colors"
                 >
                   <span>{item.label}</span>
                   <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -786,7 +786,7 @@ export function PicturaSoundShowcase() {
             </div>
           </div>
 
-          <div className="lg:col-span-7">
+          <div className="mx-auto max-w-4xl">
             <div className="rounded-[24px] sm:rounded-[28px] border border-border bg-secondary/50 p-3.5 sm:p-5">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 items-start">
                 <div className="space-y-3 sm:space-y-4">

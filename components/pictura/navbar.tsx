@@ -7,7 +7,6 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowRight, FlaskConical } from 'lucide-react'
 import { PicturaLogo } from './pictura-logo'
 import { GitHubStarButton } from './github-star-button'
-import { CountryCurrencySwitcher } from './country-currency-switcher'
 
 const links = [
   { href: '/studio', label: 'Studio' },
@@ -53,7 +52,7 @@ export function Navbar() {
             <Link href="/" prefetch={false} aria-label="Pictura home">
               <PicturaLogo size="sm" />
             </Link>
-            <GitHubStarButton variant="compact" label="Star" className="hidden sm:inline-flex" />
+            <GitHubStarButton variant="compact" label="Star" />
           </div>
 
           {/* Desktop links */}
@@ -72,27 +71,22 @@ export function Navbar() {
                 {l.label}
               </Link>
             ))}
-            <div className="ml-1.5">
-              <CountryCurrencySwitcher variant="compact" />
-            </div>
             <Link
               href="/studio"
               prefetch={false}
-              className="group ml-2 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 active:scale-[0.97]"
+              className="group ml-3 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 active:scale-[0.97]"
             >
               Try Pictura
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
 
-          {/* Mobile right controls */}
-          <div className="flex items-center gap-2 md:hidden">
-            <CountryCurrencySwitcher variant="compact" />
-            <button
-              onClick={() => setOpen(!open)}
-              className="relative z-50 flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-secondary/60"
-              aria-label={open ? 'Close menu' : 'Open menu'}
-            >
+          {/* Mobile toggle */}
+          <button
+            onClick={() => setOpen(!open)}
+            className="relative z-50 flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-secondary/60 md:hidden"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+          >
               <div className="flex w-[18px] flex-col items-center gap-[5px]">
                 <span
                   className="block h-[1.5px] w-[18px] rounded-full bg-foreground origin-center transition-all duration-300"
@@ -107,8 +101,7 @@ export function Navbar() {
                   style={mounted && open ? { width: '18px', transform: 'translateY(-3.25px) rotate(-45deg)' } : {}}
                 />
               </div>
-            </button>
-          </div>
+          </button>
         </nav>
       </header>
 

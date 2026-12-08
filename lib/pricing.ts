@@ -1,21 +1,40 @@
 export const STARTER_CREDITS_USD = 15
+export const NGN_PER_USD = 1550
 
+/** Exact NGN base rates per model */
+export const MODEL_PRICES_NGN: Record<string, number> = {
+  'pi-1.0': 1,
+  'pi-1.5-turbo': 3,
+  'pi-2.0-pro': 4,
+  'pi-atelier': 3,
+  'picturagen-v2.5': 10,
+  'picturasound-v1': 5,
+  's3-pro': 5,
+}
+
+/** USD equivalents derived directly from MODEL_PRICES_NGN at 1 USD = ₦1,550 */
 export const MODEL_PRICES_USD: Record<string, number> = {
-  'pi-1.0': 0.1,
-  'pi-1.5-turbo': 0.3,
-  'pi-2.0-pro': 0.4,
-  'pi-atelier': 0.3,
-  'picturagen-v2.5': 0.6,
-  'picturasound-v1': 0.2,
-  's3-pro': 0.15,
+  'pi-1.0': Number((MODEL_PRICES_NGN['pi-1.0'] / NGN_PER_USD).toFixed(6)),
+  'pi-1.5-turbo': Number((MODEL_PRICES_NGN['pi-1.5-turbo'] / NGN_PER_USD).toFixed(6)),
+  'pi-2.0-pro': Number((MODEL_PRICES_NGN['pi-2.0-pro'] / NGN_PER_USD).toFixed(6)),
+  'pi-atelier': Number((MODEL_PRICES_NGN['pi-atelier'] / NGN_PER_USD).toFixed(6)),
+  'picturagen-v2.5': Number((MODEL_PRICES_NGN['picturagen-v2.5'] / NGN_PER_USD).toFixed(6)),
+  'picturasound-v1': Number((MODEL_PRICES_NGN['picturasound-v1'] / NGN_PER_USD).toFixed(6)),
+  's3-pro': Number((MODEL_PRICES_NGN['s3-pro'] / NGN_PER_USD).toFixed(6)),
 }
 
 export const DEFAULT_IMAGE_MODEL_ID = 'pi-1.5-turbo'
 
+export const UTILITY_PRICES_NGN = {
+  upscale: 1,
+  'remove-background': 1,
+  'enhance-prompt': 0.5,
+} as const
+
 export const UTILITY_PRICES_USD = {
-  upscale: 0.05,
-  'remove-background': 0.05,
-  'enhance-prompt': 0.01,
+  upscale: Number((UTILITY_PRICES_NGN.upscale / NGN_PER_USD).toFixed(6)),
+  'remove-background': Number((UTILITY_PRICES_NGN['remove-background'] / NGN_PER_USD).toFixed(6)),
+  'enhance-prompt': Number((UTILITY_PRICES_NGN['enhance-prompt'] / NGN_PER_USD).toFixed(6)),
 } as const
 
 export type UtilityOperation = keyof typeof UTILITY_PRICES_USD
@@ -357,18 +376,23 @@ export function getCountryByCurrency(currency?: string | null): CountryPricingPr
   return COUNTRY_BY_CURRENCY.get(currency.trim().toUpperCase()) ?? DEFAULT_COUNTRY
 }
 
-export function getModelUsdPrice(modelId?: string | null): number {
-  if (!modelId) return MODEL_PRICES_USD[DEFAULT_IMAGE_MODEL_ID]
+export function getModelNgnPrice(modelId?: string | null): number {
+  if (!modelId) return MODEL_PRICES_NGN[DEFAULT_IMAGE_MODEL_ID]
   const key = modelId.trim().toLowerCase()
-  if (key in MODEL_PRICES_USD) {
-    return MODEL_PRICES_USD[key]
+  if (key in MODEL_PRICES_NGN) {
+    return MODEL_PRICES_NGN[key]
   }
-  if (key.includes('1.0')) return MODEL_PRICES_USD['pi-1.0']
-  if (key.includes('2.0')) return MODEL_PRICES_USD['pi-2.0-pro']
-  if (key.includes('atelier')) return MODEL_PRICES_USD['pi-atelier']
-  if (key.includes('sound')) return MODEL_PRICES_USD['picturasound-v1']
-  if (key.includes('video') || key.includes('gen-v2.5')) return MODEL_PRICES_USD['picturagen-v2.5']
-  return MODEL_PRICES_USD[DEFAULT_IMAGE_MODEL_ID]
+  if (key.includes('1.0')) return MODEL_PRICES_NGN['pi-1.0']
+  if (key.includes('2.0')) return MODEL_PRICES_NGN['pi-2.0-pro']
+  if (key.includes('atelier')) return MODEL_PRICES_NGN['pi-atelier']
+  if (key.includes('sound') || key.includes('s3-pro') || key.includes('audio')) return MODEL_PRICES_NGN['picturasound-v1']
+  if (key.includes('video') || key.includes('gen-v2.5')) return MODEL_PRICES_NGN['picturagen-v2.5']
+  return MODEL_PRICES_NGN[DEFAULT_IMAGE_MODEL_ID]
+}
+
+export function getModelUsdPrice(modelId?: string | null): number {
+  const ngn = getModelNgnPrice(modelId)
+  return Number((ngn / NGN_PER_USD).toFixed(6))
 }
 
 export function convertUsdToLocal(usdAmount: number, currencyCode?: string | null): number {
@@ -377,7 +401,6 @@ export function convertUsdToLocal(usdAmount: number, currencyCode?: string | nul
   if (profile.zeroDecimal && raw >= 1) {
     return Math.round(raw)
   }
-  // Keep 2 decimals for normal monetary amounts, up to 4 for very tiny fractions
   if (raw > 0 && raw < 0.01) {
     return Number(raw.toFixed(4))
   }
@@ -387,13 +410,14 @@ export function convertUsdToLocal(usdAmount: number, currencyCode?: string | nul
 export function formatLocalAmount(amount: number, currencyCode?: string | null): string {
   const profile = getCountryByCurrency(currencyCode)
   const isWhole = Math.abs(amount - Math.round(amount)) < 1e-6
-  const decimals = profile.zeroDecimal
-    ? amount >= 1
-      ? 0
-      : 2
-    : isWhole && amount >= 10
-      ? 0
-      : 2
+  let decimals: number
+  if (amount > 0 && amount < 0.01) {
+    decimals = 4
+  } else if (profile.zeroDecimal) {
+    decimals = amount >= 1 && isWhole ? 0 : 2
+  } else {
+    decimals = isWhole && amount >= 10 ? 0 : 2
+  }
 
   const formattedNumber = amount.toLocaleString('en-US', {
     minimumFractionDigits: decimals,
@@ -413,8 +437,14 @@ export function getModelLocalPrice(
   currencyCode?: string | null,
   count = 1
 ): number {
-  const unitUsd = getModelUsdPrice(modelId)
-  return convertUsdToLocal(unitUsd * count, currencyCode)
+  const profile = getCountryByCurrency(currencyCode)
+  const ngnUnit = getModelNgnPrice(modelId)
+  if (profile.currency === 'NGN') {
+    const exact = ngnUnit * count
+    return Math.abs(exact - Math.round(exact)) < 1e-6 ? Math.round(exact) : Number(exact.toFixed(2))
+  }
+  const unitUsd = ngnUnit / NGN_PER_USD
+  return convertUsdToLocal(unitUsd * count, profile.currency)
 }
 
 export function getModelPriceFormatted(
@@ -430,8 +460,14 @@ export function getUtilityLocalPrice(
   currencyCode?: string | null,
   count = 1
 ): number {
-  const unitUsd = UTILITY_PRICES_USD[operation]
-  return convertUsdToLocal(unitUsd * count, currencyCode)
+  const profile = getCountryByCurrency(currencyCode)
+  const ngnUnit = UTILITY_PRICES_NGN[operation]
+  if (profile.currency === 'NGN') {
+    const exact = ngnUnit * count
+    return Math.abs(exact - Math.round(exact)) < 1e-6 ? Math.round(exact) : Number(exact.toFixed(2))
+  }
+  const unitUsd = ngnUnit / NGN_PER_USD
+  return convertUsdToLocal(unitUsd * count, profile.currency)
 }
 
 export function getStarterCreditsLocal(currencyCode?: string | null): number {
@@ -463,31 +499,36 @@ export function getModelLocalPriceMap(modelId: string): Record<string, number> {
 }
 
 export function buildLocalizedPricingPayload(profile: CountryPricingProfile) {
-  const models: Record<string, { usd: number; local: number; formatted: string }> = {}
-  for (const [modelId, usd] of Object.entries(MODEL_PRICES_USD)) {
-    const local = convertUsdToLocal(usd, profile.currency)
+  const models: Record<string, { usd: number; ngn: number; local: number; formatted: string }> = {}
+  for (const [modelId, ngn] of Object.entries(MODEL_PRICES_NGN)) {
+    const usd = MODEL_PRICES_USD[modelId]
+    const local = getModelLocalPrice(modelId, profile.currency, 1)
     models[modelId] = {
       usd,
+      ngn,
       local,
       formatted: formatLocalAmount(local, profile.currency),
     }
   }
 
-  const utilities: Record<UtilityOperation, { usd: number; local: number; formatted: string }> = {
+  const utilities: Record<UtilityOperation, { usd: number; ngn: number; local: number; formatted: string }> = {
     upscale: {
       usd: UTILITY_PRICES_USD.upscale,
-      local: convertUsdToLocal(UTILITY_PRICES_USD.upscale, profile.currency),
-      formatted: formatUsdAsLocal(UTILITY_PRICES_USD.upscale, profile.currency),
+      ngn: UTILITY_PRICES_NGN.upscale,
+      local: getUtilityLocalPrice('upscale', profile.currency, 1),
+      formatted: formatLocalAmount(getUtilityLocalPrice('upscale', profile.currency, 1), profile.currency),
     },
     'remove-background': {
       usd: UTILITY_PRICES_USD['remove-background'],
-      local: convertUsdToLocal(UTILITY_PRICES_USD['remove-background'], profile.currency),
-      formatted: formatUsdAsLocal(UTILITY_PRICES_USD['remove-background'], profile.currency),
+      ngn: UTILITY_PRICES_NGN['remove-background'],
+      local: getUtilityLocalPrice('remove-background', profile.currency, 1),
+      formatted: formatLocalAmount(getUtilityLocalPrice('remove-background', profile.currency, 1), profile.currency),
     },
     'enhance-prompt': {
       usd: UTILITY_PRICES_USD['enhance-prompt'],
-      local: convertUsdToLocal(UTILITY_PRICES_USD['enhance-prompt'], profile.currency),
-      formatted: formatUsdAsLocal(UTILITY_PRICES_USD['enhance-prompt'], profile.currency),
+      ngn: UTILITY_PRICES_NGN['enhance-prompt'],
+      local: getUtilityLocalPrice('enhance-prompt', profile.currency, 1),
+      formatted: formatLocalAmount(getUtilityLocalPrice('enhance-prompt', profile.currency, 1), profile.currency),
     },
   }
 
@@ -555,3 +596,55 @@ export function resolveCountryFromHeaders(
 
   return { profile: DEFAULT_COUNTRY, source: 'default' }
 }
+
+const TIMEZONE_TO_COUNTRY: Record<string, string> = {
+  'Africa/Lagos': 'NG',
+  'Africa/Accra': 'GH',
+  'Africa/Nairobi': 'KE',
+  'Africa/Johannesburg': 'ZA',
+  'Africa/Cairo': 'EG',
+  'Europe/London': 'GB',
+  'Europe/Berlin': 'DE',
+  'Europe/Paris': 'FR',
+  'Europe/Amsterdam': 'NL',
+  'Europe/Madrid': 'ES',
+  'Europe/Rome': 'IT',
+  'Europe/Dublin': 'IE',
+  'Asia/Kolkata': 'IN',
+  'Asia/Calcutta': 'IN',
+  'Asia/Tokyo': 'JP',
+  'Asia/Singapore': 'SG',
+  'Asia/Dubai': 'AE',
+  'Asia/Manila': 'PH',
+  'Asia/Karachi': 'PK',
+  'Asia/Seoul': 'KR',
+  'Australia/Sydney': 'AU',
+  'Australia/Melbourne': 'AU',
+  'Australia/Brisbane': 'AU',
+  'Australia/Perth': 'AU',
+  'America/Toronto': 'CA',
+  'America/Vancouver': 'CA',
+  'America/Montreal': 'CA',
+  'America/Sao_Paulo': 'BR',
+  'America/Mexico_City': 'MX',
+  'America/New_York': 'US',
+  'America/Chicago': 'US',
+  'America/Denver': 'US',
+  'America/Los_Angeles': 'US',
+  'America/Phoenix': 'US',
+  'Pacific/Honolulu': 'US',
+}
+
+/**
+ * Resolves a country code from an IANA timezone string (e.g. "Africa/Lagos" -> "NG").
+ * Returns null if the timezone does not map to a specific country.
+ */
+export function resolveCountryFromTimezone(timeZone?: string | null): string | null {
+  if (!timeZone || typeof timeZone !== 'string') return null
+  const trimmed = timeZone.trim()
+  if (TIMEZONE_TO_COUNTRY[trimmed]) {
+    return TIMEZONE_TO_COUNTRY[trimmed]
+  }
+  return null
+}
+

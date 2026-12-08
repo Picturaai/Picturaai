@@ -92,6 +92,9 @@ export function isCaptchaTokenValid(
   if (!decoded.v) {
     return { valid: false, reason: 'Verification not completed' }
   }
+  if (typeof decoded.steps === 'number' && decoded.steps < 1) {
+    return { valid: false, reason: 'Incomplete CAPTCHA verification' }
+  }
   const age = nowMs - decoded.t
   if (age < -30_000) {
     return { valid: false, reason: 'Invalid token timestamp' }

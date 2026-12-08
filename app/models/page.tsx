@@ -106,7 +106,7 @@ export default function ModelsPage() {
               Image &amp; <span className="text-primary">Audio</span> Generation Models
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto mb-9 text-balance">
-              Purpose-built visual and music synthesis models for creative teams and developers in {country.name} — starting at {formatModelPrice('pi-1.0')}/image for pi-1.0 and {formatModelPrice('pi-1.5-turbo')}/image for pi-1.5 Turbo.
+              Purpose-built visual, video, and audio synthesis models engineered for creative teams and developers worldwide.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -194,7 +194,7 @@ export default function ModelsPage() {
                           {formatModelPrice('pi-1.5-turbo')} / image
                         </span>
                       </div>
-                      <p className="text-xs text-muted-foreground">Our fastest and most capable image model · $0.30 USD base</p>
+                      <p className="text-xs text-muted-foreground">Our fastest and most capable image model · ₦3 NGN base</p>
                     </div>
                   </div>
 
@@ -618,7 +618,7 @@ export default function ModelsPage() {
                           {formatModelPrice('pi-1.0')} / image
                         </span>
                       </div>
-                      <p className="text-xs text-muted-foreground">Our foundational image model · $0.10 USD base</p>
+                      <p className="text-xs text-muted-foreground">Our foundational image model · ₦1 NGN base</p>
                     </div>
                   </div>
 

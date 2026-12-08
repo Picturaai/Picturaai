@@ -11,10 +11,10 @@ import {
   type UtilityOperation,
 } from './pricing'
 
-/** Base unit reference price (Pictura pi-1.0 = $0.10 USD) */
+/** Base unit reference price (Pictura pi-1.0 = ₦1 NGN / $0.0006 USD) */
 export const COST_PER_IMAGE_USD = MODEL_PRICES_USD['pi-1.0']
 
-/** Local currency price table for the base pi-1.0 model ($0.10 USD equivalent) */
+/** Local currency price table for the base pi-1.0 model (₦1 NGN equivalent) */
 export const API_V1_LOCAL_PRICES: Record<string, number> = getModelLocalPriceMap('pi-1.0')
 
 /** Local currency price tables per model */
@@ -25,6 +25,7 @@ export const API_V1_MODEL_LOCAL_PRICES: Record<string, Record<string, number>> =
   'pi-atelier': getModelLocalPriceMap('pi-atelier'),
   'picturagen-v2.5': getModelLocalPriceMap('picturagen-v2.5'),
   'picturasound-v1': getModelLocalPriceMap('picturasound-v1'),
+  's3-pro': getModelLocalPriceMap('s3-pro'),
 }
 
 export { MODEL_PRICES_USD, STARTER_CREDITS_USD, UTILITY_PRICES_USD }
@@ -46,7 +47,7 @@ export const API_V1_MODELS: readonly ApiModelDefinition[] = [
   {
     id: 'pi-1.5-turbo',
     name: 'Pictura 1.5 Turbo',
-    description: 'Fast, high-detail image generation with automatic multi-provider failover ($0.30 / image)',
+    description: 'Fast, high-detail image generation with automatic multi-provider failover (₦3 / image)',
     priceUsd: MODEL_PRICES_USD['pi-1.5-turbo'],
     creditCost: 3,
     defaultSize: '1024x1024',
@@ -58,7 +59,7 @@ export const API_V1_MODELS: readonly ApiModelDefinition[] = [
   {
     id: 'pi-1.0',
     name: 'Pictura 1.0',
-    description: 'Balanced foundational image generation model optimized for consistent compositions ($0.10 / image)',
+    description: 'Balanced foundational image generation model optimized for consistent compositions (₦1 / image)',
     priceUsd: MODEL_PRICES_USD['pi-1.0'],
     creditCost: 1,
     defaultSize: '1024x1024',
@@ -70,7 +71,7 @@ export const API_V1_MODELS: readonly ApiModelDefinition[] = [
   {
     id: 'pi-2.0-pro',
     name: 'Pictura pi-2.0 Pro',
-    description: 'High-precision visual reasoning model tuned for crisp typography, studio packaging, and architectural detail ($0.40 / image)',
+    description: 'High-precision visual reasoning model tuned for crisp typography, studio packaging, and architectural detail (₦4 / image)',
     priceUsd: MODEL_PRICES_USD['pi-2.0-pro'],
     creditCost: 4,
     defaultSize: '1024x1024',
@@ -82,7 +83,7 @@ export const API_V1_MODELS: readonly ApiModelDefinition[] = [
   {
     id: 'pi-atelier',
     name: 'Pictura Atelier',
-    description: 'Expressive editorial and painterly synthesis model tuned for book covers, concept art, and rich color palettes ($0.30 / image)',
+    description: 'Expressive editorial and painterly synthesis model tuned for book covers, concept art, and rich color palettes (₦3 / image)',
     priceUsd: MODEL_PRICES_USD['pi-atelier'],
     creditCost: 3,
     defaultSize: '1024x1024',
@@ -94,9 +95,9 @@ export const API_V1_MODELS: readonly ApiModelDefinition[] = [
   {
     id: 'picturasound-v1',
     name: 'PicturaSound v1 (Beta)',
-    description: 'Text-to-audio music & vocal synthesis producing 44.1 kHz stereo tracks from natural prompts ($0.20 / track)',
+    description: 'Text-to-audio music & vocal synthesis producing 44.1 kHz stereo tracks from natural prompts (₦5 / audio)',
     priceUsd: MODEL_PRICES_USD['picturasound-v1'],
-    creditCost: 2,
+    creditCost: 5,
     defaultSize: '44.1kHz-stereo',
     minDimension: 0,
     maxDimension: 0,
@@ -185,7 +186,7 @@ export function parseBearerApiKey(authHeader: string | null | undefined): string
 }
 
 export function getCreditCost(currency: string | null | undefined, multiplier = 1): number {
-  return convertUsdToLocal(COST_PER_IMAGE_USD * multiplier, currency)
+  return getModelLocalPrice('pi-1.0', currency, multiplier)
 }
 
 export function getModelUsdCost(modelId: string | null | undefined, count = 1): number {

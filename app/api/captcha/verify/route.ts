@@ -42,15 +42,47 @@ export async function OPTIONS(req: NextRequest) {
   return new NextResponse(null, { status: 204, headers: corsHeaders(req.headers.get('origin')) })
 }
 
+const verifiedTokenReplayCache = new Map<string, number>()
+
+function checkAndConsumeReplay(token: string, nowMs: number = Date.now()): boolean {
+  for (const [k, exp] of verifiedTokenReplayCache.entries()) {
+    if (exp <= nowMs) verifiedTokenReplayCache.delete(k)
+  }
+  if (verifiedTokenReplayCache.has(token)) return false
+  if (verifiedTokenReplayCache.size > 5000) verifiedTokenReplayCache.clear()
+  verifiedTokenReplayCache.set(token, nowMs + 5 * 60 * 1000)
+  return true
+}
+
 export async function POST(req: NextRequest) {
   const origin = req.headers.get('origin')
   const referer = req.headers.get('referer')
   const headers = corsHeaders(origin)
 
   try {
-    const body = await req.json()
-    const rawToken = typeof body?.token === 'string' ? body.token : typeof body?.response === 'string' ? body.response : ''
-    const rawSecret = typeof body?.secret === 'string' ? body.secret : typeof body?.secretKey === 'string' ? body.secretKey : ''
+    const contentType = req.headers.get('content-type') || ''
+    let body: Record<string, unknown> = {}
+    if (contentType.includes('application/x-www-form-urlencoded')) {
+      const form = await req.formData()
+      body = Object.fromEntries(form.entries())
+    } else {
+      body = await req.json()
+    }
+
+    const rawToken =
+      typeof body?.token === 'string'
+        ? body.token
+        : typeof body?.response === 'string'
+          ? body.response
+          : typeof body?.['pictura-captcha-response'] === 'string'
+            ? body['pictura-captcha-response']
+            : ''
+    const rawSecret =
+      typeof body?.secret === 'string'
+        ? body.secret
+        : typeof body?.secretKey === 'string'
+          ? body.secretKey
+          : ''
     const token = rawToken.trim()
     const secret = rawSecret.trim()
 
@@ -72,12 +104,18 @@ export async function POST(req: NextRequest) {
           { status: 400, headers }
         )
       }
+      if (!checkAndConsumeReplay(`demo:${token}`)) {
+        return NextResponse.json(
+          { success: false, error: 'already-used' },
+          { status: 400, headers }
+        )
+      }
       return NextResponse.json(
         {
           success: true,
           hostname: parseHostname(origin) || parseHostname(referer) || 'demo',
           challenge_ts: new Date(decoded.t as number).toISOString(),
-          interactions: decoded.i || 0,
+          interactions: decoded.i || 1,
           steps_completed: decoded.steps || 1,
           demo: true,
         },
@@ -142,6 +180,13 @@ export async function POST(req: NextRequest) {
       `
       return NextResponse.json(
         { success: false, error: tokenCheck.reason || 'Verification failed' },
+        { status: 400, headers }
+      )
+    }
+
+    if (!checkAndConsumeReplay(`site:${site[0].id}:${token}`)) {
+      return NextResponse.json(
+        { success: false, error: 'already-used' },
         { status: 400, headers }
       )
     }

@@ -36,7 +36,6 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { PicturaLogo } from './pictura-logo'
-import { CountryCurrencySwitcher } from './country-currency-switcher'
 import { useGeoPricing } from '@/hooks/use-geo-pricing'
 import {
   DOC_TABS,
@@ -804,8 +803,6 @@ export function MintlifyDocsShell() {
               </kbd>
             </button>
 
-            <CountryCurrencySwitcher variant="compact" />
-
             <Link
               href="/developers/playground"
               prefetch={false}
@@ -1083,13 +1080,10 @@ export function MintlifyDocsShell() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-secondary/30 px-6 py-3">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
                   <span>
-                    <strong className="font-semibold text-primary">{starterCreditsFormatted}</strong> free credits ({country.flag} {country.currency})
+                    <strong className="font-semibold text-primary">{starterCreditsFormatted}</strong> starter credits
                   </span>
                   <span>
-                    <strong className="font-semibold text-foreground">pi-1.0</strong> {formatModelPrice('pi-1.0')}
-                  </span>
-                  <span>
-                    <strong className="font-semibold text-foreground">pi-1.5</strong> {formatModelPrice('pi-1.5-turbo')}
+                    <strong className="font-semibold text-foreground">Image · Video · Voice</strong> Unified REST v1
                   </span>
                   <span>
                     <strong className="font-semibold text-foreground">1280×720</strong> HD Video
