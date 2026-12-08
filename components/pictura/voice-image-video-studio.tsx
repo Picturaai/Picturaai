@@ -529,7 +529,7 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
             </div>
 
             {/* Avatars Feature Card (3 overlapping African portraits in warm light card) */}
-            <div className="rounded-[22px] bg-secondary/60 p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="voice-avatar-feature rounded-[22px] border border-border bg-background p-5 sm:p-6 flex flex-row items-center justify-between gap-4">
               <div className="space-y-2.5 min-w-0">
                 <div className="flex items-center gap-2">
                   <UserRound className="h-5 w-5 text-primary" />
@@ -560,19 +560,19 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
                   src="/images/african/tunde.jpg"
                   alt="Tunde Adeyemi avatar"
                   referrerPolicy="no-referrer"
-                  className="h-14 w-12 sm:h-18 sm:w-16 rounded-xl object-cover object-top border-2 border-card -rotate-6 translate-y-2 shadow-sm group-hover:-translate-x-1 transition-transform"
+                  className="h-14 w-12 sm:h-18 sm:w-16 rounded-xl object-cover object-top border-2 border-card -rotate-6 translate-y-2 group-hover:-translate-x-1 transition-transform"
                 />
                 <img
                   src="/images/african/zainab.jpg"
                   alt="Zainab Bello avatar"
                   referrerPolicy="no-referrer"
-                  className="relative z-10 h-20 w-16 sm:h-26 sm:w-22 rounded-2xl object-cover object-top border-2 border-primary/70 -mx-3 shadow-md group-hover:scale-105 transition-transform"
+                  className="relative z-10 h-20 w-16 sm:h-26 sm:w-22 rounded-2xl object-cover object-top border-2 border-primary/70 -mx-3 group-hover:scale-105 transition-transform"
                 />
                 <img
                   src="/images/african/amina.jpg"
                   alt="Amina Diallo avatar"
                   referrerPolicy="no-referrer"
-                  className="h-16 w-14 sm:h-22 sm:w-18 rounded-xl object-cover object-top border-2 border-card rotate-6 translate-y-2 shadow-sm group-hover:translate-x-1 transition-transform"
+                  className="h-16 w-14 sm:h-22 sm:w-18 rounded-xl object-cover object-top border-2 border-card rotate-6 translate-y-2 group-hover:translate-x-1 transition-transform"
                 />
               </button>
             </div>
@@ -642,7 +642,7 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
                 onClick={() => setComposerMode(tab.id)}
                 className={`rounded-full px-2.5 sm:px-4 py-1.5 text-[11px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
                   composerMode === tab.id
-                    ? 'bg-card text-foreground font-semibold shadow-xs'
+                    ? 'bg-card text-foreground font-semibold '
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -702,7 +702,7 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-2 py-1.5">
+              <div className="absolute inset-x-0 bottom-0 bg-foreground/80 px-2 py-1.5">
                 <span className="text-[11px] font-semibold text-white truncate block">
                   {refItem.label}
                 </span>
@@ -713,7 +713,7 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
                   setReferences((prev) => prev.filter((r) => r.id !== refItem.id))
                 }
                 aria-label={`Remove ${refItem.label}`}
-                className="voice-ref-action absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-card text-foreground shadow-xs hover:bg-primary hover:text-primary-foreground transition-colors"
+                className="voice-ref-action absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-card text-foreground hover:bg-primary hover:text-primary-foreground transition-colors"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -845,7 +845,7 @@ export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: St
               </button>
 
               {modelMenuOpen && (
-                <div className="absolute left-0 bottom-12 z-30 w-56 rounded-2xl border border-border bg-card p-1.5 shadow-xl space-y-1">
+                <div className="absolute left-0 bottom-12 z-30 w-56 rounded-2xl border border-border bg-card p-1.5 space-y-1">
                   {MODEL_OPTIONS.map((opt) => (
                     <button
                       key={opt.id}

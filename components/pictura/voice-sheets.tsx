@@ -51,7 +51,7 @@ export function MoreActionsSheet({
   if (!item) return null
 
   return (
-    <VoiceSheet open={true} onClose={onClose} title="More actions" className="sm:max-w-md overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-card text-foreground p-6 space-y-2 shadow-xl">
+    <VoiceSheet open={true} onClose={onClose} title="More actions" className="sm:max-w-md overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-card text-foreground p-6 space-y-2">
         <div className="flex items-center justify-between pb-2">
           <h3 className="text-lg font-semibold tracking-tight text-foreground">More actions</h3>
           <button
@@ -255,7 +255,7 @@ export function TtsSettingsSheet({
   if (!open) return null
 
   return (
-    <VoiceSheet open={true} onClose={onClose} title="Voice workspace settings and history" className="sm:max-w-lg max-h-[88vh] flex flex-col rounded-t-[28px] sm:rounded-[28px] bg-card text-foreground shadow-xl overflow-hidden">
+    <VoiceSheet open={true} onClose={onClose} title="Voice workspace settings and history" className="sm:max-w-lg max-h-[88vh] flex flex-col rounded-t-[28px] sm:rounded-[28px] bg-card text-foreground overflow-hidden">
         {/* Top Segmented Tabs + Close */}
         <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3 border-b border-border/60">
           <div className="flex-1 grid grid-cols-2 rounded-full bg-secondary p-1">
@@ -265,7 +265,7 @@ export function TtsSettingsSheet({
               onClick={() => setSheetTab('settings')}
               className={`h-9 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                 sheetTab === 'settings'
-                  ? 'bg-card text-foreground shadow-xs'
+                  ? 'bg-card text-foreground '
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -277,7 +277,7 @@ export function TtsSettingsSheet({
               onClick={() => setSheetTab('history')}
               className={`h-9 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                 sheetTab === 'history'
-                  ? 'bg-card text-foreground shadow-xs'
+                  ? 'bg-card text-foreground '
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -517,7 +517,7 @@ export function ExpressionGuideSheet({
   if (!open) return null
 
   return (
-    <VoiceSheet open={true} onClose={onClose} title="Pictura S3 Pro expressive guide" className="sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-card text-foreground p-6 space-y-5 shadow-xl">
+    <VoiceSheet open={true} onClose={onClose} title="Pictura S3 Pro expressive guide" className="sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-card text-foreground p-6 space-y-5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 text-center pl-8">
             <h3 className="text-xl font-semibold tracking-tight text-foreground">
@@ -653,7 +653,7 @@ export function VoicePickerSheet({
   })
 
   return (
-    <VoiceSheet open={true} onClose={onClose} title={title} className="sm:max-w-lg max-h-[84vh] flex flex-col rounded-t-[28px] sm:rounded-[28px] bg-card text-foreground shadow-xl overflow-hidden">
+    <VoiceSheet open={true} onClose={onClose} title={title} className="sm:max-w-lg max-h-[84vh] flex flex-col rounded-t-[28px] sm:rounded-[28px] bg-card text-foreground overflow-hidden">
         <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-border/60">
           <h3 className="text-base font-semibold text-foreground">{title}</h3>
           <button

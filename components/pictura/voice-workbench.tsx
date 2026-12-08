@@ -512,7 +512,7 @@ export function VoiceWorkbench({
                     src={selectedVoice.avatar}
                     alt={selectedVoice.name}
                     referrerPolicy="no-referrer"
-                    className="h-8 w-8 rounded-full object-cover object-top ring-2 ring-primary ring-offset-2 ring-offset-card shrink-0"
+                    className="h-8 w-8 rounded-full object-cover object-top outline-2 outline-primary outline-offset-2 shrink-0"
                   />
                 )}
                 <span className="text-sm font-semibold text-foreground truncate">

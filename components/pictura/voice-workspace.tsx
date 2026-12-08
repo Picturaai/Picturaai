@@ -549,29 +549,20 @@ export function VoiceWorkspace() {
         </button>
       </div>
 
-      {/* Mode Switcher (Creative / Developer) */}
-      <div className="px-3 pt-3">
-        <div className="flex items-center justify-between rounded-full border border-border bg-background p-1">
-          <button
-            type="button"
-            onClick={() => setWorkspaceMode('creative')}
-            className={`flex-1 rounded-full py-1.5 text-xs font-medium transition-colors ${
-              workspaceMode === 'creative'
-                ? 'bg-secondary text-foreground'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            Creative
-          </button>
-          <Link
-            href="/developers/dashboard"
-            prefetch={false}
-            className="flex-1 rounded-full py-1.5 text-center text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Developer
-          </Link>
+      {/* The studio switcher keeps the current workspace explicit. */}
+      <details className="voice-mode-switcher mx-3 mt-4 relative">
+        <summary className="flex cursor-pointer list-none items-center justify-between rounded-2xl border border-border bg-card px-4 py-3 text-sm font-medium">
+          <span className="flex items-center gap-3"><AudioLines className="h-4 w-4 text-primary" />Creative</span>
+          <ChevronDown className="h-4 w-4 text-muted-foreground" />
+        </summary>
+        <div className="absolute inset-x-0 top-full z-40 mt-2 rounded-2xl border border-border bg-card p-2">
+          <button type="button" onClick={(event) => {
+            setWorkspaceMode('creative')
+            event.currentTarget.closest('details')?.removeAttribute('open')
+          }} className="w-full rounded-xl bg-secondary px-3 text-left text-sm">Creative studio</button>
+          <Link href="/developers/dashboard" prefetch={false} className="flex items-center rounded-xl px-3 text-sm hover:bg-secondary">Developer platform</Link>
         </div>
-      </div>
+      </details>
 
       {/* Sidebar Nav Links — Mirrors Reference Screenshot 5 cleanly */}
       <nav aria-label="Studio sections" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
@@ -660,6 +651,24 @@ export function VoiceWorkspace() {
             <AudioLines className="h-4 w-4 shrink-0" />
             <span>Text to Speech</span>
           </button>
+          <button
+            type="button"
+            aria-current={section === 'image-video' ? 'page' : undefined}
+            onClick={() => navigateSection('image-video')}
+            className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+              section === 'image-video'
+                ? 'bg-secondary text-foreground'
+                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+            }`}
+          >
+            <span className="flex items-center gap-3">
+              <ImageIcon className="h-4 w-4 shrink-0" />
+              <span>Image &amp; Video</span>
+            </span>
+            <span className="rounded-full bg-primary/12 px-2 py-0.5 text-[10px] font-semibold text-primary">
+              New
+            </span>
+          </button>
           <button type="button" onClick={() => setMoreToolsOpen((value) => !value)}
             aria-expanded={moreToolsOpen} aria-controls={moreToolsId}
             className="w-full flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-secondary">
@@ -707,24 +716,7 @@ export function VoiceWorkspace() {
             <span>Speech to Text</span>
           </button>
           </div>
-          <button
-            type="button"
-            aria-current={section === 'image-video' ? 'page' : undefined}
-            onClick={() => navigateSection('image-video')}
-            className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
-              section === 'image-video'
-                ? 'bg-secondary text-foreground'
-                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
-            }`}
-          >
-            <span className="flex items-center gap-3">
-              <ImageIcon className="h-4 w-4 shrink-0" />
-              <span>Image &amp; Video</span>
-            </span>
-            <span className="rounded-full bg-primary/12 px-2 py-0.5 text-[10px] font-semibold text-primary">
-              New
-            </span>
-          </button>
+
         </div>
 
         {/* PLATFORM GROUP */}
@@ -852,7 +844,7 @@ export function VoiceWorkspace() {
       {/* Main Content Shell */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top App Bar */}
-        <header className="voice-topbar sticky top-0 z-30 h-14 sm:h-16 border-b border-border bg-background/95 backdrop-blur-sm px-4 sm:px-6 flex items-center justify-between gap-3">
+        <header className="voice-topbar sticky top-0 z-30 h-14 sm:h-16 border-b border-border bg-background px-4 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -904,7 +896,7 @@ export function VoiceWorkspace() {
               </button>
 
               {langMenuOpen && (
-                <div className="absolute right-0 mt-2 w-48 rounded-2xl border border-border bg-card p-1.5 z-50 shadow-lg">
+                <div className="absolute right-0 mt-2 w-48 rounded-2xl border border-border bg-card p-1.5 z-50">
                   <p className="px-3 py-1.5 text-xs font-medium text-muted-foreground border-b border-border mb-1">
                     Voice Language
                   </p>
@@ -951,7 +943,7 @@ export function VoiceWorkspace() {
                 </button>
 
                 {accountMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-border bg-card p-4 z-50 space-y-3.5 shadow-xl">
+                  <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-border bg-card p-4 z-50 space-y-3.5">
                     <div className="rounded-xl border border-border bg-secondary/40 p-3 space-y-1">
                       <div className="flex items-center justify-between">
                         <p className="text-sm font-semibold text-foreground truncate">
@@ -1019,7 +1011,7 @@ export function VoiceWorkspace() {
         </header>
 
         {/* Main Workspace Canvas */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-7xl w-full mx-auto space-y-5">
+        <main data-studio-screen={section} className="voice-canvas flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-7xl w-full mx-auto space-y-5">
           {/* HOME VIEW — Matches Reference Screenshots 1, 8, & 9 seamlessly */}
           {section === 'home' && (
             <>
@@ -1160,8 +1152,8 @@ export function VoiceWorkspace() {
                       referrerPolicy="no-referrer"
                       className="h-full w-full object-cover object-center"
                     />
-                    <div className="hidden md:block absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-card to-transparent" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+
+                    <div className="absolute inset-0 bg-foreground/20" />
                     <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5">
                       {PROMO_SLIDES.map((s, idx) => (
                         <button
@@ -1491,7 +1483,7 @@ export function VoiceWorkspace() {
 
           {/* BILLING VIEW — Wide Pictura warm light theme with automatic geo currency */}
           {section === 'billing' && (
-            <div className="space-y-6 w-full pb-8">
+            <div className="voice-billing space-y-6 w-full pb-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
                   {developer ? developer.name || 'My Team' : 'Plans & Billing'}
@@ -1569,7 +1561,7 @@ export function VoiceWorkspace() {
                   </div>
                 </div>
               ) : (
-                <div className="rounded-[24px] border border-border bg-card text-foreground p-5 sm:p-6 space-y-3.5 shadow-xs">
+                <div className="rounded-[24px] border border-border bg-card text-foreground p-5 sm:p-6 space-y-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <p className="text-base font-semibold text-foreground">
                       Sign in to view your plan &amp; balance
@@ -1598,7 +1590,7 @@ export function VoiceWorkspace() {
                       onClick={() => setBillingScope('individual')}
                       className={`rounded-full px-5 py-2 text-sm font-medium transition-colors ${
                         billingScope === 'individual'
-                          ? 'bg-card text-foreground font-semibold shadow-2xs'
+                          ? 'bg-card text-foreground font-semibold '
                           : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
@@ -1609,7 +1601,7 @@ export function VoiceWorkspace() {
                       onClick={() => setBillingScope('team')}
                       className={`rounded-full px-5 py-2 text-sm font-medium transition-colors ${
                         billingScope === 'team'
-                          ? 'bg-card text-foreground font-semibold shadow-2xs'
+                          ? 'bg-card text-foreground font-semibold '
                           : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
@@ -1666,7 +1658,7 @@ export function VoiceWorkspace() {
                     </button>
 
                     {billingManageOpen && (
-                      <div className="absolute right-0 mt-2 w-52 rounded-2xl border border-border bg-card text-foreground p-1.5 shadow-xl z-30 space-y-1">
+                      <div className="absolute right-0 mt-2 w-52 rounded-2xl border border-border bg-card text-foreground p-1.5 z-30 space-y-1">
                         <Link
                           href="/developers/dashboard?tab=billing"
                           prefetch={false}
@@ -1751,7 +1743,7 @@ export function VoiceWorkspace() {
                 ).map((plan) => (
                   <div
                     key={plan.name}
-                    className="rounded-[24px] border border-border bg-card text-foreground p-6 sm:p-7 flex flex-col justify-between gap-6 shadow-xs hover:border-primary/50 transition-colors"
+                    className="rounded-[24px] border border-border bg-card text-foreground p-6 sm:p-7 flex flex-col justify-between gap-6 hover:border-primary/50 transition-colors"
                   >
                     <div className="space-y-3.5">
                       <div className="flex items-center justify-between gap-2">

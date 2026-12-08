@@ -47,12 +47,12 @@ export function VoiceMethodPicker({
   onSelectVoiceLibrary: () => void
 }) {
   return (
-    <div className="w-full py-2 sm:py-4 space-y-6">
+    <div className="voice-methods voice-surface rounded-[28px] w-full p-5 sm:p-8 space-y-7">
       <h2 className="text-center text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-        Make it your voice
+        Pick a method
       </h2>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="voice-method-grid grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Option 1: Instant Voice Clone */}
         <button
           type="button"
@@ -70,35 +70,25 @@ export function VoiceMethodPicker({
           </div>
 
           {/* Custom Warm Terracotta Dual-Profile Acoustic Bridge SVG */}
-          <div className="flex items-center justify-center py-3">
+          <div className="voice-method-art flex items-center justify-center py-3">
             <svg
               aria-hidden="true"
               viewBox="0 0 280 120"
               className="w-64 max-w-full h-28"
               fill="none"
             >
-              <defs>
-                <radialGradient id="picturaCloneGlow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#C87941" stopOpacity="0.95" />
-                  <stop offset="65%" stopColor="#D8925C" stopOpacity="0.72" />
-                  <stop offset="100%" stopColor="#C87941" stopOpacity="0.15" />
-                </radialGradient>
-                <linearGradient id="picturaGrayHead" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#D7CEC4" />
-                  <stop offset="100%" stopColor="#ECE6DE" />
-                </linearGradient>
-              </defs>
+
 
               {/* Left neutral silhouette */}
               <path
                 d="M72 95 C72 80 80 74 86 70 C83 66 80 61 81 53 C82 43 89 37 97 38 C105 39 109 45 109 53 C109 59 107 64 104 68 C109 73 114 81 114 95 Z"
-                fill="url(#picturaGrayHead)"
+                fill="var(--border)"
               />
 
               {/* Right warm terracotta silhouette */}
               <path
                 d="M168 95 C168 80 174 72 179 68 C176 63 175 56 176 48 C178 37 187 30 198 31 C209 32 216 41 215 53 C214 60 211 65 207 69 C214 74 220 82 220 95 Z"
-                fill="url(#picturaCloneGlow)"
+                fill="var(--primary)"
               />
 
               {/* Acoustic orbital bridge + center arrow */}
@@ -146,7 +136,7 @@ export function VoiceMethodPicker({
             </p>
           </div>
 
-          <div className="flex items-center justify-center gap-3 py-2">
+          <div className="voice-method-art flex items-center justify-center gap-3 py-2">
             <div className="space-y-3 min-w-0">
               <div className="flex items-center gap-3 rounded-2xl border border-border bg-secondary/50 px-3.5 py-2.5 w-28 sm:w-36 max-w-full">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-card border border-border text-xs font-semibold text-foreground">

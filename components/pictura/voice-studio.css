@@ -1,7 +1,4 @@
 /* Studio-only composition; all colour and type continue to come from Pictura. */
-.voice-studio {
-  --studio-shadow: 0 8px 32px color-mix(in oklch, var(--foreground) 6%, transparent);
-}
 .voice-studio :is(button, a, input, textarea, select):focus-visible,
 .voice-dialog :is(button, a, input, textarea, select):focus-visible {
   outline: 2px solid var(--primary);
@@ -29,9 +26,8 @@
 .voice-studio main, .voice-studio main > *, .voice-dialog > * { min-width: 0; }
 .voice-studio main { overflow-wrap: anywhere; }
 .voice-surface {
-  border: 0;
+  border: 1px solid var(--border);
   background: var(--card);
-  box-shadow: var(--studio-shadow, 0 8px 32px color-mix(in oklch, var(--foreground) 6%, transparent));
 }
 .voice-topbar { isolation: isolate; min-height: 56px; height: auto; padding-block: 6px; }
 .voice-topbar button { flex-shrink: 0; }
@@ -47,7 +43,6 @@
   max-width: 100vw;
   background: var(--card);
   color: var(--foreground);
-  box-shadow: 0 -8px 48px color-mix(in oklch, var(--foreground) 12%, transparent);
   outline: none;
   overscroll-behavior: contain;
 }
@@ -93,7 +88,7 @@
 .voice-pill-slider:focus-within { outline: 2px solid var(--primary); outline-offset: 3px; }
 .voice-pill-slider-fill { background: color-mix(in oklch, var(--primary) 14%, var(--secondary)); border: 0; }
 .voice-pill-slider label { padding-left: 0; }
-.voice-method-card { position: relative; border: 0; background: var(--card); box-shadow: var(--studio-shadow); }
+.voice-method-card { position: relative; border: 1px solid var(--border); background: var(--background); }
 .voice-method-card:hover { background: color-mix(in oklch, var(--primary) 4%, var(--card)); }
 .voice-method-card:active { transform: translateY(1px); }
 .voice-method-card h3 { padding-right: 28px; }
@@ -103,7 +98,7 @@
 .voice-media-explore { flex: 1; }
 .voice-media-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
 .voice-media-chips button { flex-shrink: 0; border: 0; background: var(--secondary); min-height: 44px; }
-.voice-media-composer { position: sticky; bottom: 12px; z-index: 20; box-shadow: 0 -6px 36px color-mix(in oklch, var(--foreground) 8%, transparent); }
+.voice-media-composer { position: sticky; bottom: 12px; z-index: 20; }
 .voice-media-composer > :first-child { flex-wrap: wrap; row-gap: 8px; }
 .voice-media-composer textarea { min-height: 76px; }
 .voice-media-composer :is(button, a) { min-height: 44px; }
@@ -112,7 +107,7 @@
 .voice-media-composer > :last-child > :first-child { min-width: 0; flex-wrap: wrap; }
 .voice-media-composer > :last-child { flex-wrap: wrap; }
 .voice-media-composer > :last-child > :last-child { margin-left: auto; }
-.voice-story-toolbar { bottom: max(12px, env(safe-area-inset-bottom)); border: 0; border-radius: 20px; box-shadow: 0 0 0 8px var(--background), var(--studio-shadow); }
+.voice-story-toolbar { bottom: max(12px, env(safe-area-inset-bottom)); border: 0; border-radius: 20px; }
 .voice-story-toolbar button { min-height: 44px; }
 .voice-story-toolbar button[aria-label] { min-width: 44px; }
 .voice-job-controls { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -132,10 +127,10 @@
 .voice-dialog.flex > * { flex-shrink: 0; }
 .voice-dialog.flex > .overflow-y-auto { min-height: 0; flex-shrink: 1; }
 .voice-player { padding-bottom: env(safe-area-inset-bottom); }
-.voice-balance { background: var(--foreground); color: var(--background); }
+.voice-balance { background: var(--card); color: var(--foreground); }
 .voice-balance :is(p, span) { color: inherit; }
-.voice-balance a { background: var(--background); color: var(--foreground); border: 0; }
-.voice-balance .voice-balance-note { color: var(--background); opacity: .75; }
+.voice-balance a { background: var(--secondary); color: var(--foreground); border: 1px solid var(--border); }
+.voice-balance .voice-balance-note { color: var(--muted-foreground); border-top: 3px solid var(--primary); padding-top: 14px; }
 .voice-balance > :first-child { flex-wrap: wrap; }
 .voice-balance > :first-child > :first-child { flex-shrink: 0; }
 .voice-avatar-sheet > .grid { grid-auto-rows: max-content; align-content: start; }
@@ -184,4 +179,75 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .voice-signal-bars span, .voice-dialog { animation: none; }
+}
+
+
+/* Reference-led studio composition: a persistent rail and one focused work canvas.
+   Pictura's existing colour and font tokens remain the only identity source. */
+.voice-sidebar { background: var(--background); border-right: 1px solid var(--border); }
+.voice-sidebar > :first-child { border-bottom: 0; }
+.voice-sidebar nav { padding-top: 20px; }
+.voice-sidebar nav > div > p { font-size: 13px; font-weight: 400; padding-top: 4px; }
+.voice-sidebar nav button { font-weight: 400; gap: 12px; }
+.voice-sidebar nav button svg { width: 19px; height: 19px; }
+.voice-mode-switcher summary::-webkit-details-marker { display: none; }
+.voice-mode-switcher summary { min-height: 48px; }
+.voice-mode-switcher summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.voice-topbar { min-height: 72px; border-bottom: 0; }
+.voice-topbar h1 { font-weight: 500; }
+.voice-canvas { max-width: 1240px; }
+.voice-methods { max-width: 1040px; margin-inline: auto; }
+.voice-methods h2 { font-size: 24px; }
+.voice-method-card { display: flex; flex-direction: column; min-height: 340px; }
+.voice-method-card h3 { font-weight: 500; }
+.voice-method-art { flex: 1; min-height: 150px; }
+.voice-method-art > svg { width: 280px; height: 150px; }
+.voice-method-chip { border: 1px solid var(--border); }
+.voice-media-explore { background: var(--secondary); }
+.voice-media-chips button { border: 1px solid var(--border); background: var(--background); }
+.voice-media-composer { border: 1px solid var(--border); background: var(--card); }
+.voice-media-composer textarea { font-size: 16px; line-height: 1.65; }
+.voice-story-toolbar { border: 1px solid var(--border); background: var(--card); }
+.voice-story .voice-surface { min-height: 600px; }
+.voice-story .voice-chapter-toolbar { border-bottom: 0; }
+.voice-dialog { border: 1px solid var(--border); }
+.voice-billing .voice-balance > :nth-last-child(2) { flex-wrap: wrap; }
+@media (min-width: 1024px) {
+  .voice-studio > aside { width: 256px; }
+  .voice-canvas { padding: 12px 32px 32px; }
+  .voice-topbar { padding-inline: 32px; }
+  .voice-tts { min-height: calc(100dvh - 116px); }
+  .voice-script { padding-top: 24px; }
+  .voice-script textarea { font-size: 22px; line-height: 1.9; min-height: 280px; }
+  .voice-media-layout { min-height: calc(100dvh - 116px); gap: 0; }
+  .voice-media-explore { padding: 28px 32px 80px; }
+  .voice-media-explore > :first-child { margin-bottom: 28px; }
+  .voice-media-explore > :first-child button { font-size: 18px; }
+  .voice-media-composer { margin: -48px 24px 0; bottom: 20px; }
+  .voice-media-composer textarea { min-height: 110px; font-size: 18px; }
+  .voice-story > .voice-surface { padding-inline: 32px; }
+  .voice-story .voice-story-toolbar { max-width: 860px; margin-inline: auto; }
+  .voice-billing { padding: 12px 0; }
+}
+@media (max-width: 639px) {
+  .voice-canvas { padding: 8px 12px 20px; }
+  .voice-topbar { min-height: 64px; }
+  .voice-methods { padding: 20px 12px; }
+  .voice-method-card { min-height: 290px; padding: 20px; }
+  .voice-methods h2 { font-size: 22px; }
+  .voice-media-composer { margin-inline: -12px; }
+  .voice-media-explore > :first-child button { font-size: 17px; }
+  .voice-story > .voice-surface { border-radius: 24px; }
+}
+
+.voice-sample-library > summary { min-height: 44px; display: flex; align-items: center; gap: 12px; }
+.voice-sample-library > summary::before { content: "+"; color: var(--primary); font-size: 20px; }
+.voice-sample-library[open] > summary::before { content: "−"; }
+.voice-sample-library > summary::-webkit-details-marker { display: none; }
+.voice-sample-library > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+@media (max-width: 639px) {
+  .voice-avatar-feature { gap: 4px; padding: 20px 12px; min-height: 180px; }
+  .voice-avatar-feature > :first-child { flex: 1; }
+  .voice-avatar-feature > button { padding-inline: 0; flex-shrink: 0; transform: scale(.85); transform-origin: right center; }
+  .voice-avatar-feature p { max-width: 150px; }
 }

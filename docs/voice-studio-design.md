@@ -1,4 +1,4 @@
-# Voice studio — mobile workflow
+# Voice studio — desktop and mobile workflow
 
 ## Purpose and structure
 This is a repeatedly operated app, not a marketing surface. Keep Pictura’s
@@ -36,7 +36,7 @@ catalogue (too much chrome for repeat use), focused copper workbench (chosen).
 - 4px rhythm; 16px phone canvas insets, 24px tablet insets.
 - Type: 12px metadata, 14px controls, 16/18px script, 24px section title.
 - 12px tag surfaces, 24px work surfaces, 28px sheets, full-pill controls.
-- Cards separate by fill and a 6% foreground-derived soft shadow.
+- Flat fills and 1px token borders separate surfaces. No gradients or shadows, including SVG illustrations.
 - Copper signal waveform is the signature state; reduced motion supported.
 - Actions ≥44px where practical; focus ring uses the existing primary token.
 - Radix dialogs own focus trapping, Escape/outside dismissal, scroll locking
@@ -105,3 +105,35 @@ used. All API requests in the mobile matrix are intercepted; there are no
 paid synthesis, cloning, transcription, image, video or lip-sync calls.
 Production sign-in, checkout, real microphone permissions, provider output
 and mobile Safari/Android hardware are not verified by this Chromium audit.
+
+
+## Desktop reference alignment (2026-12-08)
+- Persistent 256px rail at 1024px and above, with Creative workspace switcher,
+  Voices / Products / Platform groups; primary Image & Video precedes More.
+- 72px desktop top bar and 32px work-canvas insets. TTS uses a generous
+  22px script with the existing voice/settings/generation controls.
+- Create Voice is one outer work surface with two tall, flat method cards.
+  Only supported instant cloning and the existing library are offered.
+- Image & Video has a copper-tinted exploration surface and a layered-by-border,
+  not effect, composer with references, model, frame and generation controls.
+- Billing returns to two light account/balance panels like the reference;
+  the copper balance rule is a separator, not an invented allowance meter.
+- Existing APIs, authentication and home-page voice illustrations are unchanged.
+
+
+### Reference proof
+`scripts/voice-reference-proof.cjs` captures 16 states at 1440px and 390px,
+including both public studio entry paths. It checks computed box/text/drop
+effects, CSS image paint and horizontal overflow, plus the desktop rail and
+Creative switcher. With Playwright installed separately:
+
+```sh
+NODE_PATH=/path/to/playwright/node_modules CHECK_FLAT=1 SHOTS=/path/to/output \
+  node scripts/voice-reference-proof.cjs
+```
+
+`CHROMIUM_EXECUTABLE_PATH` can select a preinstalled browser. API calls are
+intercepted with an explicit 503 response except the synthetic auth/model
+responses. Player error-state captures are not proof of provider audio.
+`tests/lib/voice-studio-flat.test.ts` guards effect-free source, including
+Tailwind ring utilities (which also emit box-shadow).

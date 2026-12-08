@@ -651,7 +651,7 @@ export function VoiceAudiobooksStudio({
           </span>
         </div>
 
-        <div className="voice-surface relative rounded-[26px] bg-card text-foreground shadow-xs overflow-hidden">
+        <div className="voice-surface relative rounded-[26px] bg-card text-foreground overflow-hidden">
           {/* Top Chapter Toolbar */}
           <div className="voice-chapter-toolbar flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 py-4 border-b border-border">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -748,7 +748,7 @@ export function VoiceAudiobooksStudio({
                     }}
                     className={`w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-medium transition-colors ${
                       ch.id === activeChapter.id
-                        ? 'bg-card text-foreground border border-primary/60 shadow-2xs'
+                        ? 'bg-card text-foreground border border-primary/60 '
                         : 'text-muted-foreground hover:bg-card/70 hover:text-foreground border border-transparent'
                     }`}
                   >
@@ -895,7 +895,7 @@ export function VoiceAudiobooksStudio({
                         }
                         title={`${speaker.name} — tap to switch narrator`}
                         aria-label={`Switch speaker for block ${index + 1}, currently ${speaker.name}`}
-                        className="relative h-10 w-10 rounded-full overflow-hidden ring-2 ring-primary/60 hover:ring-primary transition-all"
+                        className="relative h-10 w-10 rounded-full overflow-hidden outline-2 outline-primary/60 hover:outline-primary transition-all"
                       >
                         <img
                           src={speaker.avatar}
@@ -920,7 +920,7 @@ export function VoiceAudiobooksStudio({
                     )}
 
                     {speakerPickerBlockId === block.id && (
-                      <div className="absolute left-0 top-12 z-30 w-64 max-h-72 overflow-y-auto rounded-2xl border border-border bg-card p-2 shadow-xl space-y-1">
+                      <div className="absolute left-0 top-12 z-30 w-64 max-h-72 overflow-y-auto rounded-2xl border border-border bg-card p-2 space-y-1">
                         <div className="flex items-center justify-between px-2.5 py-1">
                           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                             Choose Narrator
@@ -1086,7 +1086,7 @@ export function VoiceAudiobooksStudio({
         )}
 
         {/* Bottom Floating Story Studio Toolbar (Warm Light Pill Bar) */}
-        <div className="voice-story-toolbar sticky bottom-3 z-20 flex items-center justify-between gap-1.5 rounded-full border border-border bg-card/95 backdrop-blur-md px-2.5 sm:px-3.5 py-2 shadow-lg">
+        <div className="voice-story-toolbar sticky bottom-3 z-20 flex items-center justify-between gap-1.5 rounded-full border border-border bg-card/95 backdrop-blur-md px-2.5 sm:px-3.5 py-2">
           <div className="flex items-center gap-1 sm:gap-2 min-w-0">
             <button
               type="button"
@@ -1243,7 +1243,7 @@ export function VoiceAudiobooksStudio({
                           src={sp.avatar}
                           alt={sp.name}
                           referrerPolicy="no-referrer"
-                          className="h-9 w-9 rounded-full object-cover object-top ring-2 ring-background"
+                          className="h-9 w-9 rounded-full object-cover object-top outline-2 outline-background"
                         />
                       ))}
                     </div>
@@ -1278,13 +1278,10 @@ export function VoiceAudiobooksStudio({
           </div>
         )}
 
-        {/* Quick Start Panel — Warm Parchment Gradient Matching Reference & Pictura Palette */}
+        {/* Quick Start Panel — Flat copper-tinted quick start */}
         <div
           className="voice-quick-start rounded-[24px] border border-border p-3 sm:p-7 space-y-5"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 14% 12%, rgba(200,121,65,0.14), transparent 48%), radial-gradient(circle at 88% 85%, rgba(200,121,65,0.10), transparent 48%), linear-gradient(180deg, #FBF7F2 0%, #F4ECE2 100%)',
-          }}
+          style={{ background: "var(--secondary)" }}
         >
           <div className="space-y-1.5">
             <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
@@ -1298,7 +1295,9 @@ export function VoiceAudiobooksStudio({
           </div>
 
           {/* Interactive Original African Audio Samples Switcher (100% Real Fish Audio TTS) */}
-          <div className="rounded-2xl border border-border bg-card/90 p-3 sm:p-5 space-y-3.5 shadow-2xs">
+          <details className="voice-sample-library rounded-2xl border border-border bg-card p-4">
+            <summary className="cursor-pointer text-sm font-medium text-foreground">Listen to original African samples</summary>
+          <div className="pt-4 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <AudioLines className="h-4 w-4 text-primary" />
@@ -1384,11 +1383,12 @@ export function VoiceAudiobooksStudio({
               </div>
             </div>
           </div>
+          </details>
 
           {/* Official Template Cards (Wide 2-Column Grid on Desktop) */}
           {filteredTemplates.length === 0 ? (
             <div className="rounded-2xl border border-border bg-card p-6 text-center space-y-2.5">
-              <p className="text-sm text-muted-foreground">No projects or templates match &ldquo;{searchQuery}&rdquo;.</p>
+              <p className="text-sm text-muted-foreground">No jobs or templates match &ldquo;{searchQuery}&rdquo;.</p>
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
@@ -1407,7 +1407,7 @@ export function VoiceAudiobooksStudio({
                 return (
                   <div
                     key={template.id}
-                    className="rounded-2xl border border-border bg-card p-4 sm:p-5 space-y-3 hover:border-primary transition-colors shadow-2xs flex flex-col justify-between"
+                    className="rounded-2xl border border-border bg-card p-4 sm:p-5 space-y-3 hover:border-primary transition-colors flex flex-col justify-between"
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between gap-2.5">
@@ -1423,7 +1423,7 @@ export function VoiceAudiobooksStudio({
                                 src={sp.avatar}
                                 alt={sp.name}
                                 referrerPolicy="no-referrer"
-                                className="h-8 w-8 rounded-full object-cover object-top ring-2 ring-card"
+                                className="h-8 w-8 rounded-full object-cover object-top outline-2 outline-card"
                               />
                             ))}
                           </div>
