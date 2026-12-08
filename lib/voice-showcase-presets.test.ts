@@ -10,9 +10,12 @@ test('provides 4 distinct voice archetype presets with backdrops, traits, and sc
   assert.equal(VOICE_SHOWCASE_PRESETS.length, 4)
   const ids = new Set(VOICE_SHOWCASE_PRESETS.map((p) => p.id))
   assert.equal(ids.size, 4)
+  assert.equal(new Set(VOICE_SHOWCASE_PRESETS.map((p) => p.referenceId)).size, 4)
 
   for (const preset of VOICE_SHOWCASE_PRESETS) {
     assert.ok(preset.title.length > 0)
+    assert.match(preset.referenceId, /^[a-f0-9]{32}$/)
+    assert.ok(preset.voiceName.length > 0)
     assert.equal(preset.traits.length, 3)
     assert.ok(preset.script.length >= 40)
     assert.ok(preset.backdropImage.startsWith('/images/voice/voice_card_'))

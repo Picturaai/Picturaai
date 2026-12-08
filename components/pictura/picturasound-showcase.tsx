@@ -101,7 +101,7 @@ function DotWaveMeter({
   )
 }
 
-export function PicturaSoundShowcase() {
+export function PicturaSoundShowcase({ demo = false }: { demo?: boolean } = {}) {
   const [activeId, setActiveId] = useState<VoiceShowcasePresetId | null>(null)
   const [loadingId, setLoadingId] = useState<VoiceShowcasePresetId | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -245,6 +245,69 @@ export function PicturaSoundShowcase() {
     }
   }
 
+  if (demo) {
+    return (
+      <section aria-label="Nigerian voice demo" className="relative mx-auto flex min-h-svh w-full max-w-[432px] flex-col bg-[#FAF7F2] px-5 py-6 text-[#1E1712] sm:my-8 sm:min-h-0 sm:aspect-[9/16] sm:rounded-[28px] sm:shadow-xl">
+        <header className="mb-5">
+          <div className="mb-5 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <img src="/favicon.svg" alt="" className="h-8 w-8" />
+              <span className="text-xl font-semibold tracking-tight">Pictura</span>
+            </div>
+            <span className="text-xs font-medium text-[#80502F]">Voice showcase</span>
+          </div>
+          <h1 className="text-[32px] font-semibold leading-[1.05] tracking-tight">Nigerian voices.<br />Made for your story.</h1>
+          <p className="mt-2 text-sm text-[#69584D]">Four voices. A world of possibilities.</p>
+        </header>
+
+        <div className="grid grid-cols-2 gap-3">
+          {VOICE_SHOWCASE_PRESETS.map((preset) => {
+            const playing = activeId === preset.id && isPlaying
+            const loading = loadingId === preset.id
+            return (
+              <article key={preset.id} className="relative flex h-[154px] flex-col justify-between overflow-hidden rounded-2xl p-3" style={{ backgroundImage: preset.fallbackGradient }}>
+                <img src={preset.backdropImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-[#FAF7F2]/70 via-transparent to-[#FAF7F2]/30" />
+                <h2 className="relative max-w-[80px] text-base font-semibold leading-tight">{preset.title}</h2>
+                <div className="relative flex items-center justify-between gap-1 rounded-full bg-[#FAF7F2]/90 py-1 pl-3 pr-1 backdrop-blur-md">
+                  <span className="truncate text-xs font-medium">{preset.voiceName}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleTogglePreset(preset)}
+                    disabled={Boolean(loadingId)}
+                    aria-label={`${loading ? 'Loading' : playing ? 'Pause' : 'Play'} ${preset.title} voice sample`}
+                    aria-pressed={playing}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[#80502F] shadow-sm transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80502F] disabled:opacity-60"
+                  >
+                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
+                  </button>
+                </div>
+              </article>
+            )
+          })}
+        </div>
+
+        <div className="flex flex-1 flex-col justify-center py-4" aria-live="polite">
+          {activePreset ? (
+            <>
+              <p className="mb-1 text-xs font-semibold text-[#80502F]">{loadingId ? 'Preparing' : isPlaying ? 'Now playing' : 'Selected'} · {activePreset.voiceName}</p>
+              <p className="text-sm leading-relaxed">&ldquo;{activePreset.script}&rdquo;</p>
+              <div className="mt-3 h-1 overflow-hidden rounded-full bg-[#E7D5C7]" role="progressbar" aria-label="Sample playback" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full bg-[#C87941] transition-all duration-150" style={{ width: `${progress * 100}%` }} />
+              </div>
+            </>
+          ) : (
+            <p className="text-center text-sm leading-relaxed text-[#69584D]">Tap a voice and hear the difference.<br />Support, stories, conversations and more.</p>
+          )}
+        </div>
+        <footer className="flex items-center justify-between gap-3 text-xs text-[#69584D]">
+          <span>Created with Pictura Voice</span>
+          <span className="font-semibold text-[#80502F]">picturaai.sbs</span>
+        </footer>
+      </section>
+    )
+  }
+
   return (
     <section
       id="picturasound"
@@ -255,7 +318,7 @@ export function PicturaSoundShowcase() {
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="max-w-xl space-y-1.5">
             <p className="text-sm sm:text-base font-medium tracking-tight text-primary">
-              Meet Pictura Voice S3 Pro
+              Meet Pictura Voice · Nigerian voices
             </p>
             <h2
               className="font-semibold tracking-tight text-foreground leading-[1.12] text-balance"
@@ -301,10 +364,10 @@ export function PicturaSoundShowcase() {
                     : 'border-border/80 hover:border-primary/45'
                 }`}
               >
-                {/* Painterly Abstract Texture Backdrop */}
+                {/* Nigerian role illustration; decorative beside the visible title. */}
                 <img
                   src={preset.backdropImage}
-                  alt={`${preset.title} painterly texture`}
+                  alt=""
                   referrerPolicy="no-referrer"
                   loading="lazy"
                   className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
@@ -318,7 +381,7 @@ export function PicturaSoundShowcase() {
 
                 {/* Top-Left Archetype Title */}
                 <div className="relative z-10 flex items-start justify-between gap-2">
-                  <h3 className="text-[20px] sm:text-[21px] font-medium tracking-tight text-[#1E1712] leading-snug">
+                  <h3 className="max-w-[120px] text-[20px] sm:text-[21px] font-medium tracking-tight text-[#1E1712] leading-snug">
                     {preset.title}
                   </h3>
                   {isCardPlaying && (
@@ -345,7 +408,7 @@ export function PicturaSoundShowcase() {
                   <button
                     type="button"
                     onClick={() => handleTogglePreset(preset)}
-                    disabled={isCardLoading}
+                    disabled={Boolean(loadingId)}
                     aria-label={
                       isCardLoading
                         ? `Loading ${preset.title} sample`
