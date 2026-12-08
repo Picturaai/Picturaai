@@ -14,7 +14,7 @@ import {
   AudioLines,
   Captions,
   Languages,
-} from 'lucide-react'
+} from './voice-studio-icons'
 import { toast } from 'sonner'
 import { PicturaLogo } from './pictura-logo'
 import { SmartCaptcha } from './smart-captcha'
@@ -193,7 +193,7 @@ export function AuthModal({
       role="dialog"
       aria-modal="true"
       aria-label={step === 'landing' ? 'Unlock the Full Potential' : 'Log in to Pictura'}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-foreground/45 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -606,7 +606,7 @@ export function LogoutModal({ open, onCancel, onConfirm, loading = false }: Logo
       role="dialog"
       aria-modal="true"
       aria-label="Confirm logout"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-foreground/45 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
       onClick={(e) => {
         if (e.target === e.currentTarget && !loading) onCancel()
       }}

@@ -26,7 +26,7 @@ export function VoiceSheet({
   return (
     <Dialog.Root open={open} onOpenChange={(next) => { if (!next) onClose() }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="voice-overlay fixed inset-0 z-50 bg-foreground/35 backdrop-blur-[2px]" />
+        <Dialog.Overlay className="voice-overlay fixed inset-0 z-50 bg-black/45" />
         <Dialog.Content
           aria-describedby={undefined}
           onOpenAutoFocus={() => {

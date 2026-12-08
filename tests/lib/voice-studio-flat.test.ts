@@ -18,6 +18,8 @@ describe('Pictura studio visual contract', () => {
     expect(source).not.toMatch(/(?:^|[\s"'`])(?:[\w-]+:)*drop-shadow(?:-[\w/.\[\]()#,%-]+)?(?=[\s"'`])/)
     // Tailwind rings are also implemented with box-shadow, even without blur.
     expect(source).not.toMatch(/(?:^|\s)(?:[\w-]+:)?ring-(?:\d|primary|card|background|offset)/)
+    // Scrims are flat: no blurred backdrops behind studio dialogs.
+    expect(source).not.toMatch(/(?:^|[\s"'`])(?:[\w-]+:)*backdrop-blur/)
   })
 
   it('keeps the desktop rail at lg and primary visual workflow before More', () => {
@@ -29,7 +31,7 @@ describe('Pictura studio visual contract', () => {
     expect(source).toContain('Developer platform')
   })
 
-  it.each([...files.filter(name => name.endsWith('.tsx')), 'video-preview-player.tsx'])('%s draws icons from the studio set, not lucide', name => {
+  it.each([...files.filter(name => name.endsWith('.tsx')), ...studioRendered])('%s draws icons from the studio set, not lucide', name => {
     const source = readFileSync(resolve(directory, name), 'utf8')
     expect(source).not.toMatch(/from ['"]lucide-react['"]/)
   })

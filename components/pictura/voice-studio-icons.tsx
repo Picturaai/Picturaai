@@ -211,6 +211,21 @@ export const Maximize2 = icon('maximize', <path d="M14.75 4.25h5v5M9.25 19.75h-5
 
 export const Minimize2 = icon('minimize', <path d="M19.75 9.25h-5v-5M4.25 14.75h5v5M14.75 9.25l6-6M9.25 14.75l-6 6" />)
 
+export const Mail = icon('mail', <>
+  <rect x="3.75" y="5.75" width="16.5" height="12.5" rx="2.5" />
+  <path d="m4.5 7.25 7.5 5.5 7.5-5.5" />
+</>)
+
+export const Eye = icon('eye', <>
+  <path d="M2.75 12S6 5.75 12 5.75 21.25 12 21.25 12 18 18.25 12 18.25 2.75 12 2.75 12z" />
+  <circle cx="12" cy="12" r="3" />
+</>)
+
+export const EyeOff = icon('eye-off', <>
+  <path d="M9.9 6.05A9 9 0 0 1 12 5.75C18 5.75 21.25 12 21.25 12a15 15 0 0 1-2.6 3.35M14.1 14.2a3 3 0 0 1-4.3-4.3M6.6 7.6C4 9.3 2.75 12 2.75 12S6 18.25 12 18.25a9.3 9.3 0 0 0 4.6-1.2" />
+  <path d="M3.75 3.75l16.5 16.5" />
+</>)
+
 /** Six-dot drag handle: reorder a voice track. */
 export const DragDotsIcon = icon('drag-dots', <>
   {[8.5, 12, 15.5].flatMap((y) => [9.5, 14.5].map((x) => (
