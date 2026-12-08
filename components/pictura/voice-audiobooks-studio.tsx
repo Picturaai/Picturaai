@@ -74,7 +74,7 @@ function getAuthHeaders(): Record<string, string> {
 function FormattedScriptPreview({ text }: { text: string }) {
   const parts = text.split(/(\[[^\]]+\])/g)
   return (
-    <p className="text-[15px] sm:text-base leading-[1.7] text-foreground whitespace-pre-wrap">
+    <p className="text-base sm:text-lg leading-[1.8] text-foreground whitespace-pre-wrap">
       {parts.map((part, i) => {
         if (/^\[[^\]]+\]$/.test(part)) {
           return (
@@ -376,7 +376,7 @@ export function VoiceAudiobooksStudio({
     const savedCopy: AfricanStoryTemplate = {
       ...updated,
       isTemplate: false,
-      badge: 'My Project',
+      badge: 'Your audio jobs',
       updatedAt: 'Just now',
     }
     const exists = userProjects.some((p) => p.id === savedCopy.id)
@@ -650,7 +650,7 @@ export function VoiceAudiobooksStudio({
           </span>
         </div>
 
-        <div className="relative rounded-[26px] border border-border bg-card text-foreground shadow-xs overflow-hidden">
+        <div className="voice-surface relative rounded-[26px] bg-card text-foreground shadow-xs overflow-hidden">
           {/* Top Chapter Toolbar */}
           <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-4 border-b border-border">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -969,7 +969,7 @@ export function VoiceAudiobooksStudio({
                         <span className="text-xs font-semibold text-primary">
                           {speaker.name}
                         </span>
-                        <span className="text-[11px] text-muted-foreground">{speaker.accentNote}</span>
+                        <span className="hidden sm:inline text-xs text-muted-foreground">{speaker.accentNote}</span>
                       </div>
                     )}
 
@@ -1084,7 +1084,7 @@ export function VoiceAudiobooksStudio({
         )}
 
         {/* Bottom Floating Story Studio Toolbar (Warm Light Pill Bar) */}
-        <div className="sticky bottom-3 z-20 flex items-center justify-between gap-1.5 rounded-full border border-border bg-card/95 backdrop-blur-md px-2.5 sm:px-3.5 py-2 shadow-lg">
+        <div className="voice-story-toolbar sticky bottom-3 z-20 flex items-center justify-between gap-1.5 rounded-full border border-border bg-card/95 backdrop-blur-md px-2.5 sm:px-3.5 py-2 shadow-lg">
           <div className="flex items-center gap-1 sm:gap-2 min-w-0">
             <button
               type="button"
@@ -1183,25 +1183,25 @@ export function VoiceAudiobooksStudio({
 
   return (
     <div className="w-full space-y-5">
-      <div className="rounded-[26px] border border-border bg-card text-foreground p-5 sm:p-7 space-y-6 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="voice-surface rounded-[26px] bg-card text-foreground p-5 sm:p-7 space-y-6">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div className="space-y-1">
             <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
-              My Project
+              Your audio jobs
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground">
               Audiobooks, podcasts, lessons &amp; multi-speaker narration
             </p>
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="voice-job-controls w-full sm:w-auto">
             <div className="relative flex-1 sm:w-72">
               <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search Project"
+                placeholder="Search jobs"
                 className="w-full h-11 rounded-full border border-border bg-background pl-11 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
               />
             </div>
@@ -1212,7 +1212,7 @@ export function VoiceAudiobooksStudio({
               className="inline-flex h-11 items-center gap-2 rounded-full bg-foreground px-5 text-sm font-semibold text-background hover:bg-primary transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
-              <span>New Project</span>
+              <span>New job</span>
             </button>
           </div>
         </div>
@@ -1221,7 +1221,7 @@ export function VoiceAudiobooksStudio({
         {filteredProjects.length > 0 && (
           <div className="space-y-3 pt-1">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Saved Projects
+              Saved jobs
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {filteredProjects.map((proj) => (
@@ -1290,7 +1290,7 @@ export function VoiceAudiobooksStudio({
             </h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
               {userProjects.length === 0
-                ? "You don't have any projects yet. Listen to an original African sample or start with a template!"
+                ? "You don't have any audio jobs yet. Listen to an original African sample or start with a template!"
                 : 'Switch between original African studio samples to listen or open any template in Story Studio.'}
             </p>
           </div>

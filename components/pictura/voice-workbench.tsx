@@ -19,7 +19,7 @@ import {
   Languages,
   Plus,
   Tag,
-  GripVertical,
+  History,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -38,6 +38,7 @@ import {
   formatShortTimestamp,
   type StudioGenerationItem,
 } from '@/lib/voice-studio-utils'
+import { VoiceSignal } from './voice-studio-primitives'
 import { DottedWaveform } from './voice-waveform-svg'
 
 export type VoiceWorkbenchTab = 'tts' | 'clone' | 'stt'
@@ -109,7 +110,8 @@ export function VoiceWorkbench({
   const [text, setText] = useState<string>(
     "[soft] [breathy] I knew you'd come back. [pause] [whisper] I always know. [long pause] [sad] You think you left quietly— [emphasis] you didn't."
   )
-  const [showTagBar, setShowTagBar] = useState(true)
+  const [showTagBar, setShowTagBar] = useState(false)
+  const [showPreview, setShowPreview] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -495,11 +497,11 @@ export function VoiceWorkbench({
     <div className="space-y-4">
       {/* TEXT TO SPEECH STUDIO — Matches Reference Screenshot 7 cleanly in Pictura palette */}
       {tab === 'tts' && (
-        <div className="rounded-[28px] border border-border bg-card overflow-hidden flex flex-col">
+        <div className="voice-tts voice-surface rounded-[28px] overflow-hidden flex flex-col">
           {/* Card Header Bar: Grip + Avatar Ring + Voice Picker + Sliders Settings */}
           <div className="flex items-center justify-between gap-3 px-4 sm:px-6 pt-5 pb-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <GripVertical className="h-4 w-4 text-muted-foreground/60 shrink-0" aria-hidden="true" />
+              <AudioLines className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
               <button
                 type="button"
                 onClick={() => (onOpenVoicePicker ? onOpenVoicePicker() : onOpenSettings?.('settings'))}
@@ -555,14 +557,18 @@ export function VoiceWorkbench({
           </div>
 
           {/* Script Input Area */}
-          <div className="px-5 sm:px-7 pb-4 space-y-3">
+          <div className="voice-script px-5 sm:px-7 pb-4 space-y-3">
+            <div className="voice-editor-meta">
+              <span>Your script</span>
+              <span className="font-mono tabular-nums">{text.length} / 4000</span>
+            </div>
             <label htmlFor="tts-script-textarea" className="sr-only">
               Speech script
             </label>
             <textarea
               ref={textareaRef}
               id="tts-script-textarea"
-              rows={7}
+              rows={8}
               value={text}
               onChange={(e) => setText(e.target.value)}
               maxLength={4000}
@@ -571,9 +577,9 @@ export function VoiceWorkbench({
             />
 
             {/* Inline Live Token Preview Strip when tags exist */}
-            {tokenizedPreview.some((s) => s.kind === 'tag') && (
-              <div className="rounded-2xl border border-border/70 bg-background/70 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
-                {tokenizedPreview.slice(0, 14).map((seg, idx) =>
+            {showPreview && tokenizedPreview.some((s) => s.kind === 'tag') && (
+              <div className="voice-script-preview rounded-2xl bg-secondary/40 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
+                {tokenizedPreview.map((seg, idx) =>
                   seg.kind === 'tag' ? (
                     <span
                       key={idx}
@@ -590,9 +596,19 @@ export function VoiceWorkbench({
               </div>
             )}
 
+            <div className="voice-editor-meta">
+              <button type="button" aria-expanded={showTagBar} onClick={() => setShowTagBar((value) => !value)}
+                className="inline-flex min-h-11 items-center gap-2 text-primary font-medium">
+                <Tag className="h-4 w-4" /> Performance tags <ChevronDown className="h-3.5 w-3.5" />
+              </button>
+              <button type="button" aria-pressed={showPreview} onClick={() => setShowPreview((value) => !value)}
+                className="min-h-11 font-medium hover:text-primary">
+                {showPreview ? 'Hide preview' : 'Preview tags'}
+              </button>
+            </div>
             {/* Quick Tag Insert Strip */}
             {showTagBar && (
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <div className="voice-tag-tray">
                 {EXPRESSIVE_TAG_PRESETS.slice(0, 8).map((tag) => (
                   <button
                     key={tag.token}
@@ -642,7 +658,7 @@ export function VoiceWorkbench({
           </div>
 
           {/* Bottom Floating Action Bar (Matching Reference Screenshot 7: [+] [Auto Tag]   0/4000   [Generate]) */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/60 px-4 sm:px-6 py-3.5">
+          <div className="voice-tts-toolbar flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 sm:px-6 py-3.5">
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -663,9 +679,10 @@ export function VoiceWorkbench({
                 <span>Auto Tag</span>
               </button>
 
-              <span className="hidden sm:inline font-mono text-xs tabular-nums text-muted-foreground pl-2">
-                {text.length} / 4000
-              </span>
+              <button type="button" onClick={() => onOpenSettings?.('history')}
+                aria-label="Open generation history" className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary text-muted-foreground hover:text-primary">
+                <History className="h-4 w-4" />
+              </button>
             </div>
 
             <button
@@ -677,7 +694,7 @@ export function VoiceWorkbench({
               {generating ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Generating...</span>
+                  <span>Creating audio…</span>
                 </>
               ) : (
                 <span>Generate</span>
@@ -685,6 +702,7 @@ export function VoiceWorkbench({
             </button>
           </div>
 
+          {generating && <div className="py-5"><VoiceSignal label="Giving your script a voice…" /></div>}
           {audioUrl && (
             <audio
               ref={audioRef}

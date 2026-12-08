@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import { VoiceSheet } from './voice-studio-primitives'
 import {
   X,
   Share2,
@@ -47,25 +48,10 @@ export function MoreActionsSheet({
   onToggleSave,
   onDelete,
 }: MoreActionsSheetProps) {
-  useEffect(() => {
-    if (!item) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [item, onClose])
-
   if (!item) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-foreground/35 backdrop-blur-[2px]">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="More actions"
-        className="w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] border border-border bg-card text-foreground p-6 space-y-2 shadow-xl"
-      >
+    <VoiceSheet open={true} onClose={onClose} title="More actions" className="sm:max-w-md rounded-t-[28px] sm:rounded-[28px] bg-card text-foreground p-6 space-y-2 shadow-xl">
         <div className="flex items-center justify-between pb-2">
           <h3 className="text-lg font-semibold tracking-tight text-foreground">More actions</h3>
           <button
@@ -154,8 +140,7 @@ export function MoreActionsSheet({
             <span>Delete</span>
           </button>
         </div>
-      </div>
-    </div>
+    </VoiceSheet>
   )
 }
 
@@ -200,13 +185,13 @@ function PillSlider({
   value: number
   onChange: (val: number) => void
 }) {
-  const ratio = Math.max(0.08, Math.min(1, (value - min) / (max - min)))
+  const ratio = Math.max(0, Math.min(1, (value - min) / (max - min)))
   return (
-    <div className="relative h-12 w-full rounded-full bg-secondary/70 border border-border overflow-hidden select-none">
+    <div className="voice-pill-slider relative h-12 w-full rounded-full bg-secondary/70 border border-border overflow-hidden select-none">
       {/* Filled Capsule Track with Grip Handle Visual */}
       <div
-        className="pointer-events-none absolute inset-y-0 left-0 rounded-full bg-card border-r border-border flex items-center justify-end pr-2.5 transition-all duration-75"
-        style={{ width: `${Math.max(16, ratio * 100)}%` }}
+        className="voice-pill-slider-fill pointer-events-none absolute inset-y-0 left-0 rounded-full bg-card border-r border-border flex items-center justify-end pr-2.5 transition-all duration-75"
+        style={{ width: `${ratio * 100}%` }}
       >
         <span className="flex items-center gap-[2px] text-muted-foreground/70" aria-hidden="true">
           <span className="h-3 w-[1.5px] rounded-full bg-current" />
@@ -233,6 +218,7 @@ function PillSlider({
         max={max}
         step={step}
         value={value}
+        aria-valuetext={valueDisplay}
         onChange={(e) => onChange(Number(e.target.value))}
         className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
       />
@@ -266,30 +252,16 @@ export function TtsSettingsSheet({
     setSheetTab(initialTab)
   }, [initialTab, open])
 
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, onClose])
-
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-foreground/35 backdrop-blur-[2px]">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Voice workspace settings and history"
-        className="w-full sm:max-w-lg max-h-[88vh] flex flex-col rounded-t-[28px] sm:rounded-[28px] border border-border bg-card text-foreground shadow-xl overflow-hidden"
-      >
+    <VoiceSheet open={true} onClose={onClose} title="Voice workspace settings and history" className="sm:max-w-lg max-h-[88vh] flex flex-col rounded-t-[28px] sm:rounded-[28px] bg-card text-foreground shadow-xl overflow-hidden">
         {/* Top Segmented Tabs + Close */}
         <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3 border-b border-border/60">
           <div className="flex-1 grid grid-cols-2 rounded-full bg-secondary p-1">
             <button
               type="button"
+              aria-pressed={sheetTab === 'settings'}
               onClick={() => setSheetTab('settings')}
               className={`h-9 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                 sheetTab === 'settings'
@@ -301,6 +273,7 @@ export function TtsSettingsSheet({
             </button>
             <button
               type="button"
+              aria-pressed={sheetTab === 'history'}
               onClick={() => setSheetTab('history')}
               className={`h-9 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                 sheetTab === 'history'
@@ -439,7 +412,7 @@ export function TtsSettingsSheet({
                 <PillSlider
                   id="sheet-volume-slider"
                   label="Volume"
-                  valueDisplay={volume > 0 ? `+${volume}` : `${volume}`}
+                  valueDisplay={`${volume > 0 ? '+' : ''}${volume} dB`}
                   min={-20}
                   max={20}
                   step={1}
@@ -503,8 +476,7 @@ export function TtsSettingsSheet({
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </VoiceSheet>
   )
 }
 
@@ -518,21 +490,21 @@ interface ExpressionGuideSheetProps {
 const GUIDE_EXAMPLES = [
   {
     tag: '[sigh]',
-    text: "Alright, let's try again.",
-    full: "[sigh] Alright, let's try again.",
+    text: "Take a breath. We can start again.",
+    full: "[sigh] Take a breath. We can start again.",
     align: 'left' as const,
   },
   {
     tag: '[warm and relaxed, like talking to an old friend]',
-    text: "It's been a while.",
-    full: "[warm and relaxed, like talking to an old friend] It's been a while.",
+    text: "I saved you a seat.",
+    full: "[warm and relaxed, like talking to an old friend] I saved you a seat.",
     align: 'right' as const,
   },
   {
     tag: '<whisper>',
     closeTag: '</whisper>',
-    text: 'Keep this between us.',
-    full: '<whisper> Keep this between us. </whisper>',
+    text: 'The story starts here.',
+    full: '<whisper> The story starts here. </whisper>',
     align: 'left' as const,
   },
 ]
@@ -542,32 +514,17 @@ export function ExpressionGuideSheet({
   onClose,
   onUseExample,
 }: ExpressionGuideSheetProps) {
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, onClose])
-
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-foreground/35 backdrop-blur-[2px]">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Pictura S3 Pro expressive guide"
-        className="w-full sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] border border-border bg-card text-foreground p-6 space-y-5 shadow-xl"
-      >
+    <VoiceSheet open={true} onClose={onClose} title="Pictura S3 Pro expressive guide" className="sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px] bg-card text-foreground p-6 space-y-5 shadow-xl">
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 text-center pl-8">
             <h3 className="text-xl font-semibold tracking-tight text-foreground">
-              S3 Pro just got better
+              Direct the delivery
             </h3>
             <p className="text-sm text-muted-foreground mt-1">
-              More stable, more expressive.
+              Small cues. More character.
             </p>
           </div>
           <button
@@ -655,8 +612,7 @@ export function ExpressionGuideSheet({
             Need a starting point? <Tag className="inline h-3 w-3 text-primary" /> Auto Tag adds directions to your script.
           </p>
         </div>
-      </div>
-    </div>
+    </VoiceSheet>
   )
 }
 
@@ -684,15 +640,6 @@ export function VoicePickerSheet({
 }: VoicePickerSheetProps) {
   const [query, setQuery] = useState('')
 
-  useEffect(() => {
-    if (!open) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [open, onClose])
-
   if (!open) return null
 
   const filtered = voices.filter((v) => {
@@ -706,13 +653,7 @@ export function VoicePickerSheet({
   })
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-foreground/35 backdrop-blur-[2px]">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="w-full sm:max-w-lg max-h-[84vh] flex flex-col rounded-t-[28px] sm:rounded-[28px] border border-border bg-card text-foreground shadow-xl overflow-hidden"
-      >
+    <VoiceSheet open={true} onClose={onClose} title={title} className="sm:max-w-lg max-h-[84vh] flex flex-col rounded-t-[28px] sm:rounded-[28px] bg-card text-foreground shadow-xl overflow-hidden">
         <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-border/60">
           <h3 className="text-base font-semibold text-foreground">{title}</h3>
           <button
@@ -739,6 +680,7 @@ export function VoicePickerSheet({
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 pb-5 space-y-2">
+          {filtered.length === 0 && <p role="status" className="py-8 text-center text-sm text-muted-foreground">No voices match “{query}”. Try a name or style.</p>}
           {filtered.map((voice) => {
             const active = voice.id === selectedId
             const playing = playingVoiceId === voice.id
@@ -783,7 +725,6 @@ export function VoicePickerSheet({
             )
           })}
         </div>
-      </div>
-    </div>
+    </VoiceSheet>
   )
 }

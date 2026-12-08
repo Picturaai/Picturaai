@@ -41,15 +41,15 @@ import {
 /* 1. CREATE VOICE — PICK A METHOD (Matches Screenshot 2 cleanly in Pictura palette) */
 export function VoiceMethodPicker({
   onSelectInstantClone,
-  onSelectVoiceDesign,
+  onSelectVoiceLibrary,
 }: {
   onSelectInstantClone: () => void
-  onSelectVoiceDesign: () => void
+  onSelectVoiceLibrary: () => void
 }) {
   return (
     <div className="w-full py-2 sm:py-4 space-y-6">
       <h2 className="text-center text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-        Pick a method
+        Make it your voice
       </h2>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -57,15 +57,15 @@ export function VoiceMethodPicker({
         <button
           type="button"
           onClick={onSelectInstantClone}
-          className="group w-full text-left rounded-[26px] border border-border bg-card p-6 sm:p-8 hover:border-primary transition-colors space-y-5"
+          className="voice-method-card group w-full text-left rounded-[26px] bg-card p-6 sm:p-8 hover:border-primary transition-colors space-y-5"
         >
           <div className="space-y-2">
-            <h3 className="text-xl font-semibold text-foreground">Instant Voice Clone</h3>
+            <ArrowRight aria-hidden="true" className="voice-method-arrow h-5 w-5" /><h3 className="text-xl font-semibold text-foreground">Instant Voice Clone</h3>
             <p className="text-sm text-muted-foreground">
-              Upload or record 10s of audio, clone it instantly.
+              Record or upload a clear sample of a voice you have permission to use.
             </p>
             <p className="text-xs text-muted-foreground pt-1">
-              ~1min <span aria-hidden="true">·</span> Best for existing recordings
+              <span className="voice-method-chip">10–30s sample</span> <span className="voice-method-chip">Your recordings</span>
             </p>
           </div>
 
@@ -133,20 +133,20 @@ export function VoiceMethodPicker({
         {/* Option 2: Voice Design */}
         <button
           type="button"
-          onClick={onSelectVoiceDesign}
-          className="group w-full text-left rounded-[26px] border border-border bg-card p-6 sm:p-8 hover:border-primary transition-colors space-y-5"
+          onClick={onSelectVoiceLibrary}
+          className="voice-method-card group w-full text-left rounded-[26px] bg-card p-6 sm:p-8 hover:border-primary transition-colors space-y-5"
         >
           <div className="space-y-2">
-            <h3 className="text-xl font-semibold text-foreground">Voice Design</h3>
+            <ArrowRight aria-hidden="true" className="voice-method-arrow h-5 w-5" /><h3 className="text-xl font-semibold text-foreground">Find a voice</h3>
             <p className="text-sm text-muted-foreground">
-              Describe the voice in plain text.
+              Find a narrator in your voice library, preview their delivery and start creating.
             </p>
             <p className="text-xs text-muted-foreground pt-1">
-              ~15s <span aria-hidden="true">·</span> Best for original characters
+              <span className="voice-method-chip">Voice library</span> <span className="voice-method-chip">Preview & choose</span>
             </p>
           </div>
 
-          <div className="flex items-center justify-center gap-6 py-2">
+          <div className="flex items-center justify-center gap-4 py-2">
             <div className="space-y-3">
               <div className="flex items-center gap-3 rounded-2xl border border-border bg-secondary/50 px-3.5 py-2.5 w-36">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-card border border-border text-xs font-semibold text-foreground">

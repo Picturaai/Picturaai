@@ -278,7 +278,7 @@ export function VoiceImageVideoStudio() {
           toast.success('Generated visual sequence')
           return
         }
-        toast.info(data?.error || 'Opened in History preview with your reference frame')
+        toast.error(data?.error || 'Video generation is unavailable right now. Please try again.')
       } else if (references[0]?.file) {
         const form = new FormData()
         form.append('requestId', requestId)
@@ -370,14 +370,15 @@ export function VoiceImageVideoStudio() {
   }
 
   return (
-    <div className="w-full space-y-5 pb-6">
+    <div className="voice-media-layout w-full pb-6">
       {/* Upper Warm Light Canvas Card (Explore / History + Quick Chips + Avatars) */}
-      <div className="rounded-[26px] border border-border bg-card text-foreground p-5 sm:p-7 space-y-5 shadow-xs">
+      <div className="voice-media-explore voice-surface rounded-[26px] p-5 sm:p-7 space-y-5">
         {/* Sub-Tabs Row: Explore | History + ? + Trophy */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-6">
             <button
               type="button"
+              aria-pressed={activeTab === 'explore'}
               onClick={() => setActiveTab('explore')}
               className={`relative pb-2 text-base font-semibold transition-colors ${
                 activeTab === 'explore'
@@ -392,6 +393,7 @@ export function VoiceImageVideoStudio() {
             </button>
             <button
               type="button"
+              aria-pressed={activeTab === 'history'}
               onClick={() => setActiveTab('history')}
               className={`relative pb-2 text-base font-semibold transition-colors ${
                 activeTab === 'history'
@@ -478,8 +480,8 @@ export function VoiceImageVideoStudio() {
         {activeTab === 'explore' ? (
           <>
             {/* Quick Preset + Chips */}
-            <div className="flex flex-wrap gap-2">
-              {QUICK_CHIPS.map((chip) => (
+            <div className="voice-media-chips flex items-center gap-2">
+              {QUICK_CHIPS.filter((chip) => chip.mode !== 'lipsync').map((chip) => (
                 <button
                   key={chip.label}
                   type="button"
@@ -498,7 +500,7 @@ export function VoiceImageVideoStudio() {
             </div>
 
             {/* Avatars Feature Card (3 overlapping African portraits in warm light card) */}
-            <div className="rounded-[22px] border border-border bg-secondary/45 p-5 sm:p-6 flex items-center justify-between gap-4 overflow-hidden">
+            <div className="rounded-[22px] bg-secondary/60 p-5 sm:p-6 flex items-center justify-between gap-4 overflow-hidden">
               <div className="space-y-2.5 min-w-0">
                 <div className="flex items-center gap-2">
                   <UserRound className="h-5 w-5 text-primary" />
@@ -507,7 +509,7 @@ export function VoiceImageVideoStudio() {
                   </h3>
                 </div>
                 <p className="text-xs sm:text-sm text-muted-foreground leading-snug max-w-[240px]">
-                  Keep characters consistent across images, videos, and lip sync
+                  Add a familiar face to your next scene
                 </p>
                 <button
                   type="button"
@@ -593,21 +595,21 @@ export function VoiceImageVideoStudio() {
       </div>
 
       {/* Bottom Interactive Composer Sheet (Warm Light Pictura Card) */}
-      <div className="rounded-[26px] border border-border bg-card text-foreground p-4 sm:p-6 space-y-4 shadow-sm">
+      <div className="voice-media-composer voice-surface rounded-[26px] p-4 sm:p-6 space-y-4">
         {/* Top Row: Segmented Mode Tabs + Refine + History + Clear */}
         <div className="flex items-center justify-between gap-1.5">
-          <div className="inline-flex items-center rounded-full bg-secondary p-0.5 sm:p-1 border border-border min-w-0">
+          <div className="inline-flex items-center rounded-full bg-secondary p-1 min-w-0">
             {(
               [
                 { id: 'image', label: 'Image' },
                 { id: 'video', label: 'Video' },
-                { id: 'lipsync', label: 'Lip sync' },
-                { id: 'agent', label: 'Agent' },
+                { id: 'agent', label: 'Assist' },
               ] as const
             ).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={composerMode === tab.id}
                 onClick={() => setComposerMode(tab.id)}
                 className={`rounded-full px-2.5 sm:px-4 py-1.5 text-[11px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
                   composerMode === tab.id
@@ -637,6 +639,7 @@ export function VoiceImageVideoStudio() {
             </button>
             <button
               type="button"
+              aria-pressed={activeTab === 'history'}
               onClick={() => setActiveTab('history')}
               aria-label="Open media history"
               className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
@@ -681,7 +684,7 @@ export function VoiceImageVideoStudio() {
                   setReferences((prev) => prev.filter((r) => r.id !== refItem.id))
                 }
                 aria-label={`Remove ${refItem.label}`}
-                className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-card text-foreground shadow-xs hover:bg-primary hover:text-primary-foreground transition-colors"
+                className="voice-ref-action absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-card text-foreground shadow-xs hover:bg-primary hover:text-primary-foreground transition-colors"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -708,7 +711,7 @@ export function VoiceImageVideoStudio() {
               type="button"
               onClick={() => fileInputRef.current?.click()}
               aria-label="Upload image reference from device"
-              className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-card text-foreground border border-border hover:bg-primary hover:text-primary-foreground transition-colors"
+              className="voice-ref-action absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-card text-foreground border border-border hover:bg-primary hover:text-primary-foreground transition-colors"
             >
               <MoreHorizontal className="h-3 w-3" />
             </button>
@@ -759,6 +762,7 @@ export function VoiceImageVideoStudio() {
 
         {/* Prompt Input */}
         <textarea
+          aria-label="Visual prompt"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           rows={3}
@@ -857,7 +861,7 @@ export function VoiceImageVideoStudio() {
           <div className="pt-2">
             <button
               type="button"
-              disabled={generating}
+              disabled={generating || !prompt.trim()}
               onClick={handleSubmitGeneration}
               aria-label="Generate visual"
               className="flex h-10 w-10 items-center justify-center rounded-full bg-foreground text-background hover:bg-primary disabled:opacity-50 transition-colors"
