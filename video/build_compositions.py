@@ -14,7 +14,7 @@ PORTRAIT = """
 
 POLISH = """
 .subshot{z-index:25}.create .label,.visual .label{display:none}
-.method-matte{position:absolute;left:315px;top:185px;width:1500px;height:780px;background:var(--bg);z-index:8}
+.method-matte{position:absolute;left:315px;top:145px;width:1500px;height:900px;background:var(--bg);z-index:8}
 .prompt-matte{position:absolute;left:755px;top:630px;width:1000px;height:350px;background:var(--card);border:2px solid var(--border);border-radius:26px;z-index:11}
 .balance-matte{position:absolute;left:700px;top:200px;width:1030px;height:500px;background:var(--card);border:2px solid var(--border);border-radius:30px;z-index:11}.counter-label{top:550px}
 .visual-matte{position:absolute;left:320px;top:200px;width:1600px;height:880px;background:var(--bg);z-index:8}
@@ -28,10 +28,17 @@ POLISH = """
 .nav-canvas{position:absolute;left:0;top:0;width:1920px;height:1280px;transform-origin:0 0}
 .nav-base{width:1920px;display:block}.more-menu{position:absolute;left:350.667px;top:712px;width:309.333px;height:194.667px;overflow:hidden}
 .more-menu img{width:100%;height:100%;display:block}
+.draft-card{position:absolute;left:470px;top:855px;width:1200px;z-index:12}
+.draft-card img{width:100%;display:block}
+.route-loader{position:absolute;inset:0;z-index:72;background:var(--bg);overflow:hidden}
+.route-loader img{width:100%;height:100%;object-fit:cover}
+.storytag{top:660px}
+.story .tag-stage{position:absolute;left:1040px;top:620px;width:720px;height:180px;background:var(--card);border:2px solid var(--border);border-radius:24px;z-index:10}
+.everywhere .devicechip{display:none}
 """
 
 MOBILE_POLISH = """
-.method-matte{left:25px;top:280px;width:1010px;height:2000px}
+.method-matte{left:25px;top:180px;width:1010px;height:2000px}
 .methodcard{left:75px;top:400px;width:800px}.method2{left:110px;top:1170px;width:800px}
 .prompt-matte{left:45px;top:1180px;width:900px;height:370px}
 .balance-matte{left:30px;top:420px;width:960px;height:710px}
@@ -43,13 +50,19 @@ MOBILE_POLISH = """
 .everywhere .devicechip{display:none}.everywhere h2{left:75px;top:65px;font-size:88px;padding:0;background:var(--bg)}
 .phone{left:75px;top:240px;height:1640px}
 .outro .wordmark{top:560px}.outro h1{top:810px}.outro .url{top:1290px}.outrobar{top:1495px}.outroline{top:1570px}
+.methodcard{width:760px;top:350px}.method2{top:1040px}
+.draft-card{left:75px;top:1650px;width:900px}
+.tag-stage{position:absolute;left:0;top:900px;width:1080px;height:1020px;background:var(--card);border-top:2px solid var(--border);z-index:10}
+.pause{top:1060px}.sigh{top:960px}.whisper{top:1190px}
+.story .tag-stage{left:0;top:1200px;width:1080px;height:720px;border-left:0;border-right:0;border-bottom:0;border-radius:0}
+.storytag{top:1300px}.story .wavebox{top:1510px}
 """
 
 def wave():
     return '<div class="wavebox"><div class="waveplay">Ⅱ</div><div class="wave">'+''.join(f'<i style="height:{18+(i*37)%78}px"></i>' for i in range(90))+'</div></div>'
 
 def shot(name, cls, mobile):
-    return f'<img class="screen {cls}" src="assets/{name}-{"390" if mobile else "1440"}.png" alt="" data-layout-ignore>'
+    return f'<img class="screen {cls}" src="assets/{name}-{"393" if mobile else "1440"}.png" alt="" data-layout-ignore>'
 
 def build(path, mobile):
     W,H,D=(1080,1920,30) if mobile else (1920,1080,44)
@@ -65,9 +78,17 @@ def build(path, mobile):
     outro='''<section class="scene outro"><div class="orbit"></div><div class="wordmark">Pictura</div><h1><span>Create</span> <span>with</span> <span>Pictura.</span></h1><div class="url"><span>picturaai.sbs</span> <span>↗</span></div><div class="outrobar"></div><div class="outroline"></div></section>'''
     cursor='''<div class="ripple" data-layout-ignore></div><div class="cursor" data-layout-ignore><svg viewBox="0 0 38 49"><path d="M4 3v37l10-9 7 15 7-4-7-15 13-2Z" fill="oklch(0.25 0.02 50)" stroke="oklch(0.995 0.002 75)" stroke-width="3"/></svg></div>'''
     voice=voice.replace('<div class="label">Create Voice</div>','<div class="label">Create Voice</div><div class="method-matte"></div>')
+    if mobile:
+        voice=voice.replace('<div class="chip pause">','<div class="tag-stage"></div><div class="chip pause">')
+    storyhtml=storyhtml.replace('<div class="chip storytag">','<div class="tag-stage"></div><div class="chip storytag">')
+    voice=voice.replace('</div></section>','<div class="draft-card"><img src="assets/voice-drafts.png" alt="" data-layout-ignore></div></div></section>')
     visual=visual.replace('<div class="reference">','<div class="visual-matte"></div><div class="reference">')
     visual=visual.replace('<div class="prompt">','<div class="prompt-matte"></div><div class="prompt">')
     everywhere=everywhere.replace('<div class="counter">','<div class="balance-matte"></div><div class="counter">')
+    # Home is the same new native studio, not a simplified device illustration.
+    everywhere=everywhere.replace('src="assets/tts-1440.png"', 'src="assets/home-1440.png"')
+    everywhere=everywhere.replace(f'src="assets/{"navigation" if mobile else "tts"}-390.png"', 'src="assets/home-full-393.png"')
+    loader=f'<div class="route-loader" data-layout-ignore><img src="assets/loader-{"393" if mobile else "1440"}.png" alt=""></div>'
     if not mobile:
         nav='<div class="navdemo"><div class="nav-canvas"><img class="nav-base" src="assets/history-1440.png" alt="" data-layout-ignore><div class="more-menu"><img src="assets/more-panel.png" alt="" data-layout-ignore></div></div></div>'
         everywhere=everywhere.replace('</div></section>', '</div>'+nav+'</section>')
@@ -82,7 +103,7 @@ function cover(t){
  tl.to('.cover',{xPercent:102,duration:.38,ease:'power3.out'},t);
 }
 scenes.forEach((s,i)=>{
- if(i){tl.set(s,{opacity:0},0);tl.set(s,{opacity:1},T[i]);tl.set(scenes[i-1],{opacity:0},T[i]+.01);cover(T[i]);}
+ if(i){tl.set(s,{opacity:0},0);tl.set(s,{opacity:1},T[i]);tl.set(scenes[i-1],{opacity:0},T[i]+.01);if(i!==1)cover(T[i]);}
 });
 function camera(sel,t,end,from,to){
  tl.fromTo(sel,from,{...to,duration:end-t,ease:'power1.inOut',immediateRender:true},t);
@@ -103,6 +124,10 @@ tl.to('.art1',{x:M?-20:-70,y:M?-70:40,rotation:0,duration:T[1]-1.45,ease:'power1
 tl.fromTo('.art2',{x:600,y:200,rotation:12},{x:0,y:0,rotation:4,duration:1.1,ease:'expo.out'},.55);
 tl.to('.art2',{x:M?-180:-190,y:-55,rotation:0,duration:T[1]-1.7,ease:'power1.inOut'},1.65);
 tl.fromTo('.introtrace',{scaleX:0},{scaleX:1,duration:T[1]-.9,ease:'power1.inOut'},.8);
+tl.set('.route-loader',{opacity:0},0);
+tl.set('.route-loader',{opacity:1},T[1]);
+tl.fromTo('.route-loader img',{scale:1.4},{scale:1,duration:.52,ease:'power2.inOut'},T[1]);
+tl.set('.route-loader',{opacity:0},T[1]+.52);
 if(M){
  camera('.tts-screen',T[1],CREATE,{x:0,y:20,scale:1},{x:-55,y:-550,scale:1.14});
 }else{
@@ -117,11 +142,13 @@ if(M){
 tl.fromTo('.voice > .wavebox',{x:250,opacity:0},{x:0,opacity:1,duration:.7,ease:'expo.out'},T[1]+2.3);
 tap(M?850:1650,M?1400:930,T[1]+2.2);
 tl.set('.create',{opacity:0},0);tl.set('.create',{opacity:1},CREATE);cover(CREATE);
-camera('.create-screen',CREATE,T[2],{x:0,y:M?-80:0,scale:1},{x:0,y:M?-80:0,scale:1});
+camera('.create-screen',CREATE,T[2],{x:0,y:0,scale:1},{x:0,y:0,scale:1});
 tl.fromTo('.method1',{y:170,x:80,scale:.7,opacity:0,rotation:-4},{y:0,x:0,scale:1,opacity:1,rotation:0,duration:.7,ease:'expo.out'},CREATE+.3);
 tl.to('.method1',{x:M?-25:20,y:M?-60:-25,duration:T[2]-CREATE-1,ease:'power1.inOut'},CREATE+1);
 tl.fromTo('.method2',{y:200,x:150,scale:.7,opacity:0,rotation:5},{y:0,x:0,scale:1,opacity:1,rotation:0,duration:.6,ease:'power4.out'},CREATE+.4);
 tl.to('.method2',{x:-50,y:-75,duration:T[2]-CREATE-1.3,ease:'power1.inOut'},CREATE+1.3);
+tl.fromTo('.draft-card',{opacity:0,y:90},{opacity:1,y:0,duration:.6,ease:'power3.out'},CREATE+.75);
+tl.to('.draft-card',{x:M?15:45,duration:T[2]-CREATE-1.35,ease:'power1.inOut'},CREATE+1.35);
 tap(M?780:1560,M?1320:715,CREATE+1.4);
 camera('.image-screen',T[2],T[3],{x:0,y:0,scale:1},{x:0,y:0,scale:1});
 enter('.visual .label',T[2]+.3,.5);
@@ -135,7 +162,7 @@ camera('.books-screen',T[3],STORY,{x:0,y:M?-200:-50,scale:1},{x:M?-40:-450,y:M?-
 tl.set('.story',{opacity:0},0);tl.set('.story',{opacity:1},STORY);cover(STORY);
 camera('.story-screen',STORY,T[4],{x:M?-20:-380,y:M?-250:-140,scale:M?1.05:1.35},{x:M?-70:-620,y:M?-730:-390,scale:M?1.16:1.7});
 tl.fromTo('.storytag',{opacity:0,x:100,y:100,scale:.4},{opacity:1,x:0,y:0,scale:1,duration:.65,ease:'back.out(1.1)'},STORY+.5);
-tl.to('.storytag',{x:M?-40:-85,y:-90,scale:.8,duration:T[4]-STORY-1.15,ease:'power1.inOut'},STORY+1.15);
+tl.to('.storytag',{x:M?-40:-85,y:0,scale:.8,duration:T[4]-STORY-1.15,ease:'power1.inOut'},STORY+1.15);
 tl.fromTo('.story .wavebox',{y:180,opacity:0},{y:0,opacity:1,duration:.75,ease:'expo.out'},STORY+.8);
 tap(M?800:1520,M?1370:920,STORY+.6);
 camera('.billing-screen',T[4],DEVICES,{x:0,y:M?-150:-30,scale:1},{x:M?-40:-700,y:M?-560:-180,scale:M?1.1:1.7});
@@ -168,7 +195,7 @@ tl.set('.cursor',{opacity:0},T[5]);
     script=(script.replace("TIMES",json.dumps(T)).replace("MOBILE",str(mobile).lower()).replace("DURATION",str(D))
             .replace("CREATE_TIME",str(create)).replace("STORY_TIME",str(story)).replace("DEVICES_TIME",str(devices)))
     desktop_clearance = ".intro h1{font-size:126px}" if not mobile else ""
-    html=f'''<!doctype html><html><head><meta charset="utf-8"><title>Pictura Studio</title><style>{STYLE}{PORTRAIT if mobile else ""}{POLISH}{MOBILE_POLISH if mobile else ""}{desktop_clearance}</style></head><body><div id="root" data-composition-id="pictura" data-start="0" data-duration="{D}" data-width="{W}" data-height="{H}" data-fps="30" style="width:{W}px;height:{H}px">{intro}{voice}{visual}{storyhtml}{everywhere}{outro}{cursor}<div class="cover" data-layout-ignore></div><audio id="music" src="assets/music.m4a" data-start="0" data-duration="{D}" data-track-index="10" data-volume="1" data-timeline-role="music"></audio><script src="assets/gsap.min.js"></script><script>{script}</script></div></body></html>'''
+    html=f'''<!doctype html><html><head><meta charset="utf-8"><title>Pictura Studio</title><style>{STYLE}{PORTRAIT if mobile else ""}{POLISH}{MOBILE_POLISH if mobile else ""}{desktop_clearance}</style></head><body><div id="root" data-composition-id="pictura" data-start="0" data-duration="{D}" data-width="{W}" data-height="{H}" data-fps="30" style="width:{W}px;height:{H}px">{intro}{voice}{visual}{storyhtml}{everywhere}{outro}{cursor}{loader}<div class="cover" data-layout-ignore></div><audio id="music" src="assets/music.m4a" data-start="0" data-duration="{D}" data-track-index="10" data-volume="1" data-timeline-role="music"></audio><script src="assets/gsap.min.js"></script><script>{script}</script></div></body></html>'''
     path.mkdir(parents=True,exist_ok=True)
     (path/'index.html').write_text(html)
     (path/'index.motion.json').write_text(json.dumps({"duration":D,"assertions":[{"kind":"appearsBy","selector":".intro h1","bySec":1.2},{"kind":"keepsMoving","withinSelector":"#root","maxStaticSec":1.2}]},indent=2))

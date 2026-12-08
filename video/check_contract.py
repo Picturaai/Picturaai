@@ -49,14 +49,21 @@ class PromoContract(unittest.TestCase):
             self.assertNotIn("<iframe", html)
 
     def test_exact_captures_and_continuous_motion_gate(self):
-        for name, width in (("desktop", 1440), ("mobile", 390)):
+        for name, width in (("desktop", 1440), ("mobile", 393)):
             html = (ROOT / name / "index.html").read_text()
             for screen in ("tts", "create-voice", "image-video", "audiobooks",
-                           "story-editor", "billing"):
+                           "story-editor", "billing", "loader"):
                 self.assertIn(f'{screen}-{width}.png', html)
+            self.assertIn(f'home-{"full-" if name == "mobile" else ""}{width}.png', html)
             self.assertIn('"maxStaticSec": 1.2',
                           (ROOT / name / "index.motion.json").read_text())
             self.assertIn('data-timeline-role="music"', html)
+
+    def test_refreshed_create_voice_details(self):
+        for name in ("desktop", "mobile"):
+            html = (ROOT / name / "index.html").read_text()
+            self.assertIn("voice-drafts.png", html)
+            self.assertIn("CREATE+.75", html)
 
     def test_font_licenses_are_retained(self):
         for font in ("DM-Sans", "Space-Mono"):

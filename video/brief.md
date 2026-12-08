@@ -1,8 +1,8 @@
-# Pictura Studio promo — v2 production brief
+# Pictura Studio promo — v3 studio-refresh brief
 
 ## Contract
 - Main: 44s, 1920×1080, 30 fps. Portrait: 30s, 1080×1920, 30 fps.
-- Exact a659edf studio capture layouts with the final custom icon set, desktop first, plus mobile within the main film and a separately directed portrait cut.
+- Exact a407313 studio capture layouts with the final custom icon set, desktop first, plus mobile within the main film and a separately directed portrait cut.
 - Repo copper/warm-neutral OKLCH tokens, DM Sans / Space Mono and PicturaWordmark treatment. No gradients or shadows.
 - Original Nigerian Narration and Podcast illustrations; Lagos runner reference artwork.
 - Exact CTA: **Create with Pictura.** / **picturaai.sbs**.
@@ -15,7 +15,7 @@ The first cut was rejected as a slow slideshow with small simplified UI and empt
 Final reviewer notes: remove the portrait device-reveal tag; separate its headline from the phone border; reserve clear Image & Video card landing space without native chips/placeholders running beneath; keep the copper wipe under 0.4s; vertically center portrait outro type; enlarge the desktop device-reveal UI.
 
 ## Source references
-All ten supplied fish.audio phone references viewed before designing. Final source UI captures come from the redone Pictura studio at a659edf. The film preserves the actual Creative switcher/grouped sidebar, Kofi Mensah editor, native Create Voice method cards, Image & Video controls, Audiobooks quick start, Story editor, Billing and new More flyout. No old lucide studio assets or inline More list are retained.
+All ten supplied fish.audio phone references viewed before designing. Source UI re-captured on the rendering worker from studio a407313, at 1440 and 393 viewport widths. This refresh replaces every retained full-screen UI image: 17px mobile type, inline mono TTS/story chips, boxless story blocks with avatars, Home tool cards/highlights, tall History cards, native Create Voice chips/ring and Voice Clone Drafts, and the waveform route loader. The Home canvas appears in both device reveals; More still opens beside the desktop rail. Preserve all earlier review fixes, including ≥64px intro title/card clearance. No old lucide studio assets or inline More list are retained.
 
 ## Beats / hero state
 The hero is the Pictura studio canvas: pull into the tool detail, use it, lift its result into the next state. Solid copper wipes carry tool transitions; no empty white shells.
@@ -24,12 +24,12 @@ The hero is the Pictura studio canvas: pull into the tool detail, use it, lift i
 | --- | --- | --- | --- |
 | Identity / illustrated voices | 0–4 | 0–3 | Kinetic Pictura Studio type, original illustrated cards, rising copper base and drawing rule |
 | Kofi / performance | 4–11 | 3–7 | Camera push/pan, flying [pause]/[whisper]/[sigh], animated waveform, cursor click |
-| Create Voice | 11–15 | 7–10 | Copper wipe, native method cards lift and move in the foreground |
+| Create Voice | 11–15 | 7–10 | Copper wipe, native method cards and Voice Clone Drafts lift and move in the foreground |
 | Image & Video | 15–21.8 | 10–15.5 | Reference artwork flies in and pushes closer, prompt builds and thumbnails cascade in clear landing space; strongest result reveal |
 | Audiobooks | 21.8–24 | 15.5–17.5 | Camera moves through native quick-start canvas |
 | Story | 24–29.2 | 17.5–21.25 | Copper handoff to native speaker editor, [pause] lifts, waveform plays |
 | Credits | 29.2–32 | 21.25–24 | Camera move, balance ticks to 9,000 in a flat lifted card |
-| Desktop to mobile | 32–34.5 | 24–26 | Desktop slides from left, phone from right; UI scroll |
+| Desktop to mobile | 32–34.5 | 24–26 | New Home tool cards and highlights: desktop slides from left, phone from right; UI scroll |
 | More flyout | 34.5–38 | inside portrait phone | Camera focuses final custom icons and beside-rail menu opening |
 | CTA | 38–44 | 26–30 | Copper wipe, word-by-word CTA, animated rules and outlined circle |
 
@@ -56,3 +56,5 @@ All other native UI copy is authentic visual context, not intended as a script t
 
 ## Negative checklist
 No CSS/SVG gradients, box/text/drop shadows, invented logo artwork, replacement voice illustrations, live-inference claims, unintentional text overprinting or offscreen primary CTA.
+
+The authentic animated route-loader handoff spans desktop 4.00–4.52s / portrait 3.00–3.52s. It is 0.52s, not an empty work-area hold. Primary title copy is fully readable until that handoff. New native text is larger; portrait tag/playback landing stages reserve the lower canvas so foreground tags never obscure the new paragraphs. The Home reveal has no stray performance tag.

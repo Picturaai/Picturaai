@@ -1,4 +1,4 @@
-# Pictura Studio promo — v2 review
+# Pictura Studio promo — v3 studio-refresh review
 
 ## Fresh-eye feedback and corrections
 - P1 · full film · simplified small mockups read as static slides → replaced by exact studio screenshots (final head a659edf), full-canvas camera moves and separately animated UI elements.
@@ -22,7 +22,7 @@
 - P1 · independent v2 review · verify copper-only frame duration → cover exits in 0.38s; outro identity begins at +0.25s.
 - P0 · final icon feedback · stock studio icons and inline More list → every UI asset replaced with a659edf captures; native method cards re-extracted; More flyout opens in a dedicated desktop detail beat.
 - P0 · final poster review · a future click ripple initialized on the intro → disabled immediate rendering on future ripple tweens.
-- P0 · final title review · desktop intro period touched the Narration card → desktop-only headline 126px; measured every frame across 0–4s at 30fps, minimum clear gap **102.25px** against the 64px requirement. Re-rendered desktop/poster; mobile remains byte-for-byte unchanged.
+- P0 · final title review · desktop intro period touched the Narration card → desktop-only headline 126px; measured every frame across 0–4s at 30fps, minimum clear gap **102.25px** against the 64px requirement. That title-only revision did not change mobile; the later studio refresh below re-captures and renders both cuts.
 
 ## Review method
 All ten supplied reference screenshots viewed before designing. Reviewed full-resolution v2 snapshots and targeted contact sheets for TTS, Create Voice, Image & Video, Story, Billing and device reveal. Both HyperFrames checks passed, including explicit `keepsMoving` maximum 1.2 seconds.
@@ -38,13 +38,21 @@ Final encode review and measured facts are recorded in `verification.json` and t
 - Existing PicturaWordmark treatment is used because the repo's named JPG logos are unrelated artwork and the SVG icon violates the no-gradient rule.
 - App test/type/lint baseline failures remain untouched.
 
-The coordinator independently reviewed v2 and supplied the final corrections above; this subagent is prohibited from launching another reviewer.
+The coordinator independently reviewed v2 and supplied the final corrections above. The refreshed renders/contact sheets are returned to the coordinator for fresh-eye review before Maki sees them.
+
+## Studio refresh
+- Re-captured every screen on the rendering worker from final flat cleanup head a407313: inline mono chips, boxless avatar story, 17px mobile type, native method chips/ring and drafts, new Home tool cards/highlights, tall History, route-loader waveform.
+- Zero computed shadows/gradients/drop effects and no page horizontal overflow across all captured app states at both viewport widths. The team-avatar initial intentionally remains 12px; the UI's reading type is larger.
+- New Create Voice native title would peek above the old masking stage → adjusted stage and kept background at y=0.
+- Larger portrait paragraphs entered former foreground tag positions → reserved explicit flat tag/playback stages. Moved story tag above its waveform, and removed the now-irrelevant desktop Home reveal tag.
+- Final decoded desktop story pass: lifted tag competed with the new unboxed speaker copy → reserved a separate bordered performance panel above the waveform; tag drifts inside it, not across native words. Re-rendered both cuts and re-ran checks.
+- Retained desktop ≥64px title/card clearance correction and all previous composer, mobile title/outro and scale fixes.
 
 ## Final delivery and retained warnings
 
 - Desktop: **44.010s**, 1920×1080, H.264 / yuv420p / BT.709 SDR + AAC; exact size/hash in verification.json.
 - Portrait: **30.016s**, 1080×1920, same codecs/color; exact size/hash in verification.json.
-- Seven source-contract tests cover the final source package, including a composition-hash-bound clearance proof. Both HyperFrames checks include the 1.2s motion gate.
+- Eight source-contract tests cover the final source package, including a composition-hash-bound clearance proof and refreshed UI details. Both HyperFrames checks include the 1.2s motion gate.
 - Every final decoded 5fps strip inspected: nine desktop and six portrait, plus per-second sheets and the poster.
 - Audio measured, not heard; final beat/onset counts, loudness, true peak and clipping measurements in verification.json.
 - Short breaths in the existing music sample are retained: desktop 17.385–17.79s and 35.09–35.58s; portrait 17.3–17.59s. These are original sample seams, not missing tracks.

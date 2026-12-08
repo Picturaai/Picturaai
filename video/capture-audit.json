@@ -1,0 +1,406 @@
+[
+  {
+    "name": "loader",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": []
+  },
+  {
+    "name": "home",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "home-full",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "home-promo",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "home-projects",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "tts",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "tts-settings",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "tts-tags",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "tts-guide",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "typed-chip",
+    "width": 393,
+    "chips": 16,
+    "text": "t down. [laughing] Fine."
+  },
+  {
+    "name": "create-voice",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "create-voice-full",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "create-voice-end",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "audiobooks",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "story-editor",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "story-editor-full",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "history",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "history-actions",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "audio-player",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "image-video",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "billing",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "voices",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "navigation",
+    "width": 393,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "loader",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": []
+  },
+  {
+    "name": "home",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "home-full",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "home-promo",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "home-projects",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "tts",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "tts-settings",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "tts-tags",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "tts-guide",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "typed-chip",
+    "width": 1440,
+    "chips": 16,
+    "text": "t down. [laughing] Fine."
+  },
+  {
+    "name": "create-voice",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "create-voice-full",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "create-voice-end",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "audiobooks",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "story-editor",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "story-editor-full",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "history",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "history-actions",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "audio-player",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "image-video",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "billing",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "voices",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  },
+  {
+    "name": "navigation",
+    "width": 1440,
+    "overflow": false,
+    "effects": [],
+    "small": [
+      "SPAN.flex h-8 w-8 items-center justify-center 12px \"S\""
+    ]
+  }
+]

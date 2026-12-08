@@ -1,8 +1,18 @@
 {
-  "uiCaptureHead": "a659edf",
+  "uiCaptureHead": "a4073136fc62915cc9c8459381fa35efd1acdd4c",
   "baseCommit": "01ee62b",
   "hyperframes": "0.9.15",
-  "selfReview": "Every decoded 5fps strip and per-second sheet viewed; 9 desktop strips, 6 portrait strips.",
+  "captureAudit": {
+    "states": 44,
+    "computedEffects": 0,
+    "horizontalOverflow": false,
+    "viewportWidths": [
+      1440,
+      393
+    ],
+    "fixture": true
+  },
+  "selfReview": "Final decoded 5fps strips and per-second sheets reviewed; coordinator fresh-eye review pending.",
   "cuts": {
     "desktop": {
       "probe": {
@@ -21,7 +31,7 @@
         ],
         "format": {
           "duration": "44.010000",
-          "size": "17031918"
+          "size": "18671963"
         }
       },
       "checkOk": true,
@@ -32,25 +42,9 @@
         "lint": {
           "ok": true,
           "errorCount": 0,
-          "warningCount": 3,
+          "warningCount": 2,
           "infoCount": 0,
           "findings": [
-            {
-              "code": "duplicate_media_discovery_risk",
-              "severity": "warning",
-              "message": "Detected 2 matching img entries with the same source/start/duration.",
-              "selector": "[data-composition-id]",
-              "dataAttributes": {},
-              "sourceFile": "/workspace/promo-v2/desktop/index.html",
-              "bbox": {
-                "x": 0,
-                "y": 0,
-                "width": 0,
-                "height": 0
-              },
-              "time": 0,
-              "fixHint": "Avoid duplicated media nodes that can be discovered twice during compilation."
-            },
             {
               "code": "duplicate_media_discovery_risk",
               "severity": "warning",
@@ -97,7 +91,7 @@
           "ok": true,
           "errorCount": 0,
           "warningCount": 21,
-          "infoCount": 35,
+          "infoCount": 34,
           "findings": [
             {
               "code": "container_overflow",
@@ -1152,7 +1146,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(70)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(70)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1720,
@@ -1162,7 +1156,7 @@
                 "width": 9,
                 "height": 15.26
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1195,7 +1189,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(71)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(71)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1736,
@@ -1205,7 +1199,7 @@
                 "width": 9,
                 "height": 6.83
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1238,7 +1232,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(72)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(72)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1752,
@@ -1248,7 +1242,7 @@
                 "width": 9,
                 "height": 14.2
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1281,7 +1275,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(73)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(73)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1768,
@@ -1291,7 +1285,7 @@
                 "width": 9,
                 "height": 6.02
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1324,7 +1318,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(74)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(74)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1784,
@@ -1334,7 +1328,7 @@
                 "width": 9,
                 "height": 13.59
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1367,7 +1361,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(75)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(75)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1800,
@@ -1377,7 +1371,7 @@
                 "width": 9,
                 "height": 5.37
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1410,7 +1404,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(76)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(76)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1816,
@@ -1420,7 +1414,7 @@
                 "width": 9,
                 "height": 13.35
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1453,7 +1447,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(77)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(77)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1832,
@@ -1463,7 +1457,7 @@
                 "width": 9,
                 "height": 4.81
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1496,7 +1490,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(78)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(78)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1848,
@@ -1506,7 +1500,7 @@
                 "width": 9,
                 "height": 13.4
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1539,7 +1533,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(79)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(79)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1864,
@@ -1549,7 +1543,7 @@
                 "width": 9,
                 "height": 4.26
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1582,7 +1576,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(80)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(80)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1880,
@@ -1592,7 +1586,7 @@
                 "width": 9,
                 "height": 13.65
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1625,7 +1619,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(81)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(81)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1896,
@@ -1635,7 +1629,7 @@
                 "width": 9,
                 "height": 23.99
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1668,7 +1662,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(82)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(82)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1912,
@@ -1678,7 +1672,7 @@
                 "width": 9,
                 "height": 14.01
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1711,7 +1705,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(83)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(83)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1928,
@@ -1721,7 +1715,7 @@
                 "width": 9,
                 "height": 25.52
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1754,7 +1748,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(84)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(84)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1944,
@@ -1764,7 +1758,7 @@
                 "width": 9,
                 "height": 14.41
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1797,7 +1791,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(85)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(85)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1960,
@@ -1807,7 +1801,7 @@
                 "width": 9,
                 "height": 27.23
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1840,7 +1834,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(86)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(86)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1976,
@@ -1850,7 +1844,7 @@
                 "width": 9,
                 "height": 14.74
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1883,7 +1877,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(87)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(87)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1992,
@@ -1893,7 +1887,7 @@
                 "width": 9,
                 "height": 29.01
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1926,7 +1920,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(88)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(88)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 2008,
@@ -1936,7 +1930,7 @@
                 "width": 9,
                 "height": 14.95
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -1969,7 +1963,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(89)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(89)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 2024,
@@ -1979,7 +1973,7 @@
                 "width": 9,
                 "height": 30.77
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -2012,7 +2006,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 26.889,
-              "selector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2) > i:nth-of-type(90)",
+              "selector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2) > i:nth-of-type(90)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 2040,
@@ -2022,7 +2016,7 @@
                 "width": 9,
                 "height": 14.95
               },
-              "containerSelector": "div.subshot.story > div:nth-of-type(2) > div:nth-of-type(2)",
+              "containerSelector": "div.subshot.story > div:nth-of-type(3) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 616,
@@ -2156,44 +2150,6 @@
                 "y": 49,
                 "width": 876.53,
                 "height": 137
-              },
-              "firstSeen": 36.667,
-              "lastSeen": 36.667,
-              "occurrences": 1,
-              "heldMs": 0,
-              "times": [
-                36.667
-              ]
-            },
-            {
-              "code": "text_occluded",
-              "severity": "info",
-              "time": 36.667,
-              "selector": "div.chip.devicechip",
-              "message": "Text is hidden beneath an opaque element.",
-              "rect": {
-                "left": 817.08,
-                "top": 648.78,
-                "right": 1048.42,
-                "bottom": 710.78,
-                "width": 231.34,
-                "height": 62
-              },
-              "containerSelector": "div.navdemo",
-              "text": "[whisper]",
-              "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
-              "coveredFraction": 1,
-              "lifetime": {
-                "start": 0,
-                "end": 44
-              },
-              "dataAttributes": {},
-              "sourceFile": "index.html",
-              "bbox": {
-                "x": 817.08,
-                "y": 648.78,
-                "width": 231.34,
-                "height": 62
               },
               "firstSeen": 36.667,
               "lastSeen": 36.667,
@@ -2514,7 +2470,7 @@
           "transitionSamples": [],
           "transitionSamplesDropped": 0,
           "tolerance": 2,
-          "totalIssueCount": 56,
+          "totalIssueCount": 55,
           "truncated": false
         },
         "motion": {
@@ -2604,9 +2560,9 @@
           "findingFiles": []
         },
         "saved": {
-          "id": "2b3ab572-6ac0-4c0a-a606-f2363267bf31",
+          "id": "4e6cad61-3d39-43f3-8eda-5897bea1d108",
           "revision": null,
-          "report": "/workspace/promo-v2/desktop/.hyperframes/artifacts/checks/2b3ab572-6ac0-4c0a-a606-f2363267bf31.json",
+          "report": "/workspace/promo-v2/desktop/.hyperframes/artifacts/checks/4e6cad61-3d39-43f3-8eda-5897bea1d108.json",
           "attribution": "inputs-changed"
         },
         "_meta": {
@@ -2637,19 +2593,18 @@
           "end": 35.58
         }
       ],
-      "sha256": "0bffef2540cdf0767ee4c4ddef4881bfbda888fb6ef0b5457a8676b501af4ae6",
+      "sha256": "a4390e429699b98789573713ac2f9b198a2949f67a1e8cadc6ae04a6addb43c9",
       "captureHashes": {
-        "billing-1440.png": "c6ddeaa21487edecce0c0b8c6c6e229452ae0ceaf84a8d522501de86d2806603",
-        "image-video-1440.png": "c792b0224c45adda5ac3da9690892de0edb71f6ade1f4f58e26515c2013810b9",
-        "tts-1440.png": "f5f73438282a1afedc984a1303d744e31ec27ce89e7517b418a3dc15e2da7ef1",
-        "more-panel.png": "04f5d752ee7cc44058e5988b9a0adcd2e074bfa5718c497f6e035c372b34d774",
-        "story-editor-1440.png": "45675ecbbbe2d9f27cda3ff77cb63581324d943bbd35480a88ba6ed4ef12eb76",
-        "history-1440.png": "1678f81f6cf4b2df802906158b65674842bb01d95a75f9dfedb21b68f52fcaac",
-        "method-find.png": "f06498c646a7c9f8e0ba3dbcf9b19dec7b5a0f46de647a37ddd4b7d5c82e1a6e",
-        "create-voice-1440.png": "56c30eb41ab9b4b22fc9fe7e5211230c030a9bf205e6bbeacfc676b878224f23",
-        "method-clone.png": "597f9e0abb2feb62c8221b56d273b1e282f50a07f948539a977aa82c0ba6effe",
-        "tts-390.png": "3896175e1945fa02df7f5370fe3afb12c386aec9f792ef2852f7c038ab132a6a",
-        "audiobooks-1440.png": "6cfb48603dbe4db0a1de1f240b3ffa7f03ead01be85e03faaed326c396dcbe24"
+        "billing-1440.png": "f72945039c0a8c5b887384b01007f4b2436fa4a20c6ef4e5e0b29231bbc02879",
+        "home-full-393.png": "8aee01ec4a118ffc8d16ed069f3edb63c79cae119f490fb436eb895b6ac2f7d6",
+        "loader-1440.png": "4c87d9975e9d0417eca779b6e1e8eb0a4a4d2e36e6b7c871e4f166be707d7550",
+        "image-video-1440.png": "cf32cfa018f29680c737032cc30dee6727865979b6862c32452d88e2af9292ff",
+        "home-1440.png": "83016c01b057d196448d0a29d033d575b38373a28013367306962ccde946d401",
+        "tts-1440.png": "6c8ad842ac073e8f3ccc65512fa916203ab2a9afdf9ff28558009f8ecdb8bbf7",
+        "story-editor-1440.png": "0a1aac22e4977262ff4c4af46db46c36b7025f4395f3d4ed355992c8f3e84a3f",
+        "history-1440.png": "c37ffd92011e42603893b5badde7ccb2426e392173963f6a5f1b5a4747dc70d5",
+        "create-voice-1440.png": "e164329e870acb1a09b679013945364dd2b37fd9cf618c6202447549a986a12a",
+        "audiobooks-1440.png": "2e61d308fa825257429742714a19de73ddfe8b472b323659d9000d5d92fb2f26"
       }
     },
     "mobile": {
@@ -2669,7 +2624,7 @@
         ],
         "format": {
           "duration": "30.016000",
-          "size": "10742808"
+          "size": "12333424"
         }
       },
       "checkOk": true,
@@ -2838,7 +2793,7 @@
               "code": "text_occluded",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(1)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(1)",
               "message": "Text is hidden beneath an opaque element.",
               "rect": {
                 "left": 120.38,
@@ -2876,7 +2831,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(56)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(56)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 901,
@@ -2886,7 +2841,7 @@
                 "width": 7,
                 "height": 7.57
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -2919,7 +2874,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(57)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(57)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 914,
@@ -2929,7 +2884,7 @@
                 "width": 7,
                 "height": 17.76
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -2962,7 +2917,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(58)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(58)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 927,
@@ -2972,7 +2927,7 @@
                 "width": 7,
                 "height": 5.7
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3005,7 +2960,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(59)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(59)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 940,
@@ -3015,7 +2970,7 @@
                 "width": 7,
                 "height": 14.96
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3048,7 +3003,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(60)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(60)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 953,
@@ -3058,7 +3013,7 @@
                 "width": 7,
                 "height": 23.32
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3091,7 +3046,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(61)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(61)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 966,
@@ -3101,7 +3056,7 @@
                 "width": 7,
                 "height": 12.67
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3134,7 +3089,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(62)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(62)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 979,
@@ -3144,7 +3099,7 @@
                 "width": 7,
                 "height": 20.48
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3177,7 +3132,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(63)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(63)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 992,
@@ -3187,7 +3142,7 @@
                 "width": 7,
                 "height": 10.85
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3220,7 +3175,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(64)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(64)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1005,
@@ -3230,7 +3185,7 @@
                 "width": 7,
                 "height": 18.32
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3263,7 +3218,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(65)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(65)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1018,
@@ -3273,7 +3228,7 @@
                 "width": 7,
                 "height": 9.46
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3306,7 +3261,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(66)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(66)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1031,
@@ -3316,7 +3271,7 @@
                 "width": 7,
                 "height": 16.78
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3349,7 +3304,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(67)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(67)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1044,
@@ -3359,7 +3314,7 @@
                 "width": 7,
                 "height": 8.42
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3392,7 +3347,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(68)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(68)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1057,
@@ -3402,7 +3357,7 @@
                 "width": 7,
                 "height": 15.81
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3435,7 +3390,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(69)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(69)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1070,
@@ -3445,7 +3400,7 @@
                 "width": 7,
                 "height": 7.65
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3478,7 +3433,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(70)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(70)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1083,
@@ -3488,7 +3443,7 @@
                 "width": 7,
                 "height": 15.32
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3521,7 +3476,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(71)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(71)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1096,
@@ -3531,7 +3486,7 @@
                 "width": 7,
                 "height": 7.1
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3564,7 +3519,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(72)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(72)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1109,
@@ -3574,7 +3529,7 @@
                 "width": 7,
                 "height": 15.24
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3607,7 +3562,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(73)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(73)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1122,
@@ -3617,7 +3572,7 @@
                 "width": 7,
                 "height": 6.67
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3650,7 +3605,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(74)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(74)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1135,
@@ -3660,7 +3615,7 @@
                 "width": 7,
                 "height": 15.5
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3693,7 +3648,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(75)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(75)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1148,
@@ -3703,7 +3658,7 @@
                 "width": 7,
                 "height": 6.28
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3736,7 +3691,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(76)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(76)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1161,
@@ -3746,7 +3701,7 @@
                 "width": 7,
                 "height": 15.98
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3779,7 +3734,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(77)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(77)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1174,
@@ -3789,7 +3744,7 @@
                 "width": 7,
                 "height": 5.87
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3822,7 +3777,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(78)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(78)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1187,
@@ -3832,7 +3787,7 @@
                 "width": 7,
                 "height": 16.6
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3865,7 +3820,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(79)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(79)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1200,
@@ -3875,7 +3830,7 @@
                 "width": 7,
                 "height": 5.35
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3908,7 +3863,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(80)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(80)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1213,
@@ -3918,7 +3873,7 @@
                 "width": 7,
                 "height": 17.28
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3951,7 +3906,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(81)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(81)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1226,
@@ -3961,7 +3916,7 @@
                 "width": 7,
                 "height": 30.57
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -3994,7 +3949,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(82)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(82)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1239,
@@ -4004,7 +3959,7 @@
                 "width": 7,
                 "height": 17.93
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -4037,7 +3992,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(83)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(83)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1252,
@@ -4047,7 +4002,7 @@
                 "width": 7,
                 "height": 32.71
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -4080,7 +4035,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(84)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(84)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1265,
@@ -4090,7 +4045,7 @@
                 "width": 7,
                 "height": 18.46
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -4123,7 +4078,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(85)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(85)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1278,
@@ -4133,7 +4088,7 @@
                 "width": 7,
                 "height": 34.83
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -4166,7 +4121,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(86)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(86)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1291,
@@ -4176,7 +4131,7 @@
                 "width": 7,
                 "height": 18.8
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -4209,7 +4164,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(87)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(87)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1304,
@@ -4219,7 +4174,7 @@
                 "width": 7,
                 "height": 36.85
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -4252,7 +4207,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(88)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(88)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1317,
@@ -4262,7 +4217,7 @@
                 "width": 7,
                 "height": 18.89
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -4295,7 +4250,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(89)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(89)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1330,
@@ -4305,7 +4260,7 @@
                 "width": 7,
                 "height": 38.66
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -4338,7 +4293,7 @@
               "code": "container_overflow",
               "severity": "info",
               "time": 8.333,
-              "selector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2) > i:nth-of-type(90)",
+              "selector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2) > i:nth-of-type(90)",
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 1343,
@@ -4348,7 +4303,7 @@
                 "width": 7,
                 "height": 18.67
               },
-              "containerSelector": "section.scene.voice > div:nth-of-type(4) > div:nth-of-type(2)",
+              "containerSelector": "section.scene.voice > div:nth-of-type(5) > div:nth-of-type(2)",
               "fixHint": "Resize/reposition the child or container, or mark intentional overflow with data-layout-allow-overflow.",
               "containerRect": {
                 "left": 186,
@@ -4385,9 +4340,9 @@
               "message": "Element extends outside a clipping layout container.",
               "rect": {
                 "left": 25,
-                "top": 280,
+                "top": 180,
                 "right": 1035,
-                "bottom": 2280,
+                "bottom": 2180,
                 "width": 1010,
                 "height": 2000
               },
@@ -4402,13 +4357,13 @@
                 "height": 1920
               },
               "overflow": {
-                "bottom": 360
+                "bottom": 260
               },
               "dataAttributes": {},
               "sourceFile": "index.html",
               "bbox": {
                 "x": 25,
-                "y": 280,
+                "y": 180,
                 "width": 1010,
                 "height": 2000
               },
@@ -4451,7 +4406,7 @@
                 "bottom": 45.99
               },
               "dataAttributes": {
-                "data-hf-render-id": "hf-media-7",
+                "data-hf-render-id": "hf-media-8",
                 "data-hf-authored-opacity": ""
               },
               "sourceFile": "index.html",
@@ -4704,9 +4659,9 @@
           "findingFiles": []
         },
         "saved": {
-          "id": "564e432e-a802-4b54-a310-5cbecadf5dbf",
+          "id": "c5f6d46c-bbdf-431d-a117-5da4cbb53d4d",
           "revision": null,
-          "report": "/workspace/promo-v2/mobile/.hyperframes/artifacts/checks/564e432e-a802-4b54-a310-5cbecadf5dbf.json",
+          "report": "/workspace/promo-v2/mobile/.hyperframes/artifacts/checks/c5f6d46c-bbdf-431d-a117-5da4cbb53d4d.json",
           "attribution": "inputs-changed"
         },
         "_meta": {
@@ -4733,18 +4688,17 @@
           "end": 17.59
         }
       ],
-      "sha256": "6264116c8cb1bd9ea0fadbfad3b64a2360d9cc9f622703a3ef2d9a4a023fa114",
+      "sha256": "2970a7c942e3cf6d867300900b507a6fc783e9af2e7c7d8850b6dafaff31e53d",
       "captureHashes": {
-        "navigation-390.png": "ce6487288cfaca0270ad8e8c4ce5b76656d153199a2d1b31d781ea27c1222082",
-        "billing-390.png": "b99642f0b0501744be3800c26a8c64a5b5704b29105508d74026b8e8f762a560",
-        "story-editor-390.png": "976994400bd824103fe0a24f08e1414ac9baa4f831c70e0d8cfdff8a05bf3f5b",
-        "tts-1440.png": "f5f73438282a1afedc984a1303d744e31ec27ce89e7517b418a3dc15e2da7ef1",
-        "image-video-390.png": "98ce75abbbe2aaddaa5019d99d4e278f9eaea3b24134608c56670fd43f8b7af6",
-        "audiobooks-390.png": "83e150715ada4f079536422001b19fe18ae93a773ffba7a638bb5a887decd125",
-        "method-find.png": "f06498c646a7c9f8e0ba3dbcf9b19dec7b5a0f46de647a37ddd4b7d5c82e1a6e",
-        "create-voice-390.png": "a3c812d7f0559a42445254caf36b952dab074f674b25b5239e66474f9f5d675c",
-        "method-clone.png": "597f9e0abb2feb62c8221b56d273b1e282f50a07f948539a977aa82c0ba6effe",
-        "tts-390.png": "3896175e1945fa02df7f5370fe3afb12c386aec9f792ef2852f7c038ab132a6a"
+        "home-full-393.png": "8aee01ec4a118ffc8d16ed069f3edb63c79cae119f490fb436eb895b6ac2f7d6",
+        "billing-393.png": "6287b67cc5864718040a1b7f84c87107a2a17af99d4537548ddb9ad6ded8eb24",
+        "story-editor-393.png": "e84f73abd810522ca77519f3894a3268433743c52b9fef699330e7c01faf48ee",
+        "loader-393.png": "df7500ee3c22d2d639871cc11dc2a09aefeb82ae69922b3a10fce6e66b8843d6",
+        "tts-393.png": "d5faf894e234792f1571962ea57c9f74b6b210e3bc39ff93d409c9bd73f9c778",
+        "home-1440.png": "83016c01b057d196448d0a29d033d575b38373a28013367306962ccde946d401",
+        "create-voice-393.png": "5f8f6ff69d75617089f1870f612f9b86d2cb09b1204bf1b5b68fa5dee98dcfbb",
+        "image-video-393.png": "098dec3104e8f10ea761e9d643de2e883c9282646d8aedd3429edb091f8ce7e0",
+        "audiobooks-393.png": "3e029a6b8e3a3219866bc8da444d90dd23886f12631ee2103e84e634c47ab518"
       }
     }
   },
