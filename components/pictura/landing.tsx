@@ -7,7 +7,6 @@ import { motion } from 'framer-motion'
 import { ArrowRight, Layers, Server, FlaskConical, Cpu, BadgeCheck, Fingerprint, BarChart3, BookOpen, Microscope, GitBranch, Check, X, MapPin, CircleDollarSign, Image as ImageIcon, Clock, Clapperboard, Music, ChevronDown, Wand2, Lightbulb, Maximize2, Aperture, Type, Bell, Mic2, SlidersHorizontal, Download, Star, CircleDot, Users, Heart, Lock, Pencil } from 'lucide-react'
 import { PicturaIcon } from './pictura-logo'
 import { AudioPreviewPlayer, type InstrumentalInfo } from './audio-preview-player'
-import { VideoPreviewPlayer } from './video-preview-player'
 import { GitHubIcon, GitHubStarButton } from './github-star-button'
 import { SwipePreviewDeck } from './swipe-preview-deck'
 import { TrustedByBar } from './partner-logos'
@@ -180,61 +179,9 @@ const SOUND_MODES: SoundModeConfig[] = [
   },
 ]
 
-const VIDEO_REELS = [
-  {
-    id: 'live-action',
-    label: 'Live Action',
-    title: 'Golden Hour Boulevard',
-    duration: '7s · 24fps',
-    src: '/videos/picturagen-cinematic.mp4',
-    poster: '/videos/picturagen-cinematic-poster.jpg',
-    seed: '60914',
-    prompt:
-      'Photorealistic 35mm street tracking shot through a bustling sunlit avenue filled with laughing friends, musicians, and pedestrians at golden hour',
-    suggestion: 'Try: "Handheld 50mm street scene of friends walking through a vibrant evening market"',
-  },
-  {
-    id: 'editorial',
-    label: 'Editorial',
-    title: 'Courtyard Gathering',
-    duration: '7s · 24fps',
-    src: '/videos/picturagen-editorial.mp4',
-    poster: '/videos/picturagen-editorial-poster.jpg',
-    seed: '55203',
-    prompt:
-      'Natural daylight cinema dolly across a warm sandstone courtyard and sunlit studio where diverse creators converse and collaborate',
-    suggestion: 'Try: "Soft morning window light across a studio table of designers sketching together"',
-  },
-  {
-    id: 'cinema-reel',
-    label: 'Cinema Reel',
-    title: 'Everyday Stories',
-    duration: '9s · 24fps',
-    src: '/videos/picturagen-preview.mp4',
-    poster: '/videos/picturagen-preview-poster.jpg',
-    seed: '42891',
-    prompt:
-      'Multi-scene live-action highlight reel blending candid city streets, warm studio portraits, and vibrant rooftop gatherings in crisp 24fps motion',
-    suggestion: 'Try: "Continuous Steadicam follow through a lively coffee shop onto a sunny terrace"',
-  },
-  {
-    id: 'animated',
-    label: 'Animated',
-    title: 'Rooftop Lantern Festival',
-    duration: '7s · 24fps',
-    src: '/videos/picturagen-animated.mp4',
-    poster: '/videos/picturagen-animated-poster.jpg',
-    seed: '81420',
-    prompt:
-      'Expressive hand-painted 2D animated celebration on a warm twilight terrace filled with friends dancing under glowing paper lanterns',
-    suggestion: 'Try: "Painterly animated train station bustling with travelers at warm sunset"',
-  },
-] as const
-
 export function Landing() {
   const { country: geoCountry } = useGeoPricing()
   const [activeImage, setActiveImage] = useState(3)
-  const [activeVideoReelIdx, setActiveVideoReelIdx] = useState(0)
   const [likedShowcase, setLikedShowcase] = useState<Record<number, boolean>>({})
   const [soundMode, setSoundMode] = useState<SoundMode>('prompt')
   const [soundPrompt, setSoundPrompt] = useState(SOUND_MODES[0].defaultPrompt)
@@ -242,8 +189,6 @@ export function Landing() {
   const [notifyEmail, setNotifyEmail] = useState('')
   const [notifyState, setNotifyState] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle')
   const [notifyMessage, setNotifyMessage] = useState('')
-
-  const activeVideoReel = VIDEO_REELS[activeVideoReelIdx] ?? VIDEO_REELS[0]
 
   const activeSoundConfig = useMemo(
     () => SOUND_MODES.find((m) => m.id === soundMode) ?? SOUND_MODES[0],
@@ -400,182 +345,6 @@ export function Landing() {
 
       {/* Reference-inspired Platform Use Cases — Build, Transform, Connect */}
       <PlatformUseCases />
-
-      {/* Pictura 2.5 — Video Studio Preview */}
-      <section className="relative overflow-hidden border-t border-border/60 py-20 md:py-28">
-        <div className="mx-auto max-w-7xl px-6">
-          {/* Header */}
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-50px' }}
-            custom={0}
-            variants={fadeUp}
-            className="mx-auto max-w-2xl text-center"
-          >
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-              PicturaGen v2.5 · Text to Video
-            </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground md:text-5xl text-balance">
-              Cinematic &amp; animated <span className="text-primary">video</span>, from a single sentence
-            </h2>
-            <p className="mt-4 text-base leading-relaxed text-muted-foreground text-pretty">
-              Describe a bustling live-action street scene or a warm hand-painted animated world and render fluid 1280×720 HD video directly inside Studio.
-            </p>
-          </motion.div>
-
-          {/* Immersive Widescreen Cinema Stage */}
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-50px' }}
-            custom={1}
-            variants={fadeUp}
-            className="mx-auto mt-12 max-w-6xl"
-          >
-            <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
-              {/* Full-bleed HD Video Canvas */}
-              <VideoPreviewPlayer
-                src={activeVideoReel.src}
-                poster={activeVideoReel.poster}
-                label={activeVideoReel.label}
-                durationLabel={activeVideoReel.duration}
-              />
-
-              {/* Integrated Editorial Director's Prompt Bar */}
-              <div className="flex flex-col gap-4 border-t border-border bg-card px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                    <h3 className="text-base font-semibold tracking-tight text-foreground">
-                      {activeVideoReel.title}
-                    </h3>
-                    <span className="text-xs text-muted-foreground">
-                      {activeVideoReel.label} · {activeVideoReel.duration}
-                    </span>
-                  </div>
-                  <p className="text-sm leading-relaxed text-muted-foreground line-clamp-2">
-                    &ldquo;{activeVideoReel.prompt}&rdquo;
-                  </p>
-                </div>
-
-                <Link
-                  href={`/studio?mode=video&prompt=${encodeURIComponent(activeVideoReel.prompt)}`}
-                  prefetch={false}
-                  className="group inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-                >
-                  <span>Try this prompt</span>
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </Link>
-              </div>
-            </div>
-
-            {/* Interactive 4-Scene Cinema Filmstrip */}
-            <div
-              role="tablist"
-              aria-label="PicturaGen showcase reels"
-              className="mt-4 grid grid-cols-2 gap-3.5 lg:grid-cols-4"
-            >
-              {VIDEO_REELS.map((reel, idx) => {
-                const isSelected = idx === activeVideoReelIdx
-                return (
-                  <button
-                    key={reel.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => setActiveVideoReelIdx(idx)}
-                    className={`group relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#12100E] text-left transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                      isSelected
-                        ? 'ring-2 ring-primary ring-offset-2 ring-offset-background'
-                        : 'border border-border/70 opacity-85 hover:opacity-100'
-                    }`}
-                  >
-                    <img
-                      src={reel.poster}
-                      alt={`${reel.title} — ${reel.label} preview`}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
-                    <div className="absolute inset-x-3.5 bottom-3 space-y-0.5">
-                      <p className="truncate text-sm font-semibold text-white leading-tight">
-                        {reel.title}
-                      </p>
-                      <p className="text-[11px] text-white/75">
-                        {reel.label} · <span className="font-mono">{reel.duration}</span>
-                      </p>
-                    </div>
-                    {isSelected && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-0 bottom-0 h-1 bg-primary"
-                      />
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          </motion.div>
-
-          {/* Editorial 3-Column Capability Strip (hairline-separated, warm typography) */}
-          <div className="mx-auto mt-14 grid max-w-6xl gap-8 border-t border-border/60 pt-10 sm:grid-cols-3">
-            {[
-              {
-                num: '01',
-                title: 'Fluid 24fps motion',
-                desc: 'Natural camera tracks, realistic human expression, and coherent lighting across every frame.',
-              },
-              {
-                num: '02',
-                title: '1280×720 HD output',
-                desc: 'Sharp widescreen clips up to 15 seconds, ready to preview or download in one click.',
-              },
-              {
-                num: '03',
-                title: 'Unified Studio flow',
-                desc: 'Generate stills, refine prompts, and render motion scenes inside the exact same workspace.',
-              },
-            ].map((item) => (
-              <div key={item.num} className="space-y-2">
-                <span className="font-mono text-xs font-semibold text-primary">
-                  {item.num}
-                </span>
-                <h3 className="text-base font-semibold tracking-tight text-foreground">
-                  {item.title}
-                </h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {item.desc}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {/* CTA */}
-          <motion.div
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-30px' }}
-            custom={3}
-            variants={fadeUp}
-            className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row"
-          >
-            <Link
-              href="/studio?mode=video"
-              prefetch={false}
-              className="group inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-            >
-              Open Video Studio
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-            <Link
-              href="/models"
-              prefetch={false}
-              className="inline-flex items-center justify-center rounded-full border border-border px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
-            >
-              Explore models
-            </Link>
-          </motion.div>
-        </div>
-      </section>
 
       {/* PicturaSound — Compact Stability.ai-inspired Nigerian Vibes Showcase */}
       <PicturaSoundShowcase />
