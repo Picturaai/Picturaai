@@ -21,7 +21,7 @@
         ],
         "format": {
           "duration": "44.010000",
-          "size": "17020032"
+          "size": "17031918"
         }
       },
       "checkOk": true,
@@ -2604,9 +2604,9 @@
           "findingFiles": []
         },
         "saved": {
-          "id": "02196048-dd6f-41c6-ac7c-c98728dbad10",
+          "id": "2b3ab572-6ac0-4c0a-a606-f2363267bf31",
           "revision": null,
-          "report": "/workspace/promo-v2/desktop/.hyperframes/artifacts/checks/02196048-dd6f-41c6-ac7c-c98728dbad10.json",
+          "report": "/workspace/promo-v2/desktop/.hyperframes/artifacts/checks/2b3ab572-6ac0-4c0a-a606-f2363267bf31.json",
           "attribution": "inputs-changed"
         },
         "_meta": {
@@ -2637,7 +2637,7 @@
           "end": 35.58
         }
       ],
-      "sha256": "491d8adc1b5ed5b9cb3747eed208657614588d659566f467c8ca9187c347c879",
+      "sha256": "0bffef2540cdf0767ee4c4ddef4881bfbda888fb6ef0b5457a8676b501af4ae6",
       "captureHashes": {
         "billing-1440.png": "c6ddeaa21487edecce0c0b8c6c6e229452ae0ceaf84a8d522501de86d2806603",
         "image-video-1440.png": "c792b0224c45adda5ac3da9690892de0edb71f6ade1f4f58e26515c2013810b9",
@@ -4704,9 +4704,9 @@
           "findingFiles": []
         },
         "saved": {
-          "id": "5fe2450b-0b52-42c7-9196-411c29b36e77",
+          "id": "564e432e-a802-4b54-a310-5cbecadf5dbf",
           "revision": null,
-          "report": "/workspace/promo-v2/mobile/.hyperframes/artifacts/checks/5fe2450b-0b52-42c7-9196-411c29b36e77.json",
+          "report": "/workspace/promo-v2/mobile/.hyperframes/artifacts/checks/564e432e-a802-4b54-a310-5cbecadf5dbf.json",
           "attribution": "inputs-changed"
         },
         "_meta": {

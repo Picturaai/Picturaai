@@ -1,0 +1,9 @@
+{
+  "minimumGapPx": 102.25,
+  "requiredGapPx": 64,
+  "sampleCount": 120,
+  "sampledFrom": 0,
+  "sampledTo": 3.966666666666667,
+  "fps": 30,
+  "compositionSha256": "b80dcebe696d250cb112f385a9b19e08af117cb6c1684da986ad9d340beb5bd9"
+}

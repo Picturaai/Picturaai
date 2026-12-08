@@ -1,5 +1,7 @@
 """Fast, dependency-free checks for the generated promo compositions."""
 import re
+import json
+import hashlib
 import unittest
 from pathlib import Path
 
@@ -67,6 +69,13 @@ class PromoContract(unittest.TestCase):
             self.assertIn(asset, html)
         self.assertIn("35.05", html)
         self.assertIn("clipPath:'inset(0 100% 0 0)'", html)
+
+    def test_desktop_intro_clearance_proof(self):
+        proof = json.loads((ROOT / "title-clearance.json").read_text())
+        self.assertGreaterEqual(proof["minimumGapPx"], 64)
+        self.assertEqual(proof["sampleCount"], 120)
+        self.assertEqual(proof["compositionSha256"], hashlib.sha256(
+            (ROOT / "desktop" / "index.html").read_bytes()).hexdigest())
 
 
 if __name__ == "__main__":

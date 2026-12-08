@@ -22,6 +22,7 @@
 - P1 · independent v2 review · verify copper-only frame duration → cover exits in 0.38s; outro identity begins at +0.25s.
 - P0 · final icon feedback · stock studio icons and inline More list → every UI asset replaced with a659edf captures; native method cards re-extracted; More flyout opens in a dedicated desktop detail beat.
 - P0 · final poster review · a future click ripple initialized on the intro → disabled immediate rendering on future ripple tweens.
+- P0 · final title review · desktop intro period touched the Narration card → desktop-only headline 126px; measured every frame across 0–4s at 30fps, minimum clear gap **102.25px** against the 64px requirement. Re-rendered desktop/poster; mobile remains byte-for-byte unchanged.
 
 ## Review method
 All ten supplied reference screenshots viewed before designing. Reviewed full-resolution v2 snapshots and targeted contact sheets for TTS, Create Voice, Image & Video, Story, Billing and device reveal. Both HyperFrames checks passed, including explicit `keepsMoving` maximum 1.2 seconds.
@@ -43,7 +44,7 @@ The coordinator independently reviewed v2 and supplied the final corrections abo
 
 - Desktop: **44.010s**, 1920×1080, H.264 / yuv420p / BT.709 SDR + AAC; exact size/hash in verification.json.
 - Portrait: **30.016s**, 1080×1920, same codecs/color; exact size/hash in verification.json.
-- Six source-contract tests cover the final source package. Both HyperFrames checks include the 1.2s motion gate.
+- Seven source-contract tests cover the final source package, including a composition-hash-bound clearance proof. Both HyperFrames checks include the 1.2s motion gate.
 - Every final decoded 5fps strip inspected: nine desktop and six portrait, plus per-second sheets and the poster.
 - Audio measured, not heard; final beat/onset counts, loudness, true peak and clipping measurements in verification.json.
 - Short breaths in the existing music sample are retained: desktop 17.385–17.79s and 35.09–35.58s; portrait 17.3–17.59s. These are original sample seams, not missing tracks.
