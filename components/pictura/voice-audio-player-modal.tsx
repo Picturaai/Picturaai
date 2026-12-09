@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useEffect, useRef, useState } from 'react'
-import { X, Share2, FolderPlus, Check, Download, ArrowDown, Play, Pause, Loader2 } from 'lucide-react'
+import { X, Share2, FolderPlus, Check, Download, ArrowDown, Play, Pause, Loader2 } from './voice-studio-icons'
 import { toast } from 'sonner'
 import type { StudioGenerationItem } from '@/lib/voice-studio-utils'
 import { CURATED_VOICE_PERSONAS, formatDuration } from '@/lib/fish-audio'
@@ -184,7 +184,7 @@ export function VoiceAudioPlayerModal({
       role="dialog"
       aria-modal="true"
       aria-label="Audio playback studio"
-      className="fixed inset-0 z-50 flex flex-col justify-between bg-[#12100E] text-[#FAF6F0]"
+      className="voice-player fixed inset-0 z-50 flex flex-col justify-between overflow-y-auto bg-[#12100E] text-[#FAF6F0]"
     >
       <div className="flex items-center justify-between px-5 pt-5 sm:px-8 sm:pt-6">
         <div className="min-w-0 pr-4">
@@ -234,16 +234,16 @@ export function VoiceAudioPlayerModal({
           onClick={togglePlay}
           disabled={loadingAudio}
           aria-label={isPlaying ? 'Pause audio' : 'Play audio'}
-          className="group flex flex-col items-center gap-6 focus:outline-none disabled:opacity-70"
+          className="group flex w-full min-w-0 max-w-full flex-col items-center gap-6 focus:outline-none disabled:opacity-70"
         >
-          <div className="flex items-center justify-center gap-[4px] sm:gap-[6px] h-20">
+          <div className="voice-player-wave flex w-full max-w-[284px] items-center justify-center gap-[4px] sm:gap-[6px] h-20">
             {WAVE_HEIGHTS.map((h, idx) => {
               const barRatio = idx / WAVE_HEIGHTS.length
               const active = isPlaying && barRatio <= progressRatio
               return (
                 <span
                   key={idx}
-                  className={`w-[3px] rounded-full transition-all duration-150 ${
+                  className={`w-[3px] min-w-0 flex-1 rounded-full transition-all duration-150 ${
                     active ? 'bg-primary' : 'bg-[#FAF6F0]/85'
                   }`}
                   style={{

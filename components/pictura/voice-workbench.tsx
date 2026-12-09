@@ -18,9 +18,11 @@ import {
   ChevronDown,
   Languages,
   Plus,
-  Tag,
-  GripVertical,
-} from 'lucide-react'
+  X,
+  ChevronRight,
+  DragDotsIcon,
+  EmotionIcon,
+} from './voice-studio-icons'
 import { toast } from 'sonner'
 import {
   VOICE_LANGUAGES,
@@ -34,10 +36,12 @@ import {
 import {
   EXPRESSIVE_TAG_PRESETS,
   autoEnhanceScript,
-  parseExpressiveTokens,
   formatShortTimestamp,
   type StudioGenerationItem,
+  type CloneDraft,
 } from '@/lib/voice-studio-utils'
+import { VoiceSheet, VoiceSignal } from './voice-studio-primitives'
+import { TagEditor, type TagEditorHandle } from './voice-tag-editor'
 import { DottedWaveform } from './voice-waveform-svg'
 
 export type VoiceWorkbenchTab = 'tts' | 'clone' | 'stt'
@@ -71,6 +75,10 @@ interface VoiceWorkbenchProps {
   recreateSignal?: { id: string; text: string; voiceId?: string } | null
   isAuthenticated?: boolean
   onRequireAuth?: () => void
+  /** A saved instant-clone draft to continue. */
+  cloneDraft?: CloneDraft | null
+  onSaveCloneDraft?: (draft: CloneDraft) => void
+  onCloneDraftDone?: (draftId: string) => void
 }
 
 export function VoiceWorkbench({
@@ -93,6 +101,9 @@ export function VoiceWorkbench({
   recreateSignal = null,
   isAuthenticated = false,
   onRequireAuth,
+  cloneDraft = null,
+  onSaveCloneDraft,
+  onCloneDraftDone,
 }: VoiceWorkbenchProps) {
   const [internalTab, setInternalTab] = useState<VoiceWorkbenchTab>('tts')
   const tab = controlledTab ?? internalTab
@@ -107,9 +118,9 @@ export function VoiceWorkbench({
   // TTS state — expressive script matching reference card
   const [language, setLanguage] = useState<string>('en')
   const [text, setText] = useState<string>(
-    "[soft] [breathy] I knew you'd come back. [pause] [whisper] I always know. [long pause] [sad] You think you left quietly— [emphasis] you didn't."
+    "[soft] [breathy] I knew you'd come back. [pause] [whisper] I always know. [long pause] [sad] You think you left quietly— [emphasis] you didn't. [pause] [indifferent] I heard every step on the stairs. [long pause] [mysterious] [whisper] And I kept the lamp burning [emphasis] all night. [long pause] [soft] Come in. Sit down."
   )
-  const [showTagBar, setShowTagBar] = useState(true)
+  const [tagSheetOpen, setTagSheetOpen] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -117,7 +128,7 @@ export function VoiceWorkbench({
   const [audioTime, setAudioTime] = useState(0)
   const [ttsError, setTtsError] = useState<string | null>(null)
 
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+  const editorRef = useRef<TagEditorHandle | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
   // Voice cloning state
@@ -131,6 +142,30 @@ export function VoiceWorkbench({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const recordedChunksRef = useRef<Blob[]>([])
   const recordingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  // Leaving the clone form with a name or description keeps it as a draft (device only).
+  const cloneDraftIdRef = useRef<string | null>(null)
+  const latestCloneFields = useRef({ title: '', description: '' })
+  latestCloneFields.current = { title: cloneTitle, description: cloneDescription }
+  useEffect(() => {
+    if (tab !== 'clone') return
+    cloneDraftIdRef.current = cloneDraft?.id ?? null
+    if (cloneDraft) {
+      setCloneTitle(cloneDraft.title)
+      setCloneDescription(cloneDraft.description)
+    }
+    return () => {
+      const { title, description } = latestCloneFields.current
+      if (!title.trim() && !description.trim()) return
+      onSaveCloneDraft?.({
+        id: cloneDraftIdRef.current ?? `draft-${Date.now()}`,
+        title: title.trim(),
+        description: description.trim(),
+        updatedAt: Date.now(),
+      })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, cloneDraft?.id])
 
   // STT state
   const [sttFile, setSttFile] = useState<File | null>(null)
@@ -263,17 +298,9 @@ export function VoiceWorkbench({
   }
 
   const handleInsertTag = (token: string) => {
-    const el = textareaRef.current
-    const cursorPos = el ? el.selectionStart : undefined
-    const next = insertEmotionTag(text, token, cursorPos)
-    setText(next)
-    requestAnimationFrame(() => {
-      if (el) {
-        el.focus()
-        const pos = typeof cursorPos === 'number' ? cursorPos + token.length + 2 : next.length
-        el.setSelectionRange(pos, pos)
-      }
-    })
+    setTagSheetOpen(false)
+    if (editorRef.current) editorRef.current.insertTag(token)
+    else setText((current) => insertEmotionTag(current, token))
   }
 
   const handleAutoEnhance = () => {
@@ -401,6 +428,8 @@ export function VoiceWorkbench({
         }
         onVoiceCloned(cloned)
         onSelectVoice(cloned.id)
+        if (cloneDraftIdRef.current) onCloneDraftDone?.(cloneDraftIdRef.current)
+        cloneDraftIdRef.current = null
         setCloneTitle('')
         setCloneDescription('')
         setCloneFile(null)
@@ -489,126 +518,72 @@ export function VoiceWorkbench({
     setTimeout(() => setCopiedTranscript(false), 1800)
   }
 
-  const tokenizedPreview = parseExpressiveTokens(text)
-
   return (
     <div className="space-y-4">
-      {/* TEXT TO SPEECH STUDIO — Matches Reference Screenshot 7 cleanly in Pictura palette */}
+      {/* TEXT TO SPEECH: one editor card, tags drawn as chips inline, actions in one bottom row. */}
       {tab === 'tts' && (
-        <div className="rounded-[28px] border border-border bg-card overflow-hidden flex flex-col">
-          {/* Card Header Bar: Grip + Avatar Ring + Voice Picker + Sliders Settings */}
-          <div className="flex items-center justify-between gap-3 px-4 sm:px-6 pt-5 pb-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <GripVertical className="h-4 w-4 text-muted-foreground/60 shrink-0" aria-hidden="true" />
+        <div className="voice-tts voice-surface flex flex-col">
+          <div className="voice-tts-head">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <DragDotsIcon className="voice-tts-grip" aria-hidden="true" />
               <button
                 type="button"
                 onClick={() => (onOpenVoicePicker ? onOpenVoicePicker() : onOpenSettings?.('settings'))}
-                className="flex items-center gap-2.5 min-w-0 rounded-full pr-2 py-1 hover:bg-secondary/60 transition-colors"
+                aria-label={`Change voice, currently ${selectedVoice?.name ?? 'none'}`}
+                className="voice-tts-voice"
               >
                 {selectedVoice?.avatar && (
-                  <img
-                    src={selectedVoice.avatar}
-                    alt={selectedVoice.name}
-                    referrerPolicy="no-referrer"
-                    className="h-8 w-8 rounded-full object-cover object-top ring-2 ring-primary ring-offset-2 ring-offset-card shrink-0"
-                  />
+                  <span className="voice-avatar-ring" aria-hidden="true">
+                    <img src={selectedVoice.avatar} alt="" referrerPolicy="no-referrer" />
+                  </span>
                 )}
-                <span className="text-sm font-semibold text-foreground truncate">
-                  {selectedVoice?.name}
-                </span>
-                <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+                <span className="voice-tts-voice-name">{selectedVoice?.name}</span>
+                <ChevronDown className="h-5 w-5 text-muted-foreground shrink-0" />
               </button>
-
               {secondaryVoice && (
-                <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                  + {secondaryVoice.name}
-                </span>
+                <span className="hidden sm:inline text-[15px] text-muted-foreground">+ {secondaryVoice.name}</span>
               )}
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <div className="hidden sm:block relative">
+              <div className="voice-tts-language relative">
                 <select
                   aria-label="Language"
                   value={language}
                   onChange={(e) => handleLanguageChange(e.target.value)}
-                  className="h-9 appearance-none rounded-full border border-border bg-background pl-3.5 pr-8 text-xs font-medium text-foreground cursor-pointer focus:outline-none focus:border-primary"
+                  className="voice-select-pill"
                 >
                   {VOICE_LANGUAGES.map((l) => (
-                    <option key={l.code} value={l.code}>
-                      {l.label}
-                    </option>
+                    <option key={l.code} value={l.code}>{l.label}</option>
                   ))}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               </div>
-
               <button
                 type="button"
                 onClick={() => onOpenSettings?.('settings')}
                 aria-label="Open TTS settings and audio controls"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-foreground hover:bg-secondary transition-colors"
+                className="voice-circle-button voice-circle-button--outline"
               >
-                <SlidersHorizontal className="h-4 w-4" />
+                <SlidersHorizontal className="h-[22px] w-[22px]" />
               </button>
             </div>
           </div>
 
-          {/* Script Input Area */}
-          <div className="px-5 sm:px-7 pb-4 space-y-3">
-            <label htmlFor="tts-script-textarea" className="sr-only">
-              Speech script
-            </label>
-            <textarea
-              ref={textareaRef}
+          <div className="voice-script">
+            <TagEditor
+              ref={editorRef}
               id="tts-script-textarea"
-              rows={7}
+              aria-label="Speech script"
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={setText}
               maxLength={4000}
-              placeholder="Write anything to speak... Insert emotion tags like [soft], [whisper], or [long pause]."
-              className="w-full min-h-[190px] sm:min-h-[240px] bg-transparent text-base sm:text-lg leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none resize-y"
+              placeholder="Start typing here, or add a tag like [soft], [whisper] or [long pause]…"
             />
 
-            {/* Inline Live Token Preview Strip when tags exist */}
-            {tokenizedPreview.some((s) => s.kind === 'tag') && (
-              <div className="rounded-2xl border border-border/70 bg-background/70 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
-                {tokenizedPreview.slice(0, 14).map((seg, idx) =>
-                  seg.kind === 'tag' ? (
-                    <span
-                      key={idx}
-                      className="inline-block font-mono text-[11px] bg-secondary text-primary px-1.5 py-0.5 rounded mx-0.5 border border-border/60"
-                    >
-                      {seg.value}
-                    </span>
-                  ) : (
-                    <span key={idx} className="text-foreground/85">
-                      {seg.value}
-                    </span>
-                  )
-                )}
-              </div>
-            )}
-
-            {/* Quick Tag Insert Strip */}
-            {showTagBar && (
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                {EXPRESSIVE_TAG_PRESETS.slice(0, 8).map((tag) => (
-                  <button
-                    key={tag.token}
-                    type="button"
-                    onClick={() => handleInsertTag(tag.token)}
-                    className="rounded-lg border border-border bg-background px-2.5 py-1 font-mono text-[11px] font-medium text-foreground hover:border-primary hover:text-primary transition-colors whitespace-nowrap"
-                  >
-                    {tag.token}
-                  </button>
-                ))}
-              </div>
-            )}
-
             {ttsError && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-                <Info className="h-4 w-4 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-[15px] text-destructive">
+                <Info className="h-4 w-4 shrink-0 mt-1" />
                 <span>{ttsError}</span>
               </div>
             )}
@@ -620,64 +595,58 @@ export function VoiceWorkbench({
                     type="button"
                     onClick={toggleAudioPlayback}
                     aria-label={isPlaying ? 'Pause audio' : 'Play audio'}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background hover:opacity-90"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background hover:opacity-90"
                   >
                     {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
                   </button>
                   <DottedWaveform active={isPlaying} bars={16} className="hidden xs:flex" />
-                  <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                  <span className="font-mono text-sm tabular-nums text-muted-foreground">
                     {formatDuration(audioTime)} / {formatDuration(audioDuration)}
                   </span>
                 </div>
                 <a
                   href={audioUrl}
                   download={`pictura-voice-${selectedVoice?.id || 'clip'}.${format}`}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground hover:bg-secondary whitespace-nowrap"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-full border border-border bg-card px-4 text-[15px] font-medium text-foreground hover:bg-secondary whitespace-nowrap"
                 >
-                  <Download className="h-3.5 w-3.5" />
+                  <Download className="h-4 w-4" />
                   <span>Download</span>
                 </a>
               </div>
             )}
           </div>
 
-          {/* Bottom Floating Action Bar (Matching Reference Screenshot 7: [+] [Auto Tag]   0/4000   [Generate]) */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background/60 px-4 sm:px-6 py-3.5">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => (onOpenExpressionGuide ? onOpenExpressionGuide() : setShowTagBar((p) => !p))}
-                aria-label="Open expression tag guide"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-foreground hover:border-primary transition-colors"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={handleAutoEnhance}
-                aria-label="Auto tag script with expressions"
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground hover:border-primary transition-colors whitespace-nowrap"
-              >
-                <Tag className="h-3.5 w-3.5 text-primary" />
-                <span>Auto Tag</span>
-              </button>
-
-              <span className="hidden sm:inline font-mono text-xs tabular-nums text-muted-foreground pl-2">
-                {text.length} / 4000
-              </span>
-            </div>
-
+          <div className="voice-tts-toolbar">
+            <button
+              type="button"
+              onClick={() => setTagSheetOpen(true)}
+              aria-label="Insert a performance tag"
+              className="voice-circle-button voice-circle-button--outline"
+            >
+              <Plus className="h-[22px] w-[22px]" />
+            </button>
+            <span className="voice-tts-count" aria-label={`${text.length} of 4000 characters`}>
+              {text.length}/4000
+            </span>
+            <button
+              type="button"
+              onClick={handleAutoEnhance}
+              aria-label="Auto tag script with expressions"
+              title="Auto Tag"
+              className="voice-circle-button voice-circle-button--outline"
+            >
+              <EmotionIcon className="h-[22px] w-[22px]" />
+            </button>
             <button
               type="button"
               onClick={() => runSpeechGeneration()}
               disabled={generating || !text.trim()}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 whitespace-nowrap shrink-0"
+              className="voice-generate-pill"
             >
               {generating ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Generating...</span>
+                  <span>Creating…</span>
                 </>
               ) : (
                 <span>Generate</span>
@@ -685,6 +654,7 @@ export function VoiceWorkbench({
             </button>
           </div>
 
+          {generating && <div className="py-5"><VoiceSignal label="Giving your script a voice…" /></div>}
           {audioUrl && (
             <audio
               ref={audioRef}
@@ -697,14 +667,39 @@ export function VoiceWorkbench({
               className="hidden"
             />
           )}
+
+          <VoiceSheet open={tagSheetOpen} onClose={() => setTagSheetOpen(false)} title="Insert a performance tag"
+            className="voice-tag-sheet sm:max-w-lg">
+            <div className="voice-sheet-head">
+              <p className="voice-sheet-title">Tags</p>
+              <button type="button" onClick={() => setTagSheetOpen(false)} aria-label="Close tags"
+                className="voice-circle-button">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="voice-tag-grid">
+              {EXPRESSIVE_TAG_PRESETS.map((tag) => (
+                <button key={tag.token} type="button" onClick={() => handleInsertTag(tag.token)}>
+                  <span className="voice-tag-chip">{tag.token}</span>
+                </button>
+              ))}
+            </div>
+            {onOpenExpressionGuide && (
+              <button type="button" className="voice-sheet-link"
+                onClick={() => { setTagSheetOpen(false); onOpenExpressionGuide() }}>
+                How tags work
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            )}
+          </VoiceSheet>
         </div>
       )}
 
       {/* VOICE CLONING WORKBENCH */}
       {tab === 'clone' && (
-        <form onSubmit={handleCloneSubmit} className="rounded-[26px] border border-border bg-card p-5 sm:p-7 space-y-5">
+        <form onSubmit={handleCloneSubmit} className="voice-clone rounded-[26px] border border-border bg-card p-5 sm:p-7 space-y-5">
           <div className="rounded-2xl border border-border bg-secondary/35 p-4 space-y-2">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
               <span className="font-medium text-foreground">Original reading script</span>
               <span>15–30 seconds recommended</span>
             </div>
@@ -743,7 +738,7 @@ export function VoiceWorkbench({
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
             {!isRecordingClone ? (
               <button
                 type="button"
@@ -776,10 +771,10 @@ export function VoiceWorkbench({
             </label>
 
             {cloneFile && (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground truncate">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground min-w-0">
                 <FileAudio className="h-4 w-4 text-primary shrink-0" />
-                <span className="truncate text-foreground font-medium">{cloneFile.name}</span>
-                <span>({Math.max(1, Math.round(cloneFile.size / 1024))} KB)</span>
+                <span className="min-w-0 flex-1 break-words text-foreground font-medium">{cloneFile.name}</span>
+                <span className="basis-full pl-6 whitespace-nowrap">({Math.max(1, Math.round(cloneFile.size / 1024))} KB)</span>
               </div>
             )}
           </div>
@@ -815,8 +810,8 @@ export function VoiceWorkbench({
 
       {/* SPEECH TO TEXT WORKBENCH */}
       {tab === 'stt' && (
-        <form onSubmit={handleTranscribe} className="rounded-[26px] border border-border bg-card p-5 sm:p-7 space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <form onSubmit={handleTranscribe} className="voice-transcribe rounded-[26px] border border-border bg-card p-5 sm:p-7 space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3">
               <label className="inline-flex items-center justify-center gap-2 rounded-full border border-border bg-background px-5 h-11 text-sm font-medium text-foreground hover:bg-secondary/60 cursor-pointer transition-colors whitespace-nowrap shrink-0">
                 <Upload className="h-4 w-4 text-muted-foreground" />
@@ -873,8 +868,8 @@ export function VoiceWorkbench({
           </div>
 
           {sttFile ? (
-            <div className="flex items-center justify-between rounded-xl border border-border bg-secondary/35 px-4 py-3">
-              <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-border bg-secondary/35 px-4 py-3">
+              <div className="flex items-start gap-2.5 min-w-0">
                 <FileAudio className="h-4 w-4 text-primary shrink-0" />
                 <span className="text-sm font-medium text-foreground truncate">{sttFile.name}</span>
                 <span className="text-xs text-muted-foreground shrink-0">
@@ -884,7 +879,7 @@ export function VoiceWorkbench({
               <button
                 type="button"
                 onClick={() => setSttFile(null)}
-                className="text-xs text-muted-foreground hover:text-foreground"
+                className="self-end sm:self-auto shrink-0 whitespace-nowrap text-xs text-muted-foreground hover:text-foreground"
               >
                 Remove
               </button>

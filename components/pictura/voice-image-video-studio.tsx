@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
+import { VoiceSheet } from './voice-studio-primitives'
 import {
   Plus,
   HelpCircle,
@@ -21,8 +22,14 @@ import {
   Aperture,
   Check,
   ExternalLink,
-} from 'lucide-react'
+} from './voice-studio-icons'
+import { ImageStackIcon } from './voice-studio-icons'
+
+/** Reference images a prompt can carry at once. */
+const MAX_REFERENCES = 4
 import { toast } from 'sonner'
+import { VoiceLipSyncStudio } from '@/components/pictura/voice-lip-sync-studio'
+import type { StudioGenerationItem } from '@/lib/voice-studio-utils'
 import {
   CONSISTENT_AFRICAN_AVATARS,
   type ConsistentAvatar,
@@ -128,7 +135,8 @@ const INITIAL_SHOWCASE_HISTORY: MediaGenerationRecord[] = [
   },
 ]
 
-export function VoiceImageVideoStudio() {
+export function VoiceImageVideoStudio({ audioHistory = [] }: { audioHistory?: StudioGenerationItem[] }) {
+  const [lipSyncCapability, setLipSyncCapability] = useState<{ credits: number } | null>(null)
   const [activeTab, setActiveTab] = useState<ExploreTab>('explore')
   const [composerMode, setComposerMode] = useState<ComposerMode>('image')
   const [prompt, setPrompt] = useState('')
@@ -156,6 +164,23 @@ export function VoiceImageVideoStudio() {
   const modelMenuRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
+    const controller = new AbortController()
+    const token = localStorage.getItem('pictura_session')
+    fetch('/api/generate/lip-sync?capabilities=1', {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      signal: controller.signal,
+      cache: 'no-store',
+    }).then(async response => {
+      if (!response.ok) return
+      const data = await response.json()
+      if (data.configured === true && typeof data.credits === 'number') {
+        setLipSyncCapability({ credits: data.credits })
+      }
+    }).catch(() => { /* Fail closed: unavailable capability never shows controls. */ })
+    return () => controller.abort()
+  }, [])
+
+  useEffect(() => {
     const onOutsideClick = (e: MouseEvent) => {
       if (modelMenuRef.current && !modelMenuRef.current.contains(e.target as Node)) {
         setModelMenuOpen(false)
@@ -172,7 +197,7 @@ export function VoiceImageVideoStudio() {
     setReferences((prev) => {
       if (prev.some((r) => r.url === item.url)) return prev
       const nextLabel = item.label || `@Image ${prev.length + 1}`
-      return [...prev.slice(0, 3), { id: `ref-${Date.now()}`, ...item, label: nextLabel }]
+      return [...prev.slice(0, MAX_REFERENCES - 1), { id: `ref-${Date.now()}`, ...item, label: nextLabel }]
     })
     setPrompt((prev) =>
       prev.includes(item.label) ? prev : `${prev ? `${prev.trim()} ` : ''}${item.label} `
@@ -249,7 +274,7 @@ export function VoiceImageVideoStudio() {
     const requestId = `iv-${Date.now()}`
 
     try {
-      if (composerMode === 'video' || composerMode === 'lipsync') {
+      if (composerMode === 'video') {
         const res = await fetch('/api/generate/video', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -278,7 +303,7 @@ export function VoiceImageVideoStudio() {
           toast.success('Generated visual sequence')
           return
         }
-        toast.info(data?.error || 'Opened in History preview with your reference frame')
+        toast.error(data?.error || 'Video generation is unavailable right now. Please try again.')
       } else if (references[0]?.file) {
         const form = new FormData()
         form.append('requestId', requestId)
@@ -369,15 +394,20 @@ export function VoiceImageVideoStudio() {
     }
   }
 
+  if (composerMode === 'lipsync' && lipSyncCapability) {
+    return <VoiceLipSyncStudio audioHistory={audioHistory} credits={lipSyncCapability.credits} onBack={() => setComposerMode('image')} />
+  }
+
   return (
-    <div className="w-full space-y-5 pb-6">
+    <div className="voice-media-layout w-full pb-6">
       {/* Upper Warm Light Canvas Card (Explore / History + Quick Chips + Avatars) */}
-      <div className="rounded-[26px] border border-border bg-card text-foreground p-5 sm:p-7 space-y-5 shadow-xs">
+      <div className="voice-media-explore voice-surface rounded-[26px] p-5 sm:p-7 space-y-5">
         {/* Sub-Tabs Row: Explore | History + ? + Trophy */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-6">
             <button
               type="button"
+              aria-pressed={activeTab === 'explore'}
               onClick={() => setActiveTab('explore')}
               className={`relative pb-2 text-base font-semibold transition-colors ${
                 activeTab === 'explore'
@@ -392,6 +422,7 @@ export function VoiceImageVideoStudio() {
             </button>
             <button
               type="button"
+              aria-pressed={activeTab === 'history'}
               onClick={() => setActiveTab('history')}
               className={`relative pb-2 text-base font-semibold transition-colors ${
                 activeTab === 'history'
@@ -416,7 +447,7 @@ export function VoiceImageVideoStudio() {
               aria-label="Image and Video guide"
               className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground transition-colors"
             >
-              <HelpCircle className="h-4 w-4" />
+              <HelpCircle className="h-[22px] w-[22px]" />
             </button>
             <button
               type="button"
@@ -427,7 +458,7 @@ export function VoiceImageVideoStudio() {
               aria-label="Featured creator showcase"
               className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-muted-foreground hover:border-primary hover:text-foreground transition-colors"
             >
-              <Trophy className="h-4 w-4" />
+              <Trophy className="h-[22px] w-[22px]" />
             </button>
           </div>
         </div>
@@ -478,8 +509,12 @@ export function VoiceImageVideoStudio() {
         {activeTab === 'explore' ? (
           <>
             {/* Quick Preset + Chips */}
-            <div className="flex flex-wrap gap-2">
-              {QUICK_CHIPS.map((chip) => (
+            <div className="voice-media-chips flex items-center gap-2">
+              {lipSyncCapability && <button type="button" onClick={() => setComposerMode('lipsync')}
+                className="inline-flex h-11 items-center gap-1.5 rounded-full bg-secondary px-3.5 text-xs font-medium text-foreground hover:text-primary">
+                <Plus className="h-3.5 w-3.5 text-primary" /> Lip sync
+              </button>}
+              {QUICK_CHIPS.filter((chip) => chip.mode !== 'lipsync').map((chip) => (
                 <button
                   key={chip.label}
                   type="button"
@@ -498,16 +533,16 @@ export function VoiceImageVideoStudio() {
             </div>
 
             {/* Avatars Feature Card (3 overlapping African portraits in warm light card) */}
-            <div className="rounded-[22px] border border-border bg-secondary/45 p-5 sm:p-6 flex items-center justify-between gap-4 overflow-hidden">
+            <div className="voice-avatar-feature rounded-[22px] border border-border bg-background p-5 sm:p-6 flex flex-row items-center justify-between gap-4">
               <div className="space-y-2.5 min-w-0">
                 <div className="flex items-center gap-2">
-                  <UserRound className="h-5 w-5 text-primary" />
+                  <UserRound className="h-6 w-6 text-primary" />
                   <h3 className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
                     Avatars
                   </h3>
                 </div>
                 <p className="text-xs sm:text-sm text-muted-foreground leading-snug max-w-[240px]">
-                  Keep characters consistent across images, videos, and lip sync
+                  Add a familiar face to your next scene
                 </p>
                 <button
                   type="button"
@@ -523,25 +558,25 @@ export function VoiceImageVideoStudio() {
                 type="button"
                 onClick={() => setAvatarsModalOpen(true)}
                 aria-label="Open African avatars gallery"
-                className="relative flex items-center justify-end shrink-0 py-2 pr-1 group"
+                className="relative flex items-center justify-end self-end sm:self-auto shrink-0 py-2 pr-1 group"
               >
                 <img
                   src="/images/african/tunde.jpg"
                   alt="Tunde Adeyemi avatar"
                   referrerPolicy="no-referrer"
-                  className="h-14 w-12 sm:h-18 sm:w-16 rounded-xl object-cover object-top border-2 border-card -rotate-6 translate-y-2 shadow-sm group-hover:-translate-x-1 transition-transform"
+                  className="h-14 w-12 sm:h-18 sm:w-16 rounded-xl object-cover object-top border-2 border-card -rotate-6 translate-y-2 group-hover:-translate-x-1 transition-transform"
                 />
                 <img
                   src="/images/african/zainab.jpg"
                   alt="Zainab Bello avatar"
                   referrerPolicy="no-referrer"
-                  className="relative z-10 h-20 w-16 sm:h-26 sm:w-22 rounded-2xl object-cover object-top border-2 border-primary/70 -mx-3 shadow-md group-hover:scale-105 transition-transform"
+                  className="relative z-10 h-20 w-16 sm:h-26 sm:w-22 rounded-2xl object-cover object-top border-2 border-primary/70 -mx-3 group-hover:scale-105 transition-transform"
                 />
                 <img
                   src="/images/african/amina.jpg"
                   alt="Amina Diallo avatar"
                   referrerPolicy="no-referrer"
-                  className="h-16 w-14 sm:h-22 sm:w-18 rounded-xl object-cover object-top border-2 border-card rotate-6 translate-y-2 shadow-sm group-hover:translate-x-1 transition-transform"
+                  className="h-16 w-14 sm:h-22 sm:w-18 rounded-xl object-cover object-top border-2 border-card rotate-6 translate-y-2 group-hover:translate-x-1 transition-transform"
                 />
               </button>
             </div>
@@ -593,25 +628,25 @@ export function VoiceImageVideoStudio() {
       </div>
 
       {/* Bottom Interactive Composer Sheet (Warm Light Pictura Card) */}
-      <div className="rounded-[26px] border border-border bg-card text-foreground p-4 sm:p-6 space-y-4 shadow-sm">
+      <div className="voice-media-composer voice-surface rounded-[26px] p-4 sm:p-6 space-y-4">
         {/* Top Row: Segmented Mode Tabs + Refine + History + Clear */}
         <div className="flex items-center justify-between gap-1.5">
-          <div className="inline-flex items-center rounded-full bg-secondary p-0.5 sm:p-1 border border-border min-w-0">
+          <div className="inline-flex items-center rounded-full bg-secondary p-1 min-w-0">
             {(
               [
                 { id: 'image', label: 'Image' },
                 { id: 'video', label: 'Video' },
-                { id: 'lipsync', label: 'Lip sync' },
-                { id: 'agent', label: 'Agent' },
+                { id: 'agent', label: 'Assist' },
               ] as const
             ).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={composerMode === tab.id}
                 onClick={() => setComposerMode(tab.id)}
                 className={`rounded-full px-2.5 sm:px-4 py-1.5 text-[11px] sm:text-xs font-medium whitespace-nowrap transition-colors ${
                   composerMode === tab.id
-                    ? 'bg-card text-foreground font-semibold shadow-xs'
+                    ? 'bg-card text-foreground font-semibold '
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -632,16 +667,17 @@ export function VoiceImageVideoStudio() {
               {enhancing ? (
                 <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 animate-spin" />
               ) : (
-                <Type className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <Type className="h-5 w-5" />
               )}
             </button>
             <button
               type="button"
+              aria-pressed={activeTab === 'history'}
               onClick={() => setActiveTab('history')}
               aria-label="Open media history"
               className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
             >
-              <History className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <History className="h-5 w-5" />
             </button>
             <button
               type="button"
@@ -670,7 +706,7 @@ export function VoiceImageVideoStudio() {
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-2 py-1.5">
+              <div className="absolute inset-x-0 bottom-0 bg-foreground/80 px-2 py-1.5">
                 <span className="text-[11px] font-semibold text-white truncate block">
                   {refItem.label}
                 </span>
@@ -681,9 +717,11 @@ export function VoiceImageVideoStudio() {
                   setReferences((prev) => prev.filter((r) => r.id !== refItem.id))
                 }
                 aria-label={`Remove ${refItem.label}`}
-                className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-card text-foreground shadow-xs hover:bg-primary hover:text-primary-foreground transition-colors"
+                className="voice-ref-action group absolute right-0 top-0 flex items-start justify-end p-1.5"
               >
-                <X className="h-3 w-3" />
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-card text-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                  <X className="h-3 w-3" strokeWidth={2} />
+                </span>
               </button>
             </div>
           ))}
@@ -701,16 +739,18 @@ export function VoiceImageVideoStudio() {
               onClick={() => setRefPickerOpen((prev) => !prev)}
               className="h-full w-full rounded-2xl border border-border bg-secondary/60 hover:border-primary flex flex-col items-center justify-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors"
             >
-              <ImageIcon className="h-5 w-5" />
+              <ImageIcon className="h-6 w-6" />
               <span className="text-[11px] font-medium">Image refs</span>
             </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               aria-label="Upload image reference from device"
-              className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-card text-foreground border border-border hover:bg-primary hover:text-primary-foreground transition-colors"
+              className="voice-ref-action group absolute right-0 top-0 flex items-start justify-end p-1.5"
             >
-              <MoreHorizontal className="h-3 w-3" />
+              <span className="flex h-5 w-5 items-center justify-center rounded-full border border-border bg-card text-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                <MoreHorizontal className="h-3.5 w-3.5" />
+              </span>
             </button>
           </div>
         </div>
@@ -759,6 +799,7 @@ export function VoiceImageVideoStudio() {
 
         {/* Prompt Input */}
         <textarea
+          aria-label="Visual prompt"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           rows={3}
@@ -812,7 +853,7 @@ export function VoiceImageVideoStudio() {
               </button>
 
               {modelMenuOpen && (
-                <div className="absolute left-0 bottom-12 z-30 w-56 rounded-2xl border border-border bg-card p-1.5 shadow-xl space-y-1">
+                <div className="absolute left-0 bottom-12 z-30 w-56 rounded-2xl border border-border bg-card p-1.5 space-y-1">
                   {MODEL_OPTIONS.map((opt) => (
                     <button
                       key={opt.id}
@@ -850,22 +891,27 @@ export function VoiceImageVideoStudio() {
                   : 'border-border bg-secondary/70 text-foreground hover:border-primary'
               }`}
             >
-              <SlidersHorizontal className="h-4 w-4" />
+              <SlidersHorizontal className="h-5 w-5" />
             </button>
           </div>
 
-          <div className="pt-2">
+          <div className="flex items-center gap-3 pt-2">
+            <span className="voice-ref-slots inline-flex items-center gap-1.5 text-sm text-muted-foreground"
+              aria-label={`${Math.max(0, MAX_REFERENCES - references.length)} image reference slots left`}>
+              <ImageStackIcon className="h-[18px] w-[18px]" />
+              <span aria-hidden="true">{Math.max(0, MAX_REFERENCES - references.length)} left</span>
+            </span>
             <button
               type="button"
-              disabled={generating}
+              disabled={generating || !prompt.trim()}
               onClick={handleSubmitGeneration}
               aria-label="Generate visual"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-foreground text-background hover:bg-primary disabled:opacity-50 transition-colors"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-foreground text-background hover:bg-primary disabled:bg-primary/35 disabled:text-background disabled:opacity-100 transition-colors"
             >
               {generating ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <ArrowUp className="h-4 w-4 stroke-[2.5]" />
+                <ArrowUp className="h-5 w-5" strokeWidth={2} />
               )}
             </button>
           </div>
@@ -874,15 +920,10 @@ export function VoiceImageVideoStudio() {
 
       {/* Consistent African Avatars Modal (Warm Light Card) */}
       {avatarsModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-foreground/45 p-4 backdrop-blur-xs"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setAvatarsModalOpen(false)
-          }}
-        >
-          <div className="w-full max-w-2xl rounded-[26px] border border-border bg-card text-foreground p-5 sm:p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <div>
+        <VoiceSheet open onClose={() => setAvatarsModalOpen(false)} title="Consistent African Avatars"
+          className="voice-avatar-sheet sm:max-w-2xl flex flex-col overflow-hidden p-5 sm:p-6 gap-4">
+            <div className="flex shrink-0 items-start justify-between gap-2">
+              <div className="min-w-0">
                 <h3 className="text-lg font-semibold text-foreground">Consistent African Avatars</h3>
                 <p className="text-xs text-muted-foreground">
                   Tap any character to attach their @handle into your prompt
@@ -898,7 +939,7 @@ export function VoiceImageVideoStudio() {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="min-h-0 overflow-y-auto grid grid-cols-1 min-[400px]:grid-cols-2 sm:grid-cols-3 gap-3">
               {CONSISTENT_AFRICAN_AVATARS.map((av) => (
                 <button
                   key={av.id}
@@ -915,21 +956,20 @@ export function VoiceImageVideoStudio() {
                     />
                   </div>
                   <div className="p-3 space-y-0.5">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-semibold text-foreground truncate">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <span className="text-xs font-semibold text-foreground break-words">
                         {av.name}
                       </span>
                       <span className="font-mono text-[10px] font-semibold text-primary">
                         {av.handle}
                       </span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground truncate">{av.style}</p>
+                    <p className="text-[11px] text-muted-foreground break-words">{av.style}</p>
                   </div>
                 </button>
               ))}
             </div>
-          </div>
-        </div>
+        </VoiceSheet>
       )}
     </div>
   )

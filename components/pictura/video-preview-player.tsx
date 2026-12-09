@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Maximize2, Minimize2, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { Maximize2, Minimize2, Pause, Play, Volume2, VolumeX } from './voice-studio-icons'
 import { clampSeekTime, formatMediaTime, playbackRatio } from '@/lib/media'
 
 /**
@@ -15,12 +15,14 @@ export function VideoPreviewPlayer({
   poster,
   label,
   durationLabel,
+  resolutionLabel = '1280×720 HD',
 }: {
   src: string
   poster: string
   seed?: string
   label?: string
   durationLabel?: string
+  resolutionLabel?: string | null
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -151,9 +153,9 @@ export function VideoPreviewPlayer({
         onDurationChange={(e) => setDuration(e.currentTarget.duration)}
       />
 
-      {/* Top measured cinema scrim with quiet unboxed metadata */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/60 via-black/20 to-transparent px-4 pt-3.5 pb-8 sm:px-6 sm:pt-4">
-        <div className="flex items-center gap-2 text-xs font-medium text-white/95 drop-shadow-xs">
+      {/* Metadata on flat dark pills, legible on any frame (flat by contract). */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-2 px-3 pt-3 sm:px-4 sm:pt-4">
+        <div className="flex items-center gap-2 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white/95">
           {label && <span>{label}</span>}
           {label && durationLabel && (
             <span className="text-white/50" aria-hidden="true">
@@ -162,9 +164,9 @@ export function VideoPreviewPlayer({
           )}
           {durationLabel && <span className="text-white/75 font-mono text-[11px]">{durationLabel}</span>}
         </div>
-        <span className="text-[11px] font-mono tracking-wide text-white/80 drop-shadow-xs">
-          1280×720 HD
-        </span>
+        {resolutionLabel && <span className="rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-mono tracking-wide text-white/90">
+          {resolutionLabel}
+        </span>}
       </div>
 
       {/* Center Play trigger — only visible when paused */}
@@ -172,7 +174,7 @@ export function VideoPreviewPlayer({
         type="button"
         onClick={toggle}
         aria-label={playing ? 'Pause preview' : 'Play preview'}
-        className={`absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/92 text-[#1A1614] shadow-lg backdrop-blur-md transition-all duration-200 hover:scale-105 ${
+        className={`absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#1A1614] transition-all duration-200 hover:scale-105 ${
           playing ? 'pointer-events-none scale-90 opacity-0' : 'scale-100 opacity-100'
         }`}
       >
@@ -180,13 +182,13 @@ export function VideoPreviewPlayer({
       </button>
 
       {/* Bottom measured cinema scrim & sleek transport controls */}
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-4 pt-10 pb-3.5 sm:px-6 sm:pb-4">
+      <div className="absolute inset-x-0 bottom-0 bg-black/65 px-4 py-2.5 sm:px-6 sm:py-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={toggle}
             aria-label={playing ? 'Pause' : 'Play'}
-            className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-white/12 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
+            className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
           >
             {playing ? (
               <Pause className="h-3.5 w-3.5 fill-current" />
@@ -195,19 +197,20 @@ export function VideoPreviewPlayer({
             )}
           </button>
 
-          <input
-            type="range"
-            min={0}
-            max={duration || 0}
-            step={0.05}
-            value={currentTime}
-            onChange={(e) => seek(Number(e.target.value))}
-            aria-label="Seek video"
-            className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-white/25 outline-none [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white"
-            style={{
-              backgroundImage: `linear-gradient(to right, #C87941 ${ratio * 100}%, transparent ${ratio * 100}%)`,
-            }}
-          />
+          <div className="relative flex h-4 flex-1 items-center">
+            <span className="pointer-events-none absolute inset-x-0 h-1.5 rounded-full bg-white/25" aria-hidden="true" />
+            <span className="pointer-events-none absolute left-0 h-1.5 rounded-full bg-[#C87941]" style={{ width: `${ratio * 100}%` }} aria-hidden="true" />
+            <input
+              type="range"
+              min={0}
+              max={duration || 0}
+              step={0.05}
+              value={currentTime}
+              onChange={(e) => seek(Number(e.target.value))}
+              aria-label="Seek video"
+              className="relative h-1.5 w-full cursor-pointer appearance-none rounded-full bg-transparent outline-none [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white"
+            />
+          </div>
 
           <span className="flex-shrink-0 font-mono text-[11px] tabular-nums text-white/85">
             {formatMediaTime(currentTime)} / {formatMediaTime(duration)}

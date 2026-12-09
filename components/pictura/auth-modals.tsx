@@ -14,7 +14,7 @@ import {
   AudioLines,
   Captions,
   Languages,
-} from 'lucide-react'
+} from './voice-studio-icons'
 import { toast } from 'sonner'
 import { PicturaLogo } from './pictura-logo'
 import { SmartCaptcha } from './smart-captcha'
@@ -193,7 +193,7 @@ export function AuthModal({
       role="dialog"
       aria-modal="true"
       aria-label={step === 'landing' ? 'Unlock the Full Potential' : 'Log in to Pictura'}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-foreground/45 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}
@@ -606,7 +606,7 @@ export function LogoutModal({ open, onCancel, onConfirm, loading = false }: Logo
       role="dialog"
       aria-modal="true"
       aria-label="Confirm logout"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-foreground/45 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
       onClick={(e) => {
         if (e.target === e.currentTarget && !loading) onCancel()
       }}
@@ -796,7 +796,7 @@ export function AuthGatePanel({
   }
 
   return (
-    <div className="w-full max-w-5xl mx-auto rounded-[28px] border border-border bg-card overflow-hidden shadow-sm">
+    <div className="w-full max-w-5xl mx-auto rounded-[28px] border border-border bg-card overflow-hidden">
       <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
         {/* Left / Top Visual Showcase Stage — Matches AuthModal warm sand dotted artwork */}
         <div className="lg:col-span-6 relative m-3 rounded-[22px] border border-border/70 bg-secondary/75 overflow-hidden px-6 py-7 sm:px-8 sm:py-9 flex flex-col justify-between gap-6">
@@ -845,7 +845,7 @@ export function AuthGatePanel({
                   src={slide.originalImg}
                   alt="Original studio voice portrait"
                   referrerPolicy="no-referrer"
-                  className="h-16 w-16 rounded-full object-cover object-top border-2 border-card shadow-xs"
+                  className="h-16 w-16 rounded-full object-cover object-top border-2 border-card"
                 />
               </div>
 
@@ -853,7 +853,7 @@ export function AuthGatePanel({
                 <span className="self-end mr-1 rotate-12 text-[10px] font-medium text-foreground/80">
                   {slide.topLabel}
                 </span>
-                <div className="relative h-28 w-28 rounded-full overflow-hidden border-2 border-card bg-[#DFC5AA] flex items-center justify-center shadow-sm">
+                <div className="relative h-28 w-28 rounded-full overflow-hidden border-2 border-card bg-[#DFC5AA] flex items-center justify-center">
                   <img
                     src={slide.cloneImg}
                     alt="Studio voice portrait"
@@ -866,7 +866,7 @@ export function AuthGatePanel({
                 </div>
               </div>
 
-              <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex h-12 w-12 items-center justify-center rounded-full bg-card border border-border text-foreground shadow-xs">
+              <div className="absolute bottom-1 left-1/2 -translate-x-1/2 flex h-12 w-12 items-center justify-center rounded-full bg-card border border-border text-foreground">
                 <SlideIcon className="h-4 w-4 text-primary" />
               </div>
             </div>

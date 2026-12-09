@@ -45,10 +45,16 @@ export function SecurityGuard({ children }: { children: React.ReactNode }) {
     }
 
     // Disable text selection via JS
+    // Editable fields keep normal selection and copy: inputs, textareas and rich editors
+    // (the voice studio's script editor is contentEditable). Events can target text nodes.
+    const isEditable = (target: EventTarget | null) => {
+      const node = target as Node | null
+      const element = node && node.nodeType === Node.TEXT_NODE ? node.parentElement : (node as HTMLElement | null)
+      return Boolean(element?.closest?.('input, textarea, [contenteditable="true"], [contenteditable=""]'))
+    }
+
     const handleSelectStart = (e: Event) => {
-      const target = e.target as HTMLElement
-      // Allow selection in input and textarea
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+      if (isEditable(e.target)) {
         return true
       }
       e.preventDefault()
@@ -63,9 +69,7 @@ export function SecurityGuard({ children }: { children: React.ReactNode }) {
 
     // Disable copy
     const handleCopy = (e: ClipboardEvent) => {
-      const target = e.target as HTMLElement
-      // Allow copy in input and textarea
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+      if (isEditable(e.target)) {
         return true
       }
       e.preventDefault()

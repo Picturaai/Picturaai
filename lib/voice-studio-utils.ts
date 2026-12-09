@@ -343,3 +343,32 @@ export function splitAudioBufferIntoStems(
 
   return { vocals, instrumental }
 }
+
+/** An instant-clone form the user left before submitting; kept on this device only. */
+export interface CloneDraft {
+  id: string
+  title: string
+  description: string
+  updatedAt: number
+}
+
+export const CLONE_DRAFTS_STORAGE_KEY = 'pictura_voice_clone_drafts'
+
+/** Insert or replace a draft by id, newest first, keeping at most `limit`. */
+export function upsertCloneDraft(drafts: CloneDraft[], draft: CloneDraft, limit = 6): CloneDraft[] {
+  return [draft, ...drafts.filter((d) => d.id !== draft.id)].slice(0, limit)
+}
+
+/** Parse stored drafts defensively: anything malformed is dropped. */
+export function parseCloneDrafts(raw: string | null): CloneDraft[] {
+  if (!raw) return []
+  try {
+    const value = JSON.parse(raw)
+    if (!Array.isArray(value)) return []
+    return value.filter((d): d is CloneDraft =>
+      d && typeof d.id === 'string' && typeof d.title === 'string' &&
+      typeof d.description === 'string' && typeof d.updatedAt === 'number')
+  } catch {
+    return []
+  }
+}
