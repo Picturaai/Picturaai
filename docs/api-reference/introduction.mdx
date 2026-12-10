@@ -1,19 +1,14 @@
 ---
 title: "API Introduction"
-description: "Conventions, rate limits, and credit multipliers for Pictura REST v1."
+description: "Request conventions and authentication for Pictura endpoints."
 ---
 
-All Pictura API endpoints accept and return JSON (except binary audio streams from `POST /api/voice/tts` and multipart uploads on `/api/voice/clone` and `/api/voice/stt`).
+Use https://picturaai.sbs as the production base URL.
 
-## Credit Multipliers
+Image and batch requests under /api/v1 use JSON and Bearer developer API keys. Voice uploads use multipart form data; text-to-speech returns binary audio.
 
-| Endpoint | Operation | Multiplier | USD | NGN |
-| --- | --- | --- | --- | --- |
-| `POST /api/v1/generate` (`pi-1.0`) | Foundational image generation | 1.0× | $0.0006 | ₦1 |
-| `POST /api/v1/generate` (`pi-1.5-turbo`) | Flagship fast photorealism | 3.0× | $0.0019 | ₦3 |
-| `POST /api/v1/generate` (`pi-2.0-pro`) | Precision typography & layout | 4.0× | $0.0026 | ₦4 |
-| `POST /api/v1/batch` | Batch image generation | Per model × count | $0.0006–$0.0026 | ₦1–₦4 |
-| `POST /api/v1/audio/generate` | Pictura Audio & Voice | 5.0× | $0.0032 | ₦5 |
-| `POST /api/v1/upscale` | 2×–4× super-resolution | 1.0× | $0.0006 | ₦1 |
-| `POST /api/v1/remove-background` | Transparent PNG cutout | 1.0× | $0.0006 | ₦1 |
-| `POST /api/v1/enhance-prompt` | Prompt expansion | 0.5× | $0.0003 | ₦0.50 |
+Voice synthesis, cloning and transcription require a valid developer session (pictura_session cookie or Bearer session token), not a pic_ API key.
+
+The studio video route uses a browser session and daily limits. Refer to each endpoint for its accepted fields and response shape.
+
+Current localized prices are available on /pricing and /models; developer credit balances are shown in the dashboard.

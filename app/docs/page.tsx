@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
-import { MintlifyDocsShell } from '@/components/pictura/mintlify-docs-shell'
+import { DocsReader } from '@/components/pictura/docs-reader'
 
 export const metadata: Metadata = {
   title: 'Pictura Docs — Guides & API Reference',
-  description:
-    'Complete developer guides, expressive voice endpoints, image generation models, and OpenAPI 3.1 reference for Pictura.',
+  description: 'Developer guides and verified image, video and voice endpoint reference.',
+  alternates: { canonical: '/docs' },
 }
 
 export default function DocsPage() {
-  return <MintlifyDocsShell />
+  return <DocsReader />
 }

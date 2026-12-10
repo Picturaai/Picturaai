@@ -1,25 +1,22 @@
 ---
 title: "Errors & Status Codes"
-description: "Standardized JSON error payloads and resolution steps."
+description: "Error payloads and recovery steps."
 ---
 
-Every non-2xx API response returns a predictable error object:
+The v1 image and batch endpoints return JSON with success, error and code fields. Studio voice and video routes have their own payloads; do not assume a shared error envelope.
 
 ```json
 {
   "success": false,
-  "error": "Insufficient credits",
-  "code": "insufficient_credits",
-  "required": 0.3,
-  "available": 0,
-  "currency": "USD"
+  "error": "Invalid or inactive API key",
+  "code": "invalid_key"
 }
 ```
 
-| HTTP Status | Error Code | Resolution |
-| --- | --- | --- |
-| `400` | `missing_prompt` / `invalid_dimensions` | Validate prompt length (1–2,000 chars) and pixel dimensions (256–2048). |
-| `401` | `unauthorized` / `invalid_key` | Verify `Authorization: Bearer pic_...` header with an active key. |
-| `402` | `insufficient_credits` | Top up credits in your Developer Dashboard. |
-| `429` | `rate_limited` | Wait for the `retryAfterSec` cooldown and retry with backoff. |
-| `502` | `provider_failed` | Retry with exponential backoff; failed runs never deduct credits. |
+| HTTP Status | Resolution |
+| --- | --- |
+| 400 | Validate required fields, prompt length, dimensions and upload format. |
+| 401 | Verify the active API key for v1 routes, or the developer session for voice routes. |
+| 402 | Check the returned message: developer balance and upstream voice credits are separate. |
+| 429 | Wait for the cooldown indicated by the route, then retry with backoff. |
+| 500 / 502 / 503 | Check server/provider availability or configuration. Retry transient failures with backoff. |
