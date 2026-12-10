@@ -211,7 +211,7 @@ export default function GalleryPage() {
         {loading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {[...Array(8)].map((_, i) => (
-              <div key={i} className="aspect-square bg-muted animate-pulse rounded-lg" />
+              <div key={i} className="aspect-square bg-primary/10 animate-pulse rounded-lg" />
             ))}
           </div>
         ) : filteredImages.length === 0 ? (

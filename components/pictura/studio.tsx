@@ -1525,7 +1525,7 @@ export function Studio() {
               <div className="relative flex h-32 w-32 items-center justify-center">
                 {/* Outer ring */}
                 <svg className="absolute inset-0 h-full w-full animate-spin" style={{ animationDuration: '4s' }} viewBox="0 0 128 128" aria-hidden="true">
-                  <circle cx="64" cy="64" r="60" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="8 12" className="text-border" />
+                  <circle cx="64" cy="64" r="60" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="8 12" className="text-primary/15" />
                 </svg>
                 {/* Middle ring */}
                 <svg className="absolute inset-3 h-[104px] w-[104px] animate-spin" style={{ animationDuration: '3s', animationDirection: 'reverse' }} viewBox="0 0 104 104" aria-hidden="true">
@@ -1537,13 +1537,13 @@ export function Studio() {
                 </svg>
                 {/* Center icon */}
                 <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-                  <PicturaIcon size={24} />
+                  <PicturaIcon size={24} monochrome />
                 </div>
               </div>
 <p className="mt-8 text-sm font-semibold text-foreground">{mode === 'video' ? 'Creating your video' : mode === 'image' ? 'Transforming your image' : 'Creating your image'}</p>
   <p className="mt-1.5 text-xs text-muted-foreground">{mode === 'video' ? VIDEO_LOADING_HINTS[videoLoadingHintIndex] : mode === 'image' ? 'Pictura is transforming, this may take a moment' : 'Pictura is generating, this may take a moment'}</p>
               {/* Thin progress bar */}
-              <div className="mt-5 h-1 w-48 overflow-hidden rounded-full bg-secondary">
+              <div className="mt-5 h-1 w-48 overflow-hidden rounded-full bg-primary/10">
                 <div
                   className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out"
                   style={{ width: `${loadingProgress}%` }}
@@ -1662,7 +1662,7 @@ export function Studio() {
                         <svg className="absolute inset-0 h-full w-full animate-spin" style={{ animationDuration: '3s' }} viewBox="0 0 56 56" aria-hidden="true">
                           <circle cx="28" cy="28" r="24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="6 10" className="text-primary/40" />
                         </svg>
-                        <PicturaIcon size={20} />
+                        <PicturaIcon size={20} monochrome />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-foreground">
@@ -1685,7 +1685,7 @@ export function Studio() {
                             <span>Network is slow. Your generation is safe in queue and will continue.</span>
                           </div>
                         )}
-                        <div className="mt-3 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-secondary">
+                        <div className="mt-3 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-primary/10">
                           <div className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out" style={{ width: `${loadingProgress}%` }} />
                         </div>
                         <p className="mt-1 text-[10px] text-muted-foreground/80">{loadingProgress}% complete</p>

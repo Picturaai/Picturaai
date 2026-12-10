@@ -49,11 +49,11 @@ export function PageLoader({ minDuration = 500 }: PageLoaderProps) {
             transition={{ duration: 0.4, ease: 'easeOut' }}
             className="mb-8"
           >
-            <PicturaIcon size={48} />
+            <PicturaIcon size={48} monochrome />
           </motion.div>
 
           {/* Progress bar */}
-          <div className="w-48 h-1 bg-muted rounded-full overflow-hidden">
+          <div className="w-48 h-1 bg-primary/10 rounded-full overflow-hidden">
             <motion.div
               className="h-full bg-primary rounded-full"
               initial={{ width: 0 }}

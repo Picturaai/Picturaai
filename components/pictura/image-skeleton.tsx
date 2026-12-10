@@ -18,18 +18,18 @@ export function ImageSkeleton({ className, aspectRatio = 'square' }: ImageSkelet
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-xl bg-muted',
+        'relative overflow-hidden rounded-xl bg-primary/10',
         aspectClasses[aspectRatio],
         className
       )}
     >
       {/* Shimmer effect */}
-      <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+      <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-primary/10 to-transparent" />
       
       {/* Placeholder content */}
       <div className="absolute inset-0 flex items-center justify-center">
         <svg
-          className="h-10 w-10 text-muted-foreground/20"
+          className="h-10 w-10 text-primary/20"
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"

@@ -692,8 +692,8 @@ export default function DeveloperDashboard() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <PicturaIcon size={20} />
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <PicturaIcon size={20} monochrome />
           </span>
           <p className="text-sm text-muted-foreground">Loading Pictura Platform...</p>
         </div>

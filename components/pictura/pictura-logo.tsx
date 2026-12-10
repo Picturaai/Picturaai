@@ -1,6 +1,6 @@
 import Image from 'next/image'
 
-export function PicturaIcon({ className = '', size = 32 }: { className?: string; size?: number }) {
+export function PicturaIcon({ className = '', size = 32, monochrome = false }: { className?: string; size?: number; monochrome?: boolean }) {
   return (
     <svg
       width={size}
@@ -11,17 +11,17 @@ export function PicturaIcon({ className = '', size = 32 }: { className?: string;
       className={className}
       aria-hidden="true"
     >
-      <rect width="64" height="64" rx="16" fill="url(#pictura-bg)" />
+      <rect width="64" height="64" rx="16" fill={monochrome ? 'var(--primary)' : 'url(#pictura-bg)'} fillOpacity={monochrome ? 0.12 : undefined} />
       <path
         d="M22 46V18h10c3.5 0 6.3 1.2 8.4 3.5 2.1 2.3 3.1 5.2 3.1 8.5s-1 6.2-3.1 8.5C38.3 40.8 35.5 42 32 42h-4"
-        stroke="url(#pictura-stroke)"
+        stroke={monochrome ? 'var(--primary)' : 'url(#pictura-stroke)'}
         strokeWidth="4.5"
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
       />
-      <circle cx="44" cy="20" r="3" fill="url(#pictura-accent)" />
-      <defs>
+      <circle cx="44" cy="20" r="3" fill={monochrome ? 'var(--primary)' : 'url(#pictura-accent)'} />
+      {!monochrome && <defs>
         <linearGradient id="pictura-bg" x1="0" y1="0" x2="64" y2="64">
           <stop stopColor="#C87941" />
           <stop offset="1" stopColor="#A0522D" />
@@ -34,7 +34,7 @@ export function PicturaIcon({ className = '', size = 32 }: { className?: string;
           <stop stopColor="#FFD700" />
           <stop offset="1" stopColor="#FFA500" />
         </linearGradient>
-      </defs>
+      </defs>}
     </svg>
   )
 }

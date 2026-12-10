@@ -20,7 +20,7 @@ export function OptimizedImage({
     <div className={cn('relative overflow-hidden', wrapperClassName)}>
       {/* Skeleton placeholder */}
       {!isLoaded && (
-        <div className="absolute inset-0 bg-secondary/50 animate-pulse" />
+        <div className="absolute inset-0 bg-primary/10 animate-pulse" />
       )}
       <Image
         {...props}
