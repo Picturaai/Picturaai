@@ -1,0 +1,15 @@
+{
+  "duration": 30,
+  "assertions": [
+    {
+      "kind": "appearsBy",
+      "selector": ".intro h1",
+      "bySec": 1.2
+    },
+    {
+      "kind": "keepsMoving",
+      "withinSelector": "#root",
+      "maxStaticSec": 1.2
+    }
+  ]
+}
