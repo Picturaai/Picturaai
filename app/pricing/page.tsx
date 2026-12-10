@@ -1,437 +1,561 @@
 'use client'
 
-import { motion } from 'framer-motion'
+import { useRef, useState, type ReactNode } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import Link from 'next/link'
-import {
-  Aperture,
-  ArrowRight,
-  AudioLines,
-  Check,
-  Cpu,
-  Film,
-  Image as ImageIcon,
-  MapPin,
-  SlidersHorizontal,
-  Wand2,
-} from 'lucide-react'
 import { Navbar } from '@/components/pictura/navbar'
 import { Footer } from '@/components/pictura/footer'
 import { OpenSourceBanner } from '@/components/pictura/open-source-banner'
 import { useGeoPricing } from '@/hooks/use-geo-pricing'
+import { formatLocalAmount, getUtilityLocalPrice, type UtilityOperation } from '@/lib/pricing'
 import {
-  MODEL_PRICES_NGN,
-  UTILITY_PRICES_NGN,
-  formatLocalAmount,
-  getUtilityLocalPrice,
-} from '@/lib/pricing'
+  ApertureIcon,
+  ApiKeyIcon,
+  ArrowRightIcon,
+  BrushSparkIcon,
+  CheckIcon,
+  EndpointsIcon,
+  FilmPlayIcon,
+  ImageSparkIcon,
+  PlusIcon,
+  SparkIcon,
+  StudioWindowIcon,
+  TypeFrameIcon,
+  VoiceWaveIcon,
+  type PricingIcon,
+} from '@/components/pictura/pricing-icons'
+
+/** Prices can be shown per single generation or per batch of this many. */
+const VOLUME = 1000
+
+const EASE = [0.22, 1, 0.36, 1] as const
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 16 },
+  hidden: { opacity: 0, y: 14 },
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { duration: 0.45, delay: i * 0.06 },
+    transition: { duration: 0.5, delay: i * 0.07, ease: EASE },
   }),
 }
 
 const STUDIO_FEATURES = [
-  'Text-to-Image & Image-to-Image in Pictura Studio',
-  'Full-resolution PNG & JPG downloads',
+  'Text-to-Image and Image-to-Image in the browser',
+  'Full-resolution PNG and JPG downloads',
   'No credit card required to start',
-  'Safe and moderated generation pipeline',
-  'Direct access to pi-1.0 & pi-1.5-turbo previews',
+  'Safe, moderated generation pipeline',
+  'Early access to pi-1.0 and pi-1.5 Turbo',
 ]
 
-const MODEL_TIERS = [
+type ModelTier = {
+  id: string
+  name: string
+  category: string
+  unit: string
+  volumeUnit: string
+  resolution: string
+  latency: string
+  flagship?: boolean
+  icon: PricingIcon
+  note: string
+}
+
+const MODEL_TIERS: readonly ModelTier[] = [
   {
     id: 'pi-1.0',
     name: 'Pictura pi-1.0',
     category: 'Image · Foundational',
-    ngn: MODEL_PRICES_NGN['pi-1.0'],
     unit: 'per image',
+    volumeUnit: 'per 1,000 images',
     resolution: 'Up to 1024 × 1024',
     latency: '4–6s',
-    highlight: false,
-    icon: ImageIcon,
-    note: 'Balanced compositions, reliable prompt adherence, cost-efficient high-volume workloads.',
+    icon: ImageSparkIcon,
+    note: 'Balanced compositions and reliable prompt adherence for high-volume work.',
   },
   {
     id: 'pi-1.5-turbo',
     name: 'Pictura pi-1.5 Turbo',
     category: 'Image · Flagship',
-    ngn: MODEL_PRICES_NGN['pi-1.5-turbo'],
     unit: 'per image',
+    volumeUnit: 'per 1,000 images',
     resolution: 'Up to 2048 × 2048',
     latency: '2–5s',
-    highlight: true,
-    icon: Aperture,
-    note: 'Photorealistic studio imagery, product shots, 2x faster inference & enhanced micro-detail.',
+    flagship: true,
+    icon: ApertureIcon,
+    note: 'Photoreal studio imagery and product shots with 2x faster inference.',
   },
   {
     id: 'picturasound-v1',
     name: 'Pictura Audio & Voice',
-    category: 'Audio · Music & Speech',
-    ngn: MODEL_PRICES_NGN['picturasound-v1'],
+    category: 'Audio · Speech & Music',
     unit: 'per audio',
-    resolution: '44.1 kHz Stereo / S3 Pro',
+    volumeUnit: 'per 1,000 clips',
+    resolution: '44.1 kHz stereo',
     latency: '3–10s',
-    highlight: false,
-    icon: AudioLines,
-    note: 'Expressive real-time speech, voice cloning, Afrobeats, Amapiano, and studio instrumentals.',
+    icon: VoiceWaveIcon,
+    note: 'Expressive speech, voice cloning, Afrobeats, Amapiano and instrumentals.',
   },
   {
     id: 'pi-2.0-pro',
     name: 'Pictura pi-2.0 Pro',
     category: 'Image · Precision',
-    ngn: MODEL_PRICES_NGN['pi-2.0-pro'],
     unit: 'per image',
+    volumeUnit: 'per 1,000 images',
     resolution: 'Up to 2048 × 2048',
     latency: '4–7s',
-    highlight: false,
-    icon: Cpu,
-    note: 'Crisp in-image typography, packaging design, architectural geometry, and editorial posters.',
+    icon: TypeFrameIcon,
+    note: 'Crisp in-image typography, packaging, architecture and editorial posters.',
   },
   {
     id: 'pi-atelier',
     name: 'Pictura Atelier',
-    category: 'Image · Editorial Art',
-    ngn: MODEL_PRICES_NGN['pi-atelier'],
+    category: 'Image · Editorial art',
     unit: 'per image',
+    volumeUnit: 'per 1,000 images',
     resolution: 'Up to 2048 × 2048',
     latency: '4–8s',
-    highlight: false,
-    icon: Wand2,
-    note: 'Expressive illustration, gouache, painterly concept art, and rich editorial palettes.',
+    icon: BrushSparkIcon,
+    note: 'Expressive illustration, gouache and painterly concept art.',
   },
   {
     id: 'picturagen-v2.5',
     name: 'PicturaGen v2.5',
     category: 'Video · HD 24fps',
-    ngn: MODEL_PRICES_NGN['picturagen-v2.5'],
     unit: 'per clip',
+    volumeUnit: 'per 1,000 clips',
     resolution: '1280 × 720 HD',
     latency: '12–25s',
-    highlight: false,
-    icon: Film,
-    note: 'Cinematic realistic and animated video clips from natural-language prompts.',
+    icon: FilmPlayIcon,
+    note: 'Cinematic realistic and animated clips from natural-language prompts.',
   },
-] as const
+]
+
+const UTILITIES: readonly { endpoint: string; task: string; op: UtilityOperation }[] = [
+  { endpoint: 'POST /api/v1/upscale', task: '2x–4x super-resolution upscaling', op: 'upscale' },
+  { endpoint: 'POST /api/v1/remove-background', task: 'Transparent PNG subject isolation', op: 'remove-background' },
+  { endpoint: 'POST /api/v1/enhance-prompt', task: 'Art-directed prompt expansion', op: 'enhance-prompt' },
+]
+
+/** A price that rolls vertically when its value changes (the per-1,000 toggle). */
+function RollingValue({ value, className }: { value: string; className?: string }) {
+  const reduce = useReducedMotion()
+  return (
+    <span className="relative inline-flex overflow-hidden py-[0.06em] align-bottom">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={value}
+          data-price
+          initial={reduce ? false : { y: '70%', opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={reduce ? { opacity: 0 } : { y: '-70%', opacity: 0 }}
+          transition={{ duration: reduce ? 0 : 0.38, ease: EASE }}
+          className={className}
+        >
+          {value}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  )
+}
+
+function UnitSwitch({ on, onChange }: { on: boolean; onChange: (next: boolean) => void }) {
+  return (
+    <div className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label="Show prices per 1,000 generations"
+        onClick={() => onChange(!on)}
+        className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+          on ? 'border-primary bg-primary' : 'border-border bg-secondary'
+        }`}
+      >
+        <motion.span
+          layout
+          transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+          className={`block h-5 w-5 rounded-full border ${
+            on ? 'ml-[23px] border-primary-foreground bg-primary-foreground' : 'ml-[3px] border-border bg-card'
+          }`}
+        />
+      </button>
+      <span className="text-[15px] font-medium text-foreground">Price per 1,000</span>
+      <span className="rounded-full bg-primary/10 px-3 py-1 text-[13px] font-medium text-primary">
+        No volume tiers
+      </span>
+    </div>
+  )
+}
+
+function FeatureList({ items, strong }: { items: readonly string[]; strong?: boolean }) {
+  return (
+    <ul className="flex flex-col gap-3.5">
+      {items.map((label) => (
+        <li key={label} className="flex items-start gap-3 text-[15px] leading-6 text-foreground">
+          <span
+            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+              strong ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary'
+            }`}
+          >
+            <CheckIcon className="h-3.5 w-3.5" strokeWidth={2} />
+          </span>
+          <span>{label}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+type PlanCardProps = {
+  recommended?: boolean
+  bandLabel: string
+  bandAside: string
+  icon: PricingIcon
+  name: string
+  forWho: string
+  priceLabel: string
+  price: ReactNode
+  period: string
+  cta: { href: string; label: string }
+  footnote: ReactNode
+  featuresTitle: string
+  features: readonly string[]
+}
+
+function PlanCard(props: PlanCardProps) {
+  const { recommended, icon: Icon } = props
+  return (
+    <article
+      data-plan={props.name}
+      data-recommended={recommended ? 'true' : undefined}
+      className={`group flex h-full flex-col rounded-[28px] border bg-card p-2 transition-[transform,border-color] duration-300 ease-out hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+        recommended ? 'border-primary' : 'border-border hover:border-primary/45'
+      }`}
+    >
+      <div
+        className={`flex h-11 items-center justify-between rounded-[20px] px-4 text-[13px] font-medium ${
+          recommended ? 'bg-primary text-primary-foreground' : 'bg-secondary text-foreground'
+        }`}
+      >
+        <span className="inline-flex items-center gap-2">
+          {recommended && <SparkIcon className="h-3.5 w-3.5" />}
+          {props.bandLabel}
+        </span>
+        <span className={recommended ? 'text-primary-foreground/80' : 'text-muted-foreground'}>{props.bandAside}</span>
+      </div>
+
+      <div className="flex flex-1 flex-col px-5 pb-6 pt-7 sm:px-7 sm:pb-8">
+        <div className="flex items-center gap-3">
+          <span
+            className={`flex h-10 w-10 items-center justify-center rounded-2xl border ${
+              recommended ? 'border-primary/25 bg-primary/10 text-primary' : 'border-border bg-background text-primary'
+            }`}
+          >
+            <Icon className="h-5 w-5" />
+          </span>
+          <h3 className="text-[22px] font-semibold tracking-tight text-foreground">{props.name}</h3>
+        </div>
+        <p className="mt-3 min-h-12 text-[15px] leading-6 text-muted-foreground">{props.forWho}</p>
+
+        <p className="mt-6 text-[13px] font-medium text-muted-foreground">{props.priceLabel}</p>
+        <div className="mt-1 flex min-h-[64px] flex-wrap items-end gap-x-2.5">
+          {props.price}
+          <span className="pb-2 text-[15px] text-muted-foreground">{props.period}</span>
+        </div>
+
+        <Link
+          href={props.cta.href}
+          prefetch={false}
+          className={`group/cta mt-7 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card ${
+            recommended
+              ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+              : 'border border-foreground/15 bg-background text-foreground hover:border-foreground/35'
+          }`}
+        >
+          {props.cta.label}
+          <ArrowRightIcon className="h-4 w-4 transition-transform duration-200 group-hover/cta:translate-x-0.5" />
+        </Link>
+        <div className="mt-3 text-center text-[13px] text-muted-foreground">{props.footnote}</div>
+
+        <div className="my-7 h-px bg-border" />
+        <p className="mb-4 text-[13px] font-medium text-muted-foreground">{props.featuresTitle}</p>
+        <FeatureList items={props.features} strong={recommended} />
+      </div>
+    </article>
+  )
+}
+
+function ModelCard({ tier, price, unit }: { tier: ModelTier; price: string; unit: string }) {
+  const Icon = tier.icon
+  return (
+    <article
+      data-model={tier.id}
+      className={`flex h-full w-[84%] shrink-0 snap-start flex-col rounded-[24px] border bg-card p-6 transition-[transform,border-color] duration-300 ease-out hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:w-auto ${
+        tier.flagship ? 'border-primary' : 'border-border hover:border-primary/45'
+      }`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <span
+          className={`flex h-11 w-11 items-center justify-center rounded-2xl ${
+            tier.flagship ? 'bg-primary text-primary-foreground' : 'bg-secondary text-primary'
+          }`}
+        >
+          <Icon className="h-5 w-5" />
+        </span>
+        {tier.flagship ? (
+          <span className="rounded-full bg-primary/10 px-3 py-1 text-[13px] font-medium text-primary">Flagship</span>
+        ) : (
+          <span className="pt-1 text-[13px] text-muted-foreground">{tier.category.split(' · ')[0]}</span>
+        )}
+      </div>
+
+      <h3 className="mt-5 text-[17px] font-semibold tracking-tight text-foreground">{tier.name}</h3>
+      <p className="mt-0.5 font-mono text-[13px] text-muted-foreground">{tier.id}</p>
+
+      <div className="mt-5 flex flex-wrap items-end gap-x-2">
+        <RollingValue
+          value={price}
+          className="text-[36px] font-semibold leading-none tracking-tight text-foreground tabular-nums"
+        />
+        <span className="pb-1 text-[13px] text-muted-foreground">{unit}</span>
+      </div>
+
+      <p className="mt-4 flex-1 text-[15px] leading-6 text-muted-foreground">{tier.note}</p>
+
+      <div className="mt-6 flex flex-wrap gap-2">
+        <span className="rounded-full border border-border bg-background px-3 py-1 text-[13px] text-foreground/80">
+          {tier.resolution}
+        </span>
+        <span className="rounded-full border border-border bg-background px-3 py-1 font-mono text-[13px] text-foreground/80">
+          {tier.latency}
+        </span>
+      </div>
+    </article>
+  )
+}
+
+function SectionHeading({ eyebrow, title, body }: { eyebrow: string; title: ReactNode; body?: string }) {
+  return (
+    <div className="max-w-2xl">
+      <p className="text-[13px] font-medium text-primary">{eyebrow}</p>
+      <h2 className="mt-2 text-[28px] font-semibold leading-[1.15] tracking-tight text-foreground text-balance sm:text-[36px]">
+        {title}
+      </h2>
+      {body && <p className="mt-3 text-[15px] leading-6 text-muted-foreground">{body}</p>}
+    </div>
+  )
+}
 
 export default function PricingPage() {
-  const {
-    country,
-    formatModelPrice,
-  } = useGeoPricing()
+  const { country, formatModelPrice, getModelPrice } = useGeoPricing()
+  const [perThousand, setPerThousand] = useState(false)
+  const [activeModel, setActiveModel] = useState(0)
+  const railRef = useRef<HTMLDivElement>(null)
 
-  const pi10Formatted = formatModelPrice('pi-1.0')
-  const pi15Formatted = formatModelPrice('pi-1.5-turbo')
-  const audioFormatted = formatModelPrice('picturasound-v1')
+  const count = perThousand ? VOLUME : 1
+  const money = (amount: number) => formatLocalAmount(amount, country.currency)
+  const modelPrice = (id: string) => (perThousand ? money(getModelPrice(id, VOLUME)) : formatModelPrice(id))
 
-  const isUsd = country.currency === 'USD'
-  const isNgn = country.currency === 'NGN'
+  const pi10 = formatModelPrice('pi-1.0')
+  const pi15 = formatModelPrice('pi-1.5-turbo')
+  const audio = formatModelPrice('picturasound-v1')
+
+  const onRailScroll = () => {
+    const rail = railRef.current
+    if (!rail) return
+    const card = rail.firstElementChild as HTMLElement | null
+    if (!card) return
+    const step = card.offsetWidth + 16
+    setActiveModel(Math.min(MODEL_TIERS.length - 1, Math.max(0, Math.round(rail.scrollLeft / step))))
+  }
 
   const faqs = [
     {
-      q: `How does pay-as-you-go API billing work in ${country.name}?`,
-      a: `You only pay for successful API requests — no monthly subscriptions or seat fees. Pictura pi-1.0 is ${pi10Formatted} per image, Pictura pi-1.5 Turbo is ${pi15Formatted} per image, and Pictura Audio & Voice is ${audioFormatted} per audio generation.`,
+      q: 'How does pay-as-you-go billing work?',
+      a: `You only pay for successful API requests, with no monthly subscription or seat fees. Pictura pi-1.0 is ${pi10} per image, pi-1.5 Turbo is ${pi15} per image, and Audio & Voice is ${audio} per generation.`,
     },
     {
-      q: 'Why are Pictura pi-1.0, pi-1.5 Turbo, and Audio priced differently?',
-      a: `Pictura pi-1.0 is our streamlined foundational image model priced at ${pi10Formatted} per image (₦1 base). Pictura pi-1.5 Turbo delivers up to 2048×2048 studio photorealism and 2x faster inference at ${pi15Formatted} per image (₦3 base). Pictura Audio & Voice synthesis is priced at ${audioFormatted} per audio (₦5 base).`,
+      q: 'Why are the models priced differently?',
+      a: `pi-1.0 is our streamlined foundational model at ${pi10} per image. pi-1.5 Turbo adds 2048 × 2048 photorealism and 2x faster inference at ${pi15}. Audio & Voice synthesis is ${audio} per generation.`,
     },
     {
-      q: `Are prices shown in ${country.currency} accurate for ${country.name}?`,
-      a: `Yes. Pictura automatically detects your country (${country.flag} ${country.name}) and converts all rates cleanly into ${country.currency} (${country.symbol.trim()}) using consistent exchange rates across our website, signup flow, and REST API billing engine.`,
+      q: 'Is Pictura Studio still free?',
+      a: `Yes. Pictura Studio stays free (${country.symbol}0) for creators during the beta. Pay-as-you-go rates only apply to API workloads.`,
     },
     {
-      q: 'Is Pictura Studio still free to use?',
-      a: `Yes! Pictura Studio remains free (${country.symbol}0) for creators during beta. Pay-as-you-go rates only apply to programmatic REST API workloads.`,
+      q: 'Which currency am I charged in?',
+      a: 'The currency on this page is the one your API usage is billed in, converted at the same rate across the website, signup and the API.',
     },
   ]
 
   return (
     <>
       <Navbar />
-      <main className="min-h-screen bg-background pt-28 pb-20">
-        <div className="mx-auto max-w-6xl px-5 sm:px-6">
-          {/* Header & Live Country Switcher */}
-          <motion.div
+      <main className="min-h-screen bg-background pb-24 pt-28">
+        <div className="mx-auto max-w-[67rem] px-5 sm:px-6">
+          {/* Header */}
+          <motion.header
             initial="hidden"
             animate="visible"
             custom={0}
             variants={fadeUp}
             className="mx-auto max-w-3xl text-center"
           >
-            <div className="inline-flex flex-wrap items-center justify-center gap-2.5 rounded-full border border-border bg-card px-4 py-1.5 text-xs text-muted-foreground">
-              <MapPin className="h-3.5 w-3.5 text-primary shrink-0" />
-              <span>
-                Showing localized pricing for{' '}
-                <strong className="font-semibold text-foreground">
-                  {country.flag} {country.name} ({country.currency})
-                </strong>
-              </span>
-            </div>
-
-            <h1 className="mt-5 text-3xl font-bold tracking-tight text-foreground sm:text-5xl text-balance">
-              Transparent <span className="text-primary">Model</span> Pricing
+            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-[13px] font-medium text-foreground">
+              <SparkIcon className="h-3 w-3 text-primary" />
+              Pricing
+            </span>
+            <h1 className="mt-5 text-[40px] font-semibold leading-[1.05] tracking-[-0.03em] text-foreground text-balance sm:text-[56px]">
+              Free to create. <span className="text-primary">Fair to scale.</span>
             </h1>
-            <p className="mt-4 text-base text-muted-foreground leading-relaxed text-balance">
-              Create free in Pictura Studio or scale with our pay-as-you-go REST API in{' '}
-              <span className="font-medium text-foreground">{country.name}</span> — starting from{' '}
-              <span className="font-semibold text-primary">{pi10Formatted}</span> per image with no
-              subscription lock-in.
+            <p className="mx-auto mt-5 max-w-xl text-[17px] leading-7 text-muted-foreground text-balance">
+              Make images and voices free in Pictura Studio, then build with the API from{' '}
+              <span className="font-semibold text-foreground">{pi10}</span> per image. No subscriptions, no minimums.
             </p>
-          </motion.div>
+            <div className="mt-7 flex justify-center">
+              <UnitSwitch on={perThousand} onChange={setPerThousand} />
+            </div>
+          </motion.header>
 
-          {/* Two Primary Plan Cards */}
-          <motion.div
+          {/* Plans */}
+          <motion.section
+            aria-label="Plans"
             initial="hidden"
             animate="visible"
             custom={1}
             variants={fadeUp}
-            className="mt-12 grid gap-6 lg:grid-cols-2"
+            className="mt-10 grid items-stretch gap-5 md:grid-cols-2"
           >
-            {/* Studio Card */}
-            <div className="flex flex-col rounded-2xl border border-border bg-card p-6 sm:p-8">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Pictura Studio · Web
-                </span>
-                <span className="rounded-md bg-secondary px-2.5 py-1 text-[11px] font-medium text-foreground">
-                  {country.demonym} Beta
-                </span>
-              </div>
-
-              <div className="mt-4 flex items-baseline gap-2">
-                <span className="text-4xl sm:text-5xl font-bold tracking-tight text-foreground tabular-nums">
+            <PlanCard
+              bandLabel="For creators"
+              bandAside="Beta"
+              icon={StudioWindowIcon}
+              name="Pictura Studio"
+              forWho="For creators making images and voices in the browser."
+              priceLabel="Always"
+              price={
+                <span className="text-[56px] font-semibold leading-none tracking-[-0.03em] text-foreground tabular-nums">
                   {country.symbol}0
                 </span>
-                <span className="text-sm text-muted-foreground">/ forever in Studio</span>
-              </div>
-              <p className="mt-2.5 text-sm text-muted-foreground leading-relaxed">
-                Full browser access to Pictura Studio for creators in {country.name}. No card required.
-              </p>
-
-              <div className="my-6 h-px bg-border" />
-
-              <ul className="space-y-3 flex-1">
-                {STUDIO_FEATURES.map((label) => (
-                  <li key={label} className="flex items-start gap-2.5 text-sm text-foreground">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/10">
-                      <Check className="h-3.5 w-3.5 text-primary" />
-                    </span>
-                    <span>{label}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <Link
-                href="/studio"
-                prefetch={false}
-                className="group mt-8 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-border bg-background px-6 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
-              >
-                Open Pictura Studio
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            </div>
-
-            {/* Developer API Card */}
-            <div className="flex flex-col rounded-2xl border border-primary/45 bg-card p-6 sm:p-8">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-                  Developer API · Pay-As-You-Go
-                </span>
-                <span className="rounded-md bg-primary/12 px-2.5 py-1 text-[11px] font-semibold text-primary">
-                  Pay-As-You-Go
-                </span>
-              </div>
-
-              <div className="mt-4 flex items-baseline gap-2 flex-wrap">
-                <span className="text-4xl sm:text-5xl font-bold tracking-tight text-foreground tabular-nums">
-                  {pi10Formatted}
-                </span>
-                <span className="text-sm text-muted-foreground">
-                  / image starting rate in {country.currency}
-                </span>
-              </div>
-              <p className="mt-2.5 text-sm text-muted-foreground leading-relaxed">
-                Billed strictly per successful API call in {country.currency}. No monthly minimums.
-              </p>
-
-              <div className="my-6 h-px bg-border" />
-
-              <ul className="space-y-3 flex-1">
-                {[
-                  `Pictura pi-1.0 at ${pi10Formatted} per image`,
-                  `Pictura pi-1.5 Turbo at ${pi15Formatted} per image`,
-                  `Pictura Audio & Voice at ${audioFormatted} per audio generation`,
-                  `Automatic local pricing in ${country.currency} for ${country.name} accounts`,
-                  'Single Bearer API key with automatic multi-provider failover',
-                ].map((label) => (
-                  <li key={label} className="flex items-start gap-2.5 text-sm text-foreground">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/12">
-                      <Check className="h-3.5 w-3.5 text-primary" />
-                    </span>
-                    <span>{label}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-8 flex flex-col sm:flex-row gap-3">
-                <Link
-                  href="/developers/signup"
-                  prefetch={false}
-                  className="group inline-flex h-12 w-full sm:flex-1 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 whitespace-nowrap"
-                >
-                  Get API Key
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </Link>
+              }
+              period="forever, in Studio"
+              cta={{ href: '/studio', label: 'Open Pictura Studio' }}
+              footnote="No card required"
+              featuresTitle="What's included"
+              features={STUDIO_FEATURES}
+            />
+            <PlanCard
+              recommended
+              bandLabel="Recommended"
+              bandAside="For developers"
+              icon={ApiKeyIcon}
+              name="Developer API"
+              forWho="For teams building image, video and voice into their products."
+              priceLabel="Starting at"
+              price={
+                <RollingValue
+                  value={modelPrice('pi-1.0')}
+                  className="text-[56px] font-semibold leading-none tracking-[-0.03em] text-foreground tabular-nums"
+                />
+              }
+              period={perThousand ? 'per 1,000 images' : 'per image'}
+              cta={{ href: '/developers/signup', label: 'Get your API key' }}
+              footnote={
                 <Link
                   href="/docs"
                   prefetch={false}
-                  className="inline-flex h-12 w-full sm:w-auto items-center justify-center rounded-full border border-border bg-background px-6 text-sm font-medium text-foreground transition-colors hover:bg-secondary whitespace-nowrap"
+                  className="font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-primary"
                 >
-                  Read Docs
+                  Read the API docs
                 </Link>
-              </div>
-            </div>
-          </motion.div>
+              }
+              featuresTitle="Pay only for successful calls"
+              features={[
+                `pi-1.0 at ${pi10} per image`,
+                `pi-1.5 Turbo at ${pi15} per image`,
+                `Audio & Voice at ${audio} per generation`,
+                'One Bearer key with automatic provider failover',
+                'No monthly minimums or seat fees',
+              ]}
+            />
+          </motion.section>
 
-          {/* Per-Model Localized Pricing Grid */}
+          {/* Per-model rates */}
           <motion.section
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true }}
-            custom={2}
+            viewport={{ once: true, margin: '-80px' }}
+            custom={0}
             variants={fadeUp}
-            className="mt-20"
+            className="mt-24 sm:mt-28"
           >
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                  Per-Model API Rates · {country.flag} {country.name}
-                </p>
-                <h2 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-                  Compare <span className="text-primary">Model</span> Pricing
-                </h2>
-              </div>
-              <p className="text-xs text-muted-foreground font-mono">
-                {isUsd
-                  ? 'Base billing currency · USD'
-                  : `1 USD = ${country.symbol.trim()}${country.rateFromUsd.toLocaleString('en-US')} ${country.currency}`}
-              </p>
+            <SectionHeading
+              eyebrow="API rates"
+              title={
+                <>
+                  Every model, <span className="text-primary">one clear rate</span>
+                </>
+              }
+              body="Every successful call is billed at its model's rate. No tiers, no minimums, no seat fees."
+            />
+
+            <div
+              ref={railRef}
+              onScroll={onRailScroll}
+              className="-mx-5 mt-8 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3 [&::-webkit-scrollbar]:hidden"
+            >
+              {MODEL_TIERS.map((tier) => (
+                <ModelCard
+                  key={tier.id}
+                  tier={tier}
+                  price={modelPrice(tier.id)}
+                  unit={perThousand ? tier.volumeUnit : tier.unit}
+                />
+              ))}
+            </div>
+            <div className="mt-5 flex justify-center gap-1.5 sm:hidden" aria-hidden="true">
+              {MODEL_TIERS.map((tier, i) => (
+                <span
+                  key={tier.id}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    i === activeModel ? 'w-5 bg-primary' : 'w-1.5 bg-border'
+                  }`}
+                />
+              ))}
             </div>
 
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {MODEL_TIERS.map((tier) => {
-                const localFormatted = formatModelPrice(tier.id)
-                const Icon = tier.icon
-                return (
-                  <div
-                    key={tier.id}
-                    className={`flex flex-col rounded-2xl border p-5 sm:p-6 bg-card ${
-                      tier.highlight ? 'border-primary/50' : 'border-border'
-                    }`}
+            {/* Utility endpoints */}
+            <div className="mt-10 rounded-[24px] border border-border bg-card">
+              <div className="flex items-center gap-3 px-6 py-5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary text-primary">
+                  <EndpointsIcon className="h-[18px] w-[18px]" />
+                </span>
+                <div>
+                  <h3 className="text-[17px] font-semibold tracking-tight text-foreground">Utility endpoints</h3>
+                  <p className="text-[13px] text-muted-foreground">Billed per call, like the models above.</p>
+                </div>
+              </div>
+              <ul className="divide-y divide-border border-t border-border">
+                {UTILITIES.map((row) => (
+                  <li
+                    key={row.endpoint}
+                    data-utility={row.op}
+                    className="flex items-center justify-between gap-4 px-6 py-4"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                          <Icon className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <h3 className="text-sm font-semibold text-foreground truncate">{tier.name}</h3>
-                          <p className="font-mono text-[11px] text-muted-foreground">{tier.id}</p>
-                        </div>
-                      </div>
-                      {tier.highlight && (
-                        <span className="shrink-0 rounded-md bg-primary/12 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                          Flagship
-                        </span>
-                      )}
+                    <div className="min-w-0 sm:flex sm:flex-1 sm:items-center sm:gap-6">
+                      <p className="truncate font-mono text-[13px] text-primary sm:w-72 sm:shrink-0">{row.endpoint}</p>
+                      <p className="mt-0.5 text-[15px] text-muted-foreground sm:mt-0">{row.task}</p>
                     </div>
-
-                    <div className="mt-5 flex items-baseline gap-2">
-                      <span className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground tabular-nums">
-                        {localFormatted}
-                      </span>
-                      <span className="text-xs text-muted-foreground">{tier.unit}</span>
+                    <div className="shrink-0 text-right">
+                      <RollingValue
+                        value={money(getUtilityLocalPrice(row.op, country.currency, count))}
+                        className="text-[17px] font-semibold text-foreground tabular-nums"
+                      />
+                      <p className="text-[13px] text-muted-foreground">{perThousand ? 'per 1,000' : 'per call'}</p>
                     </div>
-                    {!isNgn && (
-                      <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-                        ₦{tier.ngn} NGN base rate
-                      </p>
-                    )}
-
-                    <p className="mt-3 text-xs leading-relaxed text-muted-foreground flex-1">
-                      {tier.note}
-                    </p>
-
-                    <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-[11px] text-muted-foreground">
-                      <span>{tier.resolution}</span>
-                      <span className="font-mono">{tier.latency}</span>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-
-            {/* Utility Endpoints Table */}
-            <div className="mt-8 overflow-x-auto rounded-2xl border border-border bg-card">
-              <div className="flex items-center gap-2 border-b border-border bg-secondary/40 px-5 py-3.5">
-                <SlidersHorizontal className="h-4 w-4 text-primary" />
-                <h3 className="text-sm font-semibold text-foreground">
-                  Utility Endpoints ({country.currency})
-                </h3>
-              </div>
-              <table className="w-full min-w-[520px] text-left text-xs sm:text-sm">
-                <thead className="border-b border-border text-xs text-muted-foreground">
-                  <tr>
-                    <th className="px-5 py-3 font-medium">Endpoint</th>
-                    <th className="px-5 py-3 font-medium">Operation</th>
-                    <th className="px-5 py-3 font-medium text-right">NGN Base</th>
-                    <th className="px-5 py-3 font-medium text-right">
-                      {country.flag} {country.currency} Price
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {(
-                    [
-                      {
-                        endpoint: 'POST /api/v1/upscale',
-                        task: '2x–4x Super-Resolution Upscaling',
-                        op: 'upscale' as const,
-                      },
-                      {
-                        endpoint: 'POST /api/v1/remove-background',
-                        task: 'Transparent PNG Subject Isolation',
-                        op: 'remove-background' as const,
-                      },
-                      {
-                        endpoint: 'POST /api/v1/enhance-prompt',
-                        task: 'Art-Directed Prompt Expansion',
-                        op: 'enhance-prompt' as const,
-                      },
-                    ] as const
-                  ).map((row) => {
-                    const localAmount = getUtilityLocalPrice(row.op, country.currency, 1)
-                    return (
-                      <tr key={row.endpoint}>
-                        <td className="px-5 py-3 font-mono text-xs text-primary whitespace-nowrap">
-                          {row.endpoint}
-                        </td>
-                        <td className="px-5 py-3 text-muted-foreground">{row.task}</td>
-                        <td className="px-5 py-3 text-right font-mono text-muted-foreground tabular-nums">
-                          {formatLocalAmount(UTILITY_PRICES_NGN[row.op], 'NGN')}
-                        </td>
-                        <td className="px-5 py-3 text-right font-mono font-semibold text-foreground tabular-nums">
-                          {formatLocalAmount(localAmount, country.currency)}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+                  </li>
+                ))}
+              </ul>
             </div>
           </motion.section>
 
@@ -439,20 +563,35 @@ export default function PricingPage() {
           <motion.section
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true }}
-            custom={3}
+            viewport={{ once: true, margin: '-80px' }}
+            custom={0}
             variants={fadeUp}
-            className="mx-auto mt-20 max-w-3xl"
+            className="mt-24 grid gap-10 sm:mt-28 lg:grid-cols-[1fr_1.6fr] lg:gap-16"
           >
-            <h2 className="text-center text-2xl font-bold tracking-tight text-foreground">
-              Frequently Asked <span className="text-primary">Questions</span>
-            </h2>
-            <div className="mt-8 flex flex-col gap-4">
-              {faqs.map((item) => (
-                <div key={item.q} className="rounded-2xl border border-border bg-card px-6 py-5">
-                  <h3 className="text-sm font-semibold text-foreground">{item.q}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.a}</p>
-                </div>
+            <SectionHeading
+              eyebrow="Questions"
+              title={
+                <>
+                  Pricing, <span className="text-primary">answered</span>
+                </>
+              }
+              body="Anything else? The API docs cover limits, retries and billing in detail."
+            />
+            <div className="flex flex-col gap-3">
+              {faqs.map((item, i) => (
+                <details
+                  key={item.q}
+                  open={i === 0}
+                  className="group rounded-[20px] border border-border bg-card px-6 transition-colors duration-200 open:border-primary/40 hover:border-primary/40"
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[15px] font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+                    {item.q}
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border text-primary transition-transform duration-300 group-open:rotate-45">
+                      <PlusIcon className="h-3.5 w-3.5" strokeWidth={2} />
+                    </span>
+                  </summary>
+                  <p className="-mt-1 pb-5 pr-10 text-[15px] leading-6 text-muted-foreground">{item.a}</p>
+                </details>
               ))}
             </div>
           </motion.section>
